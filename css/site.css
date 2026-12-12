@@ -643,3 +643,18 @@ body { font-family: var(--read); font-weight: 400; letter-spacing: 0; }
 }
 html.still .slide, html.still .info, html.still .chip, html.still .nav { transition: none; }
 html.still .player, html.still .deck .nav.next { animation: none; }
+
+/* wide screens: the words sit beside the video, so the video can be big and everything fits without scrolling */
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
+  .player {
+    --vw: min(calc((100svh - 290px) * 1.2), calc(100vw - 2 * var(--pad-x) - 300px - 110px - 200px), 900px);
+    display: grid; grid-template-columns: auto 300px; column-gap: 110px; justify-content: center; align-items: center;
+    max-width: none;
+  }
+  .deck { grid-column: 1; grid-row: 1; }
+  .info { grid-column: 2; grid-row: 1; width: 300px; margin: 0; text-align: left; }
+  .info .card { justify-items: start; }
+  .info .meta { justify-content: flex-start; }
+  .info .intro { font-size: 18px; }
+  .strip { grid-column: 1 / -1; margin-top: 26px; }
+}
