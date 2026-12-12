@@ -658,3 +658,5 @@ html.still .player, html.still .deck .nav.next { animation: none; }
   .info .intro { font-size: 18px; }
   .strip { grid-column: 1 / -1; margin-top: 26px; }
 }
+.room .back:focus-visible { outline: none; box-shadow: none; color: #fff4e6; text-decoration: underline 2px; text-underline-offset: 6px; }
+#projects .back { margin-bottom: 14px; }
