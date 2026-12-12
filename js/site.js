@@ -91,7 +91,7 @@
   function playIn(el) {
     const v = el && el.querySelector('video');
     if (!v || still) return;
-    const go = () => v.play().catch(() => {});
+    const go = () => { try { const r = v.play(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
     go();
     // some browsers refuse the first try while the file is still arriving: try again once it can play
     v.addEventListener('canplay', () => { if (v.paused && el.isConnected && !el.classList.contains('out')) go(); }, { once: true });
@@ -136,7 +136,7 @@
     }, old ? 160 : 0);
     chips.forEach((c, k) => { c.classList.toggle('on', k === i); c.setAttribute('aria-current', k === i ? 'true' : 'false'); });
     const chip = chips[i];
-    if (chip) strip.scrollTo({ left: chip.offsetLeft + chip.offsetWidth / 2 - strip.clientWidth / 2, behavior: old ? 'smooth' : 'auto' });
+    if (chip && strip.scrollTo) strip.scrollTo({ left: chip.offsetLeft + chip.offsetWidth / 2 - strip.clientWidth / 2, behavior: old ? 'smooth' : 'auto' });
     at = i;
     warm(i + 1); warm(i - 1);
     if (dir) haptic(8);
@@ -181,7 +181,7 @@
     screen.addEventListener('click', () => {
       if (Math.abs(dx) > 6) return;
       const v = screen.querySelector('.slide:not(.out) video'); if (!v) return;
-      v.paused ? v.play().catch(() => {}) : v.pause();
+      if (v.paused) { const r = v.play(); if (r && r.catch) r.catch(() => {}); } else v.pause();
     });
   }
   // the arrow keys move between projects while the room is open
