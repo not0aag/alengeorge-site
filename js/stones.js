@@ -159,7 +159,7 @@
         try { localStorage.setItem('stones-best', best); localStorage.setItem('stones-best-x', Math.round(x)); } catch (e) {} }
       res.textContent = msg + rec + ' Hold to throw again.';
       el.classList.toggle('sg-rec', !!rec);
-      setTimeout(() => { if (mode === 'done') mode = 'ready'; kick(); }, 600);
+      setTimeout(() => { if (mode === 'done') { mode = 'ready'; power = 0; } kick(); }, 600);
     }
 
     cv.addEventListener('pointerdown', (e) => {
