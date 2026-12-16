@@ -857,3 +857,332 @@ html.still .builtwith canvas, html.still .builtwith li { animation: none !import
 /* the sound button glows softly until the waves start (browsers only allow sound after a first tap or key) */
 #sound.waiting { animation: notewait 2.4s cubic-bezier(.45,.05,.35,1) infinite; }
 @keyframes notewait { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 233, 176, 0); } 50% { box-shadow: 0 0 0 6px rgba(255, 233, 176, .35); } }
+
+/* fx-03: arrival. The beach opens under a dusk veil (drawn by js/scene.js) that the sun's light steps
+   away; the name settles 3 art pixels into the sun; each door appears as the light reaches it; then the
+   chalk arrows draw on once and the words write themselves in. html.arrive is set by the head script and
+   never in still mode, with reduced motion or on a deep link, so all of this simply doesn't happen there. */
+html.arrive .hero { background: #2a1838; }
+.fx03-veil { position: absolute; left: 0; top: 0; display: block; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+html:not(.arrive) .fx03-veil { display: none; }
+html.arrive .sun h1 { animation: fx03settle .36s steps(3, end) .06s both; }
+@keyframes fx03settle { from { translate: 0 -6px; } to { translate: 0 0; } }
+html.arrive .spot { opacity: 0; }
+html.arrive .spot.fx03-lit { opacity: 1; animation: fx03pop .2s steps(2, end) both; }
+@keyframes fx03pop { from { translate: 0 4px; } to { translate: 0 0; } }
+/* the name's glow and glint: a canvas laid over the lettering for under a second (js/site.js) */
+.sun h1 { position: relative; }
+.sun h1 .fx03-glow { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+/* first visit: the arrows draw on in turn, the words write in, the sign bobs twice and rests */
+html.arrive .points.fx03 { visibility: hidden; }
+html:not(.arrive) .points.fx03.on .arw { animation: fx03draw .28s steps(4, end) both; }
+html:not(.arrive) .points.fx03.on .arw:nth-of-type(2) { animation-delay: .14s; }
+html:not(.arrive) .points.fx03.on .arw:nth-of-type(3) { animation-delay: .28s; }
+html:not(.arrive) .points.fx03.on .lbl { animation: fx03write .42s steps(7, end) .3s both, signbob 1.4s cubic-bezier(.45,.05,.35,1) .9s 2; }
+@keyframes fx03draw { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes fx03write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* a door says hello once: a squash, a hop with a held apex, and a big twinkle */
+.spot.fx03-hi > canvas:first-child:not(.spark) { animation: fx03hop .44s steps(1, end) 1; }
+@keyframes fx03hop { 0% { transform: translateY(2px); } 18% { transform: translateY(-6px); } 50% { transform: translateY(-4px); } 75% { transform: translateY(0); } 100% { transform: none; } }
+.spot.fx03-hi .spark { animation: fx03tw .6s steps(1, end) 1; }
+@keyframes fx03tw { 0% { opacity: 1; transform: scale(2); } 35% { opacity: 1; transform: none; } 55% { opacity: 0; } 70% { opacity: 1; transform: scale(2); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .spot.fx03-hi > canvas, .spot.fx03-hi .spark, .points.fx03 .arw, .points.fx03 .lbl { animation: none !important; } }
+/* fx-04: moving between rooms and the header's small replies */
+/* the tide: a wave of pixels washes between the beach and a room (js: tide() in site.js), under the header */
+.tide { position: fixed; left: 0; top: 0; z-index: 18; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; display: none; }
+.tide.on { display: block; }
+/* while the water covers the screen the rooms swap at once, out of sight, instead of fading in view */
+html.fx04-wash .room { transition: opacity 0s linear .18s, transform 0s linear .18s; }
+html.still .tide { display: none !important; }
+@media print { .tide { display: none !important; } }
+
+/* the open room's name gets a tiny rolling pixel wave under it; hovering a name shows one still swell */
+.bar nav a { position: relative; }
+.bar nav a::after {
+  content: ""; position: absolute; left: 50%; bottom: 5px; width: 32px; height: 6px; margin-left: -16px; pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 6px, #ffe9b0 6px 10px, transparent 10px) 0 0 / 16px 2px repeat-x,
+    linear-gradient(90deg, transparent 4px, #ffd36b 4px 6px, transparent 6px 10px, #ffd36b 10px 12px, transparent 12px) 0 2px / 16px 2px repeat-x,
+    linear-gradient(90deg, #ffab3f 4px, transparent 4px 12px, #ffab3f 12px) 0 4px / 16px 2px repeat-x;
+  clip-path: inset(0 50%); opacity: 0; transition: clip-path .16s steps(4, end), opacity 0s linear .16s;
+}
+.bar nav a[aria-current="page"]::after { clip-path: inset(0 0); opacity: 1; transition: clip-path .16s steps(4, end); animation: fx04roll 3.2s steps(8) infinite; }
+@media (hover: hover) { .bar nav a:not([aria-current]):hover::after { clip-path: inset(0 8px); opacity: .6; transition: clip-path .12s steps(2, end); } }
+@keyframes fx04roll { to { background-position: 16px 0, 16px 2px, 16px 4px; } }
+.bar nav a:active { translate: 0 2px; }
+
+/* the sound note floats on a little line of sea and bobs as the swell passes under it (only while the waves play) */
+#sound { position: relative; }
+#sound canvas { position: relative; z-index: 1; }
+#sound::after {
+  content: ""; position: absolute; left: 50%; bottom: 6px; width: 28px; height: 4px; margin-left: -14px; pointer-events: none; opacity: 0;
+  background:
+    linear-gradient(90deg, transparent 6px, #ffd36b 6px 10px, transparent 10px) 0 0 / 16px 2px repeat-x,
+    linear-gradient(90deg, #e98a6a 6px, transparent 6px 10px, #e98a6a 10px) 0 2px / 16px 2px repeat-x;
+}
+#sound[aria-pressed="true"]:not(.waiting)::after { opacity: 1; animation: fx04roll2 2.6s steps(8) infinite; }
+#sound[aria-pressed="true"]:not(.waiting) canvas { animation: fx04bob 2.6s infinite; }
+@keyframes fx04roll2 { to { background-position: -16px 0, -16px 2px; } }
+/* the crest passes under the middle of the note at steps 5 and 6 of the roll: up one art pixel while it does */
+@keyframes fx04bob { 0% { transform: none; animation-timing-function: steps(1, end); } 56% { transform: translateY(-2px); animation-timing-function: steps(1, end); } 75% { transform: none; } }
+/* pressing it: one squash frame down, a hop, a held apex, and back */
+#sound.fx04-hop[aria-pressed] canvas { animation: fx04hop .22s both; }
+@keyframes fx04hop { 0% { transform: translateY(2px); animation-timing-function: steps(1, end); } 27% { transform: translateY(-4px); animation-timing-function: steps(1, end); } 64% { transform: translateY(-2px); animation-timing-function: steps(1, end); } 82%, 100% { transform: none; } }
+.sound:active, .motion:active { translate: 0 2px; }
+/* the pause bars part a pixel each way under the pointer; once paused, the play mark leans forward */
+@media (hover: hover) {
+  .motion:hover .mi::before { translate: -2px 0; } .motion:hover .mi::after { translate: 2px 0; }
+  .motion[aria-pressed="true"]:hover .mi::before { translate: 2px 0; }
+}
+
+/* his name in the corner says hi: each letter hops one art pixel in turn, once (js: rippleName in site.js) */
+.bar .home .fx04-l i { display: inline-block; font-style: normal; }
+.bar .home.fx04-rip .fx04-l i { animation: fx04rip .2s both; animation-delay: calc(var(--i) * 20ms); }
+@keyframes fx04rip { 0% { transform: none; animation-timing-function: steps(1, end); } 20% { transform: translateY(-2px); animation-timing-function: steps(1, end); } 70%, 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .bar nav a::after, #sound::after, #sound canvas, .bar .home .fx04-l i { animation: none !important; transition: none !important; }
+}
+/* fx-05: the Projects room, made by hand (drawn by js/site.js, fx-05 block). The pixel frame is a canvas
+   that sits 12px outside the picture: wood rails, brass corner plates, the tide of light in the bottom rail. */
+.deck.fx5::before { display: none; }
+.deck.fx5 .screen { clip-path: none; }
+.fx5frame { position: absolute; left: -12px; top: -12px; z-index: 1; pointer-events: none; image-rendering: pixelated; }
+/* fx-05: the seam. While a project slides in, its leading edge (and the old one's trailing edge) is a dither ramp */
+.slide.fx5L {
+  -webkit-mask: var(--fx5L) 0 0 / 64px 16px repeat-y, linear-gradient(#000, #000) 62px 0 / calc(100% - 62px) 100% no-repeat;
+  mask: var(--fx5L) 0 0 / 64px 16px repeat-y, linear-gradient(#000, #000) 62px 0 / calc(100% - 62px) 100% no-repeat;
+}
+.slide.fx5R {
+  -webkit-mask: var(--fx5R) 100% 0 / 64px 16px repeat-y, linear-gradient(#000, #000) 0 0 / calc(100% - 62px) 100% no-repeat;
+  mask: var(--fx5R) 100% 0 / 64px 16px repeat-y, linear-gradient(#000, #000) 0 0 / calc(100% - 62px) 100% no-repeat;
+}
+/* fx-05: the arrows wear the frame's brass rivets, and push their glyph one step when pressed */
+.deck.fx5 .nav {
+  background-image: linear-gradient(#b88a34, #b88a34), linear-gradient(#b88a34, #b88a34), linear-gradient(#b88a34, #b88a34), linear-gradient(#b88a34, #b88a34);
+  background-size: 4px 4px; background-repeat: no-repeat;
+  background-position: 8px 8px, calc(100% - 8px) 8px, 8px calc(100% - 13px), calc(100% - 8px) calc(100% - 13px);
+}
+.deck.fx5 .nav.next { --fx5d: 4px; }
+.deck.fx5 .nav.prev { --fx5d: -4px; }
+.deck.fx5 .nav.fx5go::before { animation: fx5push .24s steps(1, end) 1; }
+@keyframes fx5push { 0% { translate: var(--fx5d) 0; } 45% { translate: calc(var(--fx5d) / 2) 0; } 100% { translate: 0 0; } }
+html.still .slide.fx5L, html.still .slide.fx5R { -webkit-mask: none; mask: none; }
+html.still .deck.fx5 .nav.fx5go::before { animation: none; }
+/* fx-06: About, top half. His portrait window beside the heading, the intro as a dialogue box that points up at him,
+   skills and languages that idle in 2 px steps (no rotation), get excited on hover or tap, and arrive in steps. */
+#about .wrap.narrow { position: relative; }
+#about .fx06-hey { position: absolute; top: 0; right: 0; width: 112px; height: 96px; z-index: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#about #about-h { margin-right: 128px; min-height: 90px; display: flex; align-items: flex-end; }
+/* the dialogue box: notched corners in 2 px steps, ink edge, gold rim, a darker band along the bottom */
+#about .say { position: relative; isolation: isolate; max-width: none; margin: 14px 0 44px; padding: 20px 24px 26px; color: var(--text); }
+#about .say::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #2a1838;
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 2px 2px);
+  box-shadow: inset 0 0 0 2px #1e0e14, inset 0 0 0 4px #d9a066, inset -6px 0 0 0 #b8693a, inset 0 -8px 0 0 #1e0e14; transform-origin: 100% 0; }
+/* the pointer up to the portrait, drawn pixel by pixel (one art pixel = 2 px), opening into the rim */
+#about .say::after { content: ""; position: absolute; top: -10px; right: 28px; width: 2px; height: 2px; background: transparent;
+  box-shadow: 8px 0 #1e0e14,
+    6px 2px #1e0e14, 8px 2px #d9a066, 10px 2px #1e0e14,
+    4px 4px #1e0e14, 6px 4px #d9a066, 8px 4px #ffcf8a, 10px 4px #d9a066, 12px 4px #1e0e14,
+    2px 6px #1e0e14, 4px 6px #d9a066, 6px 6px #2a1838, 8px 6px #2a1838, 10px 6px #2a1838, 12px 6px #d9a066, 14px 6px #1e0e14,
+    0 8px #1e0e14, 2px 8px #d9a066, 4px 8px #2a1838, 6px 8px #2a1838, 8px 8px #2a1838, 10px 8px #2a1838, 12px 8px #2a1838, 14px 8px #d9a066, 16px 8px #1e0e14,
+    0 10px #1e0e14, 2px 10px #d9a066, 4px 10px #2a1838, 6px 10px #2a1838, 8px 10px #2a1838, 10px 10px #2a1838, 12px 10px #2a1838, 14px 10px #d9a066, 16px 10px #1e0e14,
+    0 12px #d9a066, 2px 12px #d9a066, 4px 12px #2a1838, 6px 12px #2a1838, 8px 12px #2a1838, 10px 12px #2a1838, 12px 12px #2a1838, 14px 12px #d9a066, 16px 12px #d9a066; }
+@media (max-width: 559px) { #about .say { padding: 14px 16px 20px; margin-bottom: 36px; } }
+
+/* the room opening: the window wipes up, the box unfolds from the pointer, the words ink in, all in steps */
+@keyframes fx06-win { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes fx06-unfold { from { transform: scale(.25, .1); } to { transform: none; } }
+@keyframes fx06-pop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fx06-ink { from { color: transparent; } to { color: var(--text); } }
+@keyframes fx06-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#about.open .fx06-hey { animation: fx06-win .36s steps(6, end) .1s both; }
+#about.open .say { animation: fx06-ink .3s steps(3, end) .5s both; }
+#about.open .say::before { animation: fx06-unfold .24s steps(4, end) .28s both; }
+#about.open .say::after { animation: fx06-pop .08s steps(1, end) .24s both; }
+#about.open .skills li.rv.in, #about.open .langs li.rv.in { animation: fx06-rise .28s steps(4, end) both; animation-delay: var(--d, 0s); }
+
+/* idle: each sprite steps up 2 px and back, every one on its own beat so they drift apart */
+@keyframes fx06-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -2px; } }
+@keyframes fx06-shade { 0%, 100% { width: 32px; } 50% { width: 24px; } }
+.skills li canvas, .langs li canvas { transform-origin: 50% 100%; animation: fx06-bob var(--fx06-p, 2.6s) step-end infinite; animation-delay: var(--fx06-o, 0s); }
+.skills li:nth-child(1), .langs li:nth-child(1) { --fx06-p: 2.3s; }
+.skills li:nth-child(2), .langs li:nth-child(2) { --fx06-p: 2.9s; --fx06-o: -.7s; }
+.skills li:nth-child(3), .langs li:nth-child(3) { --fx06-p: 3.1s; --fx06-o: -1.9s; }
+.skills li:nth-child(4), .langs li:nth-child(4) { --fx06-p: 2.6s; --fx06-o: -1.1s; }
+.skills li:nth-child(5), .langs li:nth-child(5) { --fx06-p: 3.7s; --fx06-o: -2.6s; }
+.langs li:nth-child(6) { --fx06-p: 3.4s; --fx06-o: -.4s; }
+/* a small shadow under each language that narrows while the mark is up */
+.langs li { position: relative; }
+.langs li::before { content: ""; position: absolute; top: 80px; left: 50%; translate: -50% 0; width: 32px; height: 2px; background: #1c1736;
+  animation: fx06-shade var(--fx06-p, 2.6s) step-end infinite; animation-delay: var(--fx06-o, 0s); }
+
+/* excited: on hover, focus or a tap the sprite hops in steps (its frames also run faster, see js/site.js), a twinkle
+   flashes at a skill's shoulder and a line of foam splashes out under a language */
+@keyframes fx06-hop { 0% { transform: translateY(2px); } 17% { transform: translateY(-6px); } 34% { transform: translateY(-8px); } 50% { transform: translateY(-4px); } 67% { transform: none; } 84% { transform: translateY(-2px); } 100% { transform: none; } }
+@keyframes fx06-tw { 0% { opacity: 1; box-shadow: 2px 0 #ffe9b0, -2px 0 #ffe9b0, 0 2px #ffe9b0, 0 -2px #ffe9b0; }
+  30% { opacity: 1; box-shadow: 2px 0 #ffe9b0, -2px 0 #ffe9b0, 0 2px #ffe9b0, 0 -2px #ffe9b0, 4px 0 #ffcf8a, -4px 0 #ffcf8a, 0 4px #ffcf8a, 0 -4px #ffcf8a; }
+  65% { opacity: 1; box-shadow: 4px 0 #e98a6a, -4px 0 #e98a6a, 0 4px #e98a6a, 0 -4px #e98a6a; }
+  90%, 100% { opacity: 0; } }
+@keyframes fx06-foam { 0% { opacity: 1; width: 40px; } 34% { width: 56px; } 67% { opacity: 1; width: 72px; } 100% { opacity: 0; width: 72px; } }
+.skills li { position: relative; }
+.skills li::after { content: ""; position: absolute; top: 6px; left: calc(50% + 34px); width: 2px; height: 2px; background: #fff4e6; opacity: 0; pointer-events: none; }
+@media (max-width: 859px) { .skills li::after { left: 88px; top: 4px; } }
+.langs li::after { content: ""; position: absolute; top: 80px; left: 50%; translate: -50% 0; width: 40px; height: 2px; opacity: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #b8d6ee 0 6px, transparent 6px 10px); }
+.skills li:is(:focus-within, .fx06-on) canvas, .langs li.fx06-on canvas { animation: fx06-bob var(--fx06-p, 2.6s) step-end infinite, fx06-hop .48s step-end 1; animation-delay: var(--fx06-o, 0s), 0s; }
+.skills li:is(:focus-within, .fx06-on)::after { animation: fx06-tw .6s step-end 1; }
+.langs li.fx06-on::after { animation: fx06-foam .5s step-end 1; }
+@media (hover: hover) and (pointer: fine) {
+  .skills li:hover canvas, .langs li:hover canvas { animation: fx06-bob var(--fx06-p, 2.6s) step-end infinite, fx06-hop .48s step-end 1; animation-delay: var(--fx06-o, 0s), 0s; }
+  .skills li:hover::after { animation: fx06-tw .6s step-end 1; }
+  .langs li:hover::after { animation: fx06-foam .5s step-end 1; }
+}
+/* still: the window, the box and every sprite rest in place (html.still already stops all animation) */
+html.still #about .say { color: var(--text); }
+@media (prefers-reduced-motion: reduce) {
+  #about .fx06-hey, #about .say, #about .say::before, #about .say::after, .skills li canvas, .langs li canvas, .langs li::before, .langs li::after, .skills li::after,
+  #about.open .skills li.rv.in, #about.open .langs li.rv.in { animation: none !important; }
+  #about .rv { opacity: 1; }
+}
+@media print { #about .fx06-hey, #about .say::after { display: none; } #about .say::before { display: none; } }
+/* fx-07: Off the clock. Each hobby picture's own act on point or tap (drawn by the overlay in js/site.js),
+   and the flag's hop, shake and confetti. Moves are stepped and in whole pixels; all of it stops in still mode. */
+.things.fx7 li, .things.fx7 .geobtn { position: relative; }
+.fx7-ov, .fx7-confetti { position: absolute; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; z-index: 2; }
+.fx7-confetti { left: 0; top: 0; }
+/* the plain hop on hover gives way to each picture's own move */
+@media (hover: hover) and (pointer: fine) {
+  .things.fx7 li:hover canvas { animation: sway 2.6s cubic-bezier(.45,.05,.35,1) infinite; }
+  .things.fx7 li:nth-child(even):hover canvas { animation-delay: -1.3s; }
+}
+.things.fx7 li canvas.fx7-r.fx7-gym { animation: sway 2.6s cubic-bezier(.45,.05,.35,1) infinite, fx7-lift 1s steps(1, end) 1; }
+.things.fx7 li canvas.fx7-r.fx7-read { animation: sway 2.6s cubic-bezier(.45,.05,.35,1) infinite, fx7-rise .5s steps(1, end) 1; }
+.things.fx7 li canvas.fx7-r.fx7-trip { animation: sway 2.6s cubic-bezier(.45,.05,.35,1) infinite, fx7-rise .4s steps(1, end) 1; }
+.things.fx7 li canvas.fx7-r.fx7-type { animation: sway 2.6s cubic-bezier(.45,.05,.35,1) infinite, fx7-tap .8s steps(1, end) 1; }
+.things.fx7 li canvas.fx7-r.fx7-geo { animation: sway 2.6s cubic-bezier(.45,.05,.35,1) infinite, fx7-thud .7s steps(1, end) 1; }
+.things.fx7 li canvas.fx7-r.fx7-coin { animation: sway 2.6s cubic-bezier(.45,.05,.35,1) infinite, fx7-flip .5s steps(1, end) 1; }
+.things.fx7 li:nth-child(even) canvas.fx7-r { animation-delay: -1.3s, 0s; }
+@keyframes fx7-lift { 0% { translate: 0 0; } 15% { translate: 0 2px; } 30% { translate: 0 -4px; } 42% { translate: 0 -8px; } 68% { translate: 0 -6px; } 76% { translate: 0 0; } 84% { translate: 0 2px; } 92%, 100% { translate: 0 0; } }
+@keyframes fx7-rise { 0% { translate: 0 0; } 25% { translate: 0 -4px; } 60% { translate: 0 -2px; } 100% { translate: 0 0; } }
+@keyframes fx7-tap { 0%, 20%, 40%, 62%, 100% { translate: 0 0; } 10%, 30%, 52% { translate: 0 2px; } }
+@keyframes fx7-thud { 0%, 48% { translate: 0 0; } 50% { translate: 0 4px; } 62% { translate: 0 2px; } 75%, 100% { translate: 0 0; } }
+@keyframes fx7-flip { 0% { translate: 0 2px; } 20% { translate: 0 -2px; } 50%, 100% { translate: 0 0; } }
+/* the flag game: a hop for a right answer, a shake for a wrong one, and room for the confetti */
+.flaggame { position: relative; }
+.flaggame .flag.fx7-hop { animation: fx7-hop .6s steps(1, end) 1; }
+.flaggame .flag.fx7-shake { animation: fx7-shake .4s steps(1, end) 1; }
+@keyframes fx7-hop { 0% { translate: 0 2px; } 15% { translate: 0 -6px; } 35% { translate: 0 -10px; } 55% { translate: 0 -4px; } 70% { translate: 0 2px; } 85%, 100% { translate: 0 0; } }
+@keyframes fx7-shake { 0% { translate: -4px 0; } 20% { translate: 4px 0; } 40% { translate: -2px 0; } 60% { translate: 2px 0; } 80%, 100% { translate: 0 0; } }
+html.still .fx7-ov, html.still .fx7-confetti { display: none; }
+html.still .things.fx7 li canvas.fx7-r, html.still .flaggame .flag { animation: none !important; translate: none; }
+@media (prefers-reduced-motion: reduce) { .fx7-ov, .fx7-confetti { display: none; } .things.fx7 li canvas.fx7-r, .flaggame .flag { animation: none !important; } }
+@media print { .fx7-ov, .fx7-confetti { display: none; } }
+/* fx-08: the Say hi room. The quip and the address come on the note that was rolled up in the bottle:
+   cream paper with a curled top, a torn bottom edge and ruled lines under the words; the uncorked bottle
+   rests at its corner. Copying the address thumps a postage stamp onto it (and throws pixel confetti, see site.js). */
+#hello .note { position: relative; max-width: 800px; margin: 28px auto 44px; padding: 36px 48px 34px; text-align: center;
+  background: #fff4e6; color: var(--ink); box-shadow: inset -6px 0 0 #e9e1d4, 6px 8px 0 #140a10; }
+#hello .note::before { content: ""; position: absolute; left: -4px; right: -4px; top: -10px; height: 10px; pointer-events: none;
+  background: linear-gradient(#fff4e6 0 2px, #e9e1d4 2px 6px, #c9b7a6 6px 8px, #8a7068 8px 10px); }
+#hello .note::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, #fff4e6 0 10px, transparent 10px 14px) 0 0 / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, #fff4e6 0 6px, transparent 6px 18px) 4px 2px / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, #fff4e6 0 2px, transparent 2px 22px) 8px 4px / 100% 2px no-repeat; }
+#hello .note .quip { color: var(--ink); max-width: 32em; margin: 0 auto 22px;
+  background: repeating-linear-gradient(transparent 0 35px, #e9e1d4 35px 36px); }
+#hello .note .mail { margin: 0; }
+#hello .note .mail a { color: #3a1c1f; text-decoration-color: #d96a5e; text-underline-offset: 8px; }
+#hello .note .copy { color: #3a1c1f; box-shadow: inset 0 0 0 3px #3a1c1f; background: transparent; }
+@media (hover: hover) and (pointer: fine) { #hello .note .copy:hover { background: #ffe9b0; } }
+#hello .note .copy:focus-visible { box-shadow: inset 0 0 0 3px #140a10, inset 0 0 0 6px #ffcf8a; }
+#hello .note canvas { position: absolute; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+#hello .note .nbottle { left: -46px; bottom: -34px; }
+#hello .note .stamp { right: 18px; top: -32px; visibility: hidden; }
+#hello .note.stamped .stamp { visibility: visible; animation: fxthump .34s steps(2, end) both; }
+@keyframes fxthump { 0% { opacity: 0; transform: translateY(-12px) scale(1.5); } 45% { opacity: 1; transform: scale(.92); } 72% { transform: scale(1.04); } 100% { opacity: 1; transform: none; } }
+/* it unfolds top to bottom as the room opens, in hard steps */
+#hello.open .note { animation: fxunfold .4s steps(6, end) .04s both; }
+@keyframes fxunfold { from { clip-path: inset(-48px -48px 100% -48px); } to { clip-path: inset(-48px); } }
+@media (max-width: 559px) {
+  #hello .note { padding: 36px 20px 34px; box-shadow: inset -4px 0 0 #e9e1d4, 4px 6px 0 #140a10; }
+  #hello .note .quip { background: repeating-linear-gradient(transparent 0 23px, #e9e1d4 23px 24px); margin-bottom: 18px; }
+  #hello .note .nbottle { left: -6px; bottom: -38px; }
+  #hello .note .stamp { right: 4px; }
+}
+@media (max-width: 479px) { #hello .note .mail a { font-size: 24px; line-height: 32px; overflow-wrap: normal; } }
+.fxconfetti { position: fixed; z-index: 30; width: 360px; height: 220px; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+/* fx-08: the link row. Pointed at, a button lifts on its own hard edge and a line of light runs under it in steps,
+   warm under the resume, sunset gold under GitHub, sea blue under LinkedIn. Keyboard focus draws the same line. */
+#hello .links.social .btn { --u: #ffcf8a; background-image: linear-gradient(var(--u), var(--u)); background-repeat: no-repeat;
+  background-position: 12px calc(100% - 6px); background-size: 0 2px; }
+#hello .links.social .btn.resume { --u: #b8693a; }
+#hello .links.social .btn[href*="linkedin"] { --u: #7d9ed1; }
+#hello .links.social .btn:focus-visible { background-size: calc(100% - 24px) 2px; }
+@media (hover: hover) and (pointer: fine) {
+  #hello .links.social .btn { transition: transform .12s steps(2, end), background-size .28s steps(7, end), background-color .2s; }
+  #hello .links.social .btn:hover { transform: translateY(-3px); background-size: calc(100% - 24px) 2px; }
+  #hello .links.social .btn:not(.resume):not(:focus-visible):hover { box-shadow: inset 0 0 0 3px #ffe9b0, inset 0 -4px 0 #140a10; }
+  #hello .links.social .btn.resume:hover { background-color: #fff4e6; }
+  #hello .links.social .btn.resume:not(:focus-visible):hover { box-shadow: inset 0 -4px 0 #b8693a; }
+  #hello .links.social .btn:active { transform: translateY(1px); transition-duration: 0s; }
+}
+
+/* fx-08: the resume scroll. A wax seal with a small sun pressed in it sits on the top rod and cracks as the scroll
+   opens (two drawn states, swapped in one step); the rod's knobs turn while the paper unrolls and rolls back up. */
+.scrollview .seal { width: 36px; height: 36px; top: -6px; background: none; box-shadow: none; }
+.scrollview .seal canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
+.scrollview .seal canvas.b { visibility: hidden; }
+.scrollview[open] .seal { animation: fxjolt .3s steps(3, end) .1s both; }
+.scrollview[open] .seal canvas.a { animation: fxgone 1ms .18s both; }
+.scrollview[open] .seal canvas.b { animation: fxcome 1ms .18s both; }
+@keyframes fxjolt { 50% { transform: translateY(-4px); } }
+@keyframes fxgone { to { visibility: hidden; } }
+@keyframes fxcome { to { visibility: visible; } }
+.scrollview[open] .knob { animation: fxknob .45s steps(8, end) both; }
+.scrollview.rolling .knob { animation: fxknob .24s steps(5, end) reverse both; }
+@keyframes fxknob { 0%, 100% { box-shadow: inset 3px 3px 0 #8a4a2e; } 33% { box-shadow: inset 8px 3px 0 #8a4a2e; } 66% { box-shadow: inset -4px 3px 0 #8a4a2e; } }
+
+/* fx-08: still mode and reduced motion: the note is simply there, the stamp simply lands, the seal stays whole */
+html.still #hello .note, html.still #hello .note .stamp, html.still .scrollview .seal, html.still .scrollview .seal canvas, html.still .scrollview .knob { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  #hello .note, #hello .note .stamp, .scrollview .seal, .scrollview .seal canvas, .scrollview .knob { animation: none !important; }
+  #hello .links.social .btn { transition: none !important; }
+  .fxconfetti { display: none; }
+}
+@media print { #hello .note { box-shadow: none; } #hello .note::before, #hello .note::after, #hello .note canvas, .fxconfetti { display: none; } }
+/* fx-09: the edges of the site */
+/* the language marks: their own idles from js/site.js (fx09Idles) replace the shared hop once the script is running */
+.builtwith.fx09-idle canvas { animation: none; }
+/* fx-10: site-wide feel. Presses sink one art pixel (2px) at once, hovers swap palette colours in two hard steps,
+   links carry a crisp 2px underline, the open room is marked in the top bar, rooms get a pixel scrollbar
+   and sunlit text selection. Touch screens lose the grey tap flash, since every control now answers a press itself. */
+html { -webkit-tap-highlight-color: transparent; }
+.btn { transition: background-color .12s steps(2, end), color .12s steps(2, end), transform .1s steps(1, start); }
+.copy, .geobtn .try { transition: background-color .12s steps(2, end), color .12s steps(2, end), transform .1s steps(1, start), box-shadow .1s steps(1, start); }
+.btn.btn.btn:active:not(:disabled):not(.soon), .copy.copy:active { transform: translateY(2px); }
+.geobtn:active:not(:disabled) .try { transform: translateY(2px); box-shadow: 0 1px 0 #d9a066; }
+.deck .nav.nav:active { transform: translateY(2px); }
+.strip .chip:not(.on):active { transform: none; opacity: 1; }
+.room .back:active, .sound:active, .motion:active { translate: 0 2px; }
+.spot:active > canvas:first-child:not(.spark) { translate: 0 2px; }
+/* touch screens keep a hover after the tap; let lifted things settle back */
+@media (hover: none) { .view .btn:hover, .links .btn:hover, .chip:not(.on):hover { transform: none; } }
+/* links: one crisp 2px underline that never breaks around letters, a warmer colour under the pointer or the finger */
+a { text-decoration-thickness: 2px; text-decoration-skip-ink: none; }
+.mail a { text-underline-offset: 6px; }
+.mail a:hover, .mail a:active, .skills .proof:active { color: #ffe9b0; }
+.mail a:active, .skills .proof:active { translate: 0 2px; }
+/* selected text looks lit by the low sun; on the paper notes it is a paler apricot */
+::selection { background: #ffab3f; color: #2a1009; text-shadow: none; }
+.view ::selection, .flaggame ::selection, .scrollview ::selection, .bookgame ::selection { background: #f2b06b; color: #2a1009; }
+/* room scrollbars: a thin gold bar on the evening; in Safari a pixel thumb lit from the upper left */
+.room, .scrollview .sheet { scrollbar-width: thin; scrollbar-color: #d9a066 transparent; }
+@supports not (scrollbar-color: auto) {
+  .room::-webkit-scrollbar, .scrollview .sheet::-webkit-scrollbar { width: 12px; height: 12px; }
+  .room::-webkit-scrollbar-track, .scrollview .sheet::-webkit-scrollbar-track { background: transparent; }
+  .room::-webkit-scrollbar-thumb, .scrollview .sheet::-webkit-scrollbar-thumb { background: #d9a066 padding-box; border: 2px solid transparent; border-radius: 0;
+    box-shadow: inset 2px 2px 0 #f2b06b, inset -2px -2px 0 #a85a4a; }
+  .room::-webkit-scrollbar-thumb:hover { background-color: #f2b06b; }
+}

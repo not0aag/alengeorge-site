@@ -50,7 +50,7 @@ window.PROJECTS = [
     intro: 'Designs a clear acrylic block that bends sunlight into a picture on the wall. Simulated so far.',
     num: 'Matches its design at SSIM 0.988',
     cap: 'Tap for another picture.' },
-  { name: 'echo-lab', icon: 'echo', demo: 'echo', code: false,
+  { name: 'echo-lab', icon: 'echo', demo: 'echo',
     line: 'Hear how a street echoes, traced ray by ray',
     tags: ['Go'],
     intro: 'Works out how sound moves down a real street: echoes off walls and pavement, bending round corners, softened by the air. Then it plays what you would hear there.',

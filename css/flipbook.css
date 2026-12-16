@@ -77,3 +77,48 @@ html.still .fb, html.still .fb * { animation: none !important; }
   .fb-one .fb-leaf { left: 6px; width: calc(100% - 12px); top: 6px; bottom: 6px; } .fb-measure { left: 6px; top: 6px; } .fb-one .fb-measure { width: calc(100% - 12px); } }
 @media print { .fb { display: none !important; } }
 .fb-j.on { background: #3a1c1f; color: #fff4e6; box-shadow: none; }
+
+/* fx-07: the book gets a pixel cover picture, paper you can almost feel, shading that follows the turning
+   leaf, and a ribbon marker. Shading is banded (no soft blur) and stepped with the leaf; still mode turns instantly. */
+.fb-art { display: block; flex: none; width: 96px; height: 88px; margin: 0 auto 14px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.fb-orn { display: block; flex: none; width: 42px; height: 10px; margin: 2px auto 16px; image-rendering: pixelated; image-rendering: crisp-edges; }
+@media (max-height: 600px) { .fb-one .fb-art { display: none; } }
+/* a faint speckle in the paper, a fine weave in the cover cloth (whole art pixels at 2 CSS px) */
+.fb-page:not(.fb-cover) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cg fill='%238a4a2e' fill-opacity='.10'%3E%3Crect x='10' y='4' width='1' height='1'/%3E%3Crect x='12' y='1' width='1' height='1'/%3E%3Crect x='2' y='3' width='1' height='1'/%3E%3Crect x='11' y='1' width='1' height='1'/%3E%3Crect x='6' y='1' width='1' height='1'/%3E%3Crect x='2' y='13' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23fff4e6' fill-opacity='.6'%3E%3Crect x='13' y='2' width='1' height='1'/%3E%3Crect x='7' y='2' width='1' height='1'/%3E%3Crect x='13' y='1' width='1' height='1'/%3E%3Crect x='3' y='7' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E"); background-size: 32px 32px; }
+.fb-page.fb-cover { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' shape-rendering='crispEdges'%3E%3Cg fill='%233a1c1f' fill-opacity='.07'%3E%3Crect x='0' y='0' width='1' height='1'/%3E%3Crect x='2' y='2' width='1' height='1'/%3E%3C/g%3E%3Cg fill='%23fff4e6' fill-opacity='.06'%3E%3Crect x='1' y='3' width='1' height='1'/%3E%3Crect x='3' y='1' width='1' height='1'/%3E%3C/g%3E%3C/svg%3E"); background-size: 8px 8px; }
+/* the turning leaf darkens as it rises toward the reader and clears as it lies down, in bands */
+.fb-face::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 1;
+  background: linear-gradient(90deg, rgba(42, 24, 56, 0) 0 38%, rgba(42, 24, 56, .16) 38% 70%, rgba(42, 24, 56, .3) 70% 90%, rgba(42, 24, 56, .14) 90%); }
+.fb-back::after { background: linear-gradient(270deg, rgba(42, 24, 56, 0) 0 38%, rgba(42, 24, 56, .16) 38% 70%, rgba(42, 24, 56, .3) 70% 90%, rgba(42, 24, 56, .14) 90%); }
+.fb-leaf.fb-fwd .fb-front::after, .fb-leaf.fb-bwd .fb-front::after { animation: fb7-dim .55s steps(8) both; }
+.fb-leaf.fb-fwd .fb-back::after, .fb-leaf.fb-bwd .fb-back::after { animation: fb7-clear .55s steps(8) both; }
+.fb-leaf.fb-bwd .fb-face::after { animation-direction: reverse; }
+@keyframes fb7-dim { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes fb7-clear { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
+/* the leaf's shadow on the pages beneath: it slides off the page being uncovered and onto the one being covered */
+.fb-t-fwd > .fb-r::before, .fb-t-bwd > .fb-r::before, .fb-t-fwd > .fb-l::before, .fb-t-bwd > .fb-l::before {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 60%; pointer-events: none; z-index: 1; }
+.fb-t-fwd > .fb-r::before, .fb-t-bwd > .fb-r::before { left: 0; transform-origin: left center;
+  background: linear-gradient(90deg, rgba(42, 24, 56, .26) 0 22%, rgba(42, 24, 56, .14) 22% 55%, rgba(42, 24, 56, .06) 55% 100%); }
+.fb-t-fwd > .fb-l::before, .fb-t-bwd > .fb-l::before { right: 0; transform-origin: right center;
+  background: linear-gradient(270deg, rgba(42, 24, 56, .26) 0 22%, rgba(42, 24, 56, .14) 22% 55%, rgba(42, 24, 56, .06) 55% 100%); }
+.fb-t-fwd > .fb-r::before, .fb-t-bwd > .fb-l::before { animation: fb7-off .55s steps(8) both; }
+.fb-t-fwd > .fb-l::before, .fb-t-bwd > .fb-r::before { animation: fb7-on .55s steps(8) both; }
+@keyframes fb7-off { 0% { transform: scaleX(1); } 50%, 100% { transform: scaleX(0); } }
+@keyframes fb7-on { 0%, 50% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+/* one page at a time: the shadow comes off the new page from the spine side */
+.fb-one .fb-t-fwd > .fb-l::before { left: 0; right: auto; transform-origin: left center; animation-name: fb7-off;
+  background: linear-gradient(90deg, rgba(42, 24, 56, .26) 0 22%, rgba(42, 24, 56, .14) 22% 55%, rgba(42, 24, 56, .06) 55% 100%); }
+.fb-one .fb-t-bwd > .fb-l::before { display: none; }
+/* a ribbon marker hanging out of the bottom of the book, which sways when a page turns */
+.fb-book::after { content: ""; position: absolute; left: calc(50% + 24px); top: calc(100% - 2px); width: 8px; height: 16px; pointer-events: none;
+  background: linear-gradient(90deg, #c44a3a 0 6px, #8a2a22 6px); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 4px), 0 100%); }
+.fb-one .fb-book::after { left: auto; right: 28px; }
+.fb-book.fb-t-fwd::after, .fb-book.fb-t-bwd::after { animation: fb7-sway .55s steps(1, end) both; }
+@keyframes fb7-sway { 0% { translate: 0 0; } 25% { translate: 2px 0; } 50% { translate: 4px 0; } 75% { translate: 2px 0; } 100% { translate: 0 0; } }
+html.still .fb-face::after, html.still .fb-page::before, html.still .fb-book::after { animation: none !important; }
+html.still .fb-face::after { opacity: 0; } html.still .fb-page::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .fb-face::after, .fb-page::before, .fb-book::after { animation: none !important; } .fb-face::after { opacity: 0; } .fb-page::before { display: none; } }
+/* fx-07: the turning leaf keeps the gutter shade its page had */
+.fb-front.fb-page { box-shadow: inset 10px 0 0 -6px rgba(58, 28, 31, .18); }
+.fb-back.fb-page { box-shadow: inset -10px 0 0 -6px rgba(58, 28, 31, .18); }

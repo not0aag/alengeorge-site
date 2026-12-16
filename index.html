@@ -7,11 +7,13 @@
 <meta name="description" content="Alen George, software engineer. Things I have built, a little about me, and how to reach me.">
 <meta name="theme-color" content="#c4566a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}</script>
+<script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}
+/* fx-03: the arrival (js/scene.js) plays only with motion on, no deep link and no reduced-motion wish; if it never starts, the page shows plainly after 4 s */
+try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!location.hash&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){fx.classList.add('arrive');setTimeout(function(){if(!window.__fx03)fx.classList.remove('arrive')},4000)}}catch(e){}</script>
 <link rel="preload" href="fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/galmuri7-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=1797393643">
-<link rel="stylesheet" href="css/flipbook.css?v=1797393643">
+<link rel="stylesheet" href="css/site.css?v=1797395493">
+<link rel="stylesheet" href="css/flipbook.css?v=1797395493">
 </head>
 <body>
 <header class="bar" id="bar">
@@ -66,6 +68,8 @@
   <section class="room" id="about" aria-labelledby="about-h" role="dialog" hidden>
     <button class="back" type="button" data-close>Back to the beach</button>
     <div class="wrap narrow">
+      <!-- fx-06: his portrait window beside the heading (drawn in js/sprites.js, waves when the room opens or when tapped) -->
+      <canvas class="fx06-hey" data-sprite="fx06-hey" aria-hidden="true"></canvas>
       <h2 id="about-h" class="hand">Hey, I'm Alen.</h2>
       <p class="say">I'm a software engineer at a bank in Toronto, and my favourite work is fixing things that break in tools customers rely on. Outside work, I build small apps for everyday annoyances, like one that finds every copy of the same photo on your laptop.</p>
 
@@ -124,11 +128,16 @@
         <canvas class="plane" data-sprite="paper-plane" data-anim="200"></canvas>
       </div>
       <h2 id="hello-h" class="hand center">Got an adventure?</h2>
-      <p class="quip">I'm always looking for the next challenge, a new opportunity, and room to keep growing. If you have something in mind, I'd love to hear about it.</p>
-      <div class="mail">
-        <a href="mailto:hello@alengeorge.me">hello@alengeorge.me</a>
-        <button class="copy" id="copy" type="button">Copy</button>
-        <span class="sr" id="copied" role="status"></span>
+      <!-- fx-08: the note that came out of the bottle: the quip and the address on paper, a stamp lands on it when the address is copied -->
+      <div class="note" id="note">
+        <canvas class="stamp" data-sprite="stamp" aria-hidden="true"></canvas>
+        <p class="quip">I'm always looking for the next challenge, a new opportunity, and room to keep growing. If you have something in mind, I'd love to hear about it.</p>
+        <div class="mail">
+          <a href="mailto:hello@alengeorge.me">hello@alengeorge.me</a>
+          <button class="copy" id="copy" type="button">Copy</button>
+          <span class="sr" id="copied" role="status"></span>
+        </div>
+        <canvas class="nbottle" data-sprite="bottle-open" data-anim="110" data-hold="0:4600" aria-hidden="true"></canvas>
       </div>
       <ul class="links social" aria-label="Resume and elsewhere">
         <li><a class="btn resume" id="resume" href="files/Alen-George-Resume.pdf" data-href="files/Alen-George-Resume.pdf" aria-haspopup="dialog"><canvas data-sprite="scroll" aria-hidden="true"></canvas>Resume</a></li>
@@ -138,7 +147,7 @@
     </div>
     <dialog class="scrollview" id="cv" aria-labelledby="cv-h">
       <h2 id="cv-h" class="sr">My resume</h2>
-      <div class="rod top" aria-hidden="true"><i class="knob l"></i><i class="knob r"></i><i class="seal"></i></div>
+      <div class="rod top" aria-hidden="true"><i class="knob l"></i><i class="knob r"></i><i class="seal"><canvas class="a" data-sprite="seal" aria-hidden="true"></canvas><canvas class="b" data-sprite="seal" data-f="1" aria-hidden="true"></canvas></i></div>
       <div class="paper"><div class="sheet" id="cvSheet"></div></div>
       <div class="rod bottom" aria-hidden="true"><i class="knob l"></i><i class="knob r"></i></div>
       <div class="cvbar" id="cvBar">
@@ -152,11 +161,11 @@
   </section>
 </main>
 
-<script src="js/pixel.js?v=1797393643" defer></script>
-<script src="js/sprites.js?v=1797393643" defer></script>
-<script src="js/projects.js?v=1797393643" defer></script>
-<script src="js/scene.js?v=1797393643" defer></script>
-<script src="js/site.js?v=1797393643" defer></script>
-<script src="js/flipbook.js?v=1797393643" defer></script>
+<script src="js/pixel.js?v=1797395493" defer></script>
+<script src="js/sprites.js?v=1797395493" defer></script>
+<script src="js/projects.js?v=1797395493" defer></script>
+<script src="js/scene.js?v=1797395493" defer></script>
+<script src="js/site.js?v=1797395493" defer></script>
+<script src="js/flipbook.js?v=1797395493" defer></script>
 </body>
 </html>

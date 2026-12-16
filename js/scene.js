@@ -643,25 +643,63 @@
     ['r.r.......r.r', 'rrr.......rrr', '.r..e...e..r.', '..r.e...e.r..', '...rrrrrrr...', '..rrhrrrhrr..', '.r.rrrrrrr.r.', '.r.r.r.r.r.r.']
   ];
   const CC = { r: '#c44a3a', e: '#1e0e0d', h: '#f2b06b' };
-  const crab = { x: NaN, home: 0, to: 0, wait: 2, frame: 0 };
+  const crab = { x: NaN, home: 0, to: 0, wait: 2, frame: 0, key: '', st: '', sink: 0, pk: 0, hole: 0 };
+  /* fx-02: the crab keeps a burrow. A pointer or a tap that comes near sends it running for it; it sinks in,
+     after a while two eyes come up to look, and if nobody is close it climbs back out. */
+  const BURROW = ['..ll.l.', '.ddddd.', 'm.ddd.m'], BC = { l: '#6a3328', d: '#1e0e0d', m: '#5e2d26' };
+  function crabNear(x, y) {
+    if (reduced || isNaN(crab.x)) return;
+    const k = Math.max(1, Math.round(L.u * 1.6)) * P, cy = L.shore + (H - L.shore) * (L.mob ? .52 : .56) - 4 * k;
+    if (Math.hypot(x - crab.x, (y - cy) * 1.3) > 70 * Math.max(L.u, .7)) return;
+    if (!crab.st || crab.st === 'out') { crab.st = 'flee'; crab.to = crab.hole; }
+    else if (crab.st === 'peek') { crab.st = 'in'; crab.wait = 2.5 + frnd() * 2; }
+  }
   function crabby(dt) {
-    const k = Math.max(1, Math.round(L.u * 1.6)) * P, y = L.shore + (H - L.shore) * (L.mob ? .52 : .56);
-    if (isNaN(crab.x)) { crab.home = W * (L.mob ? .34 : .87); crab.x = crab.to = crab.home; }
+    const k = Math.max(1, Math.round(L.u * 1.6)) * P, y = L.shore + (H - L.shore) * (L.mob ? .52 : .56), sp = Math.max(L.u, .7);
+    if (crab.key !== sizeKey) {   // fx-02: home moved out from behind the basket; set again on every layout
+      crab.key = sizeKey; crab.home = W * (L.mob ? .34 : .8); crab.hole = crab.home + 26 * sp;
+      crab.x = crab.to = crab.home; crab.st = ''; crab.sink = 0;
+    }
     if (!reduced) {
-      if (crab.x === crab.to) {
+      if (crab.st === 'flee') {
+        const d = crab.to - crab.x, st = Math.sign(d) * Math.min(Math.abs(d), 150 * sp * dt);
+        crab.x += st; crab.frame += Math.abs(st) / (k * 1.2);
+        if (Math.abs(crab.to - crab.x) < .5) { crab.x = crab.to; crab.st = 'in'; crab.sink = 0; crab.wait = 3.5 + frnd() * 3; }
+      } else if (crab.st === 'in') {
+        crab.sink = Math.min(1, crab.sink + dt * 4); crab.wait -= dt;
+        if (crab.wait <= 0 && crab.sink >= 1) { crab.st = 'peek'; crab.pk = 0; crab.wait = 1.6 + frnd() * 1.2; }
+      } else if (crab.st === 'peek') {
+        crab.pk = Math.min(1, crab.pk + dt * 5); crab.wait -= dt;
+        if (crab.wait <= 0) crab.st = 'out';
+      } else if (crab.st === 'out') {
+        crab.sink = Math.max(0, crab.sink - dt * 2);
+        if (!crab.sink) { crab.st = ''; crab.to = crab.x; crab.wait = 1 + frnd() * 2; }
+      } else if (crab.x === crab.to) {
         crab.wait -= dt;
-        if (crab.wait <= 0) { crab.to = crab.home + (arnd() - .5) * 80 * Math.max(L.u, .7); crab.wait = 2.5 + arnd() * 5; }
+        if (crab.wait <= 0) { crab.to = crab.home + (arnd() - .5) * 80 * sp; crab.wait = 2.5 + arnd() * 5; }
       } else {
-        const d = crab.to - crab.x, st = Math.sign(d) * Math.min(Math.abs(d), 34 * Math.max(L.u, .7) * dt);
+        const d = crab.to - crab.x, st = Math.sign(d) * Math.min(Math.abs(d), 34 * sp * dt);
         crab.x += st; crab.frame += Math.abs(st) / (k * 1.5);
         if (Math.abs(crab.to - crab.x) < .5) crab.x = crab.to;
       }
     }
-    const rows = CRAB[Math.floor(crab.frame) % 2], x0 = px(crab.x - 6.5 * k), y0 = px(y - 8 * k);
-    ctx.fillStyle = 'rgba(30,14,13,.35)'; ctx.fillRect(x0 + k, y0 + 8 * k, 11 * k, k);
-    for (let r = 0; r < rows.length; r++) for (let c = 0; c < 13; c++) {
+    const bx = px(crab.hole - 3.5 * k), by = px(y - 2 * k);
+    const burrow = () => { for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) { const ch = BURROW[r][c]; if (ch === '.') continue; ctx.fillStyle = BC[ch]; ctx.fillRect(bx + c * k, by + r * k, k, k); } };
+    burrow();
+    const s = Math.round(crab.sink * 8), x0 = px(crab.x - 6.5 * k), y0 = px(y - 8 * k);
+    if (crab.st === 'peek') {      // two stalks with a speck of sunset in each eye, blinking now and then
+      const h = Math.round(crab.pk * 3), blink = (t % 1.3) < .12;
+      for (const c of [4, 8]) for (let r = 0; r < h; r++) {
+        ctx.fillStyle = r ? '#c44a3a' : blink ? '#1e0e0d' : '#ffe9b0'; ctx.fillRect(x0 + c * k, by - (h - r) * k, k, k);
+      }
+      return;
+    }
+    if (s >= 8) return;
+    const rows = CRAB[Math.floor(crab.frame) % 2];
+    if (!s) { ctx.fillStyle = 'rgba(30,14,13,.35)'; ctx.fillRect(x0 + k, y0 + 8 * k, 11 * k, k); }
+    for (let r = 0; r + s < 8; r++) for (let c = 0; c < 13; c++) {
       const ch = rows[r][c]; if (ch === '.') continue;
-      ctx.fillStyle = CC[ch]; ctx.fillRect(x0 + c * k, y0 + r * k, k, k);
+      ctx.fillStyle = CC[ch]; ctx.fillRect(x0 + c * k, y0 + (r + s) * k, k, k);
     }
   }
   // lamps: a light on the far ship, a lantern on the canoe, and two boats out on the horizon
@@ -738,6 +776,232 @@
       ctx.fillStyle = `rgba(255,183,107,${(.2 + .16 * r) * k})`;
       ctx.fillRect(sunX - half + (r - .5) * sunR * .1, y, half * 2, P);
     }
+  }
+
+  /* fx-01: the sky and the sea line. The light deepens and lifts again over a few minutes,
+     the first stars come out with it, clouds are lit from below by the low sun, the sun's
+     foot melts into the sea in a few wavering slivers, and now and then a loose V of
+     birds crosses high up, its wingbeats rippling back from the lead bird. */
+  const FX = { L: null, stars: [], eve: null, sk: null, next: 0, kseed: 404 };
+  const krnd = () => ((FX.kseed = (FX.kseed * 48271) % 2147483647) / 2147483647);   // its own stream: the others never shift
+  const DUSK = 300;   // seconds for one slow breath of the evening light
+  // 0 = the golden hour the page opens on, 1 = deepest dusk; stepped so the sky re-snaps only now and then
+  const fxDusk = () => (reduced ? 0 : Math.round((1 - Math.cos(TAU * t / DUSK)) * 12) / 24);
+  function fxBuild() {
+    FX.L = L; let s = 2026;
+    const r = () => ((s = (s * 69621) % 2147483647) / 2147483647);
+    const sy = L.hz - L.sunD * .16, n = L.mob ? 7 : 12, gap = (L.mob ? 44 : 70) * Math.max(L.u, .6);
+    FX.eve = { x: W * (L.mob ? .26 : .335), y: L.hz * (L.mob ? .22 : .2) };
+    FX.stars = [];
+    for (let i = 0; i < 300 && FX.stars.length < n; i++) {
+      const x = W * (.04 + r() * .92), y = L.hz * (.08 + r() ** 1.4 * .34);
+      if (Math.hypot(x - L.sunX, (y - sy) * 1.15) < L.sunR * 1.5) continue;           // nothing shows through the glow
+      if (FX.stars.some((o) => Math.hypot(o.x - x, o.y - y) < gap) || Math.hypot(FX.eve.x - x, FX.eve.y - y) < gap) continue;
+      FX.stars.push({ x, y, on: .16 + FX.stars.length / n * .62, ph: r() * TAU, sp: .5 + r() * 1.2, c: r() < .7 ? '#fff4e6' : '#ffe9b0' });
+    }
+  }
+  // a plum veil settles from the top of the sky, and the gold at the horizon blushes rose
+  function fxVeil(d) {
+    if (d <= 0) return;
+    const hz = L.hz, v = ctx.createLinearGradient(0, 0, 0, hz * .64);
+    v.addColorStop(0, `rgba(42,24,56,${.46 * d})`); v.addColorStop(1, 'rgba(42,24,56,0)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, hz * .64);
+    const b = ctx.createLinearGradient(0, hz * .74, 0, hz);
+    b.addColorStop(0, 'rgba(217,106,94,0)'); b.addColorStop(1, `rgba(217,106,94,${.2 * d})`);
+    ctx.fillStyle = b; ctx.fillRect(0, hz * .74, W, hz * .26 + 1);
+  }
+  // the evening star is out from the start; the others come one by one as the light goes
+  function fxStars(d) {
+    if (FX.L !== L) fxBuild();
+    for (const s of FX.stars) {
+      const vis = Math.min(1, (d - s.on) / .1); if (vis <= 0) continue;
+      ctx.globalAlpha = vis * (.62 + .38 * Math.sin(t * s.sp + s.ph));
+      ctx.fillStyle = s.c; ctx.fillRect(px(s.x), px(s.y), P, P);
+    }
+    const e = FX.eve, x = px(e.x), y = px(e.y), a = Math.min(1, .62 + d * .8), br = reduced ? .5 : .5 + .5 * Math.sin(t * .8);
+    ctx.globalAlpha = a; ctx.fillStyle = '#fff4e6'; ctx.fillRect(x, y, P, P);
+    ctx.globalAlpha = a * (.3 + .4 * br); ctx.fillStyle = '#ffe9b0';
+    ctx.fillRect(x - P, y, P, P); ctx.fillRect(x + P, y, P, P); ctx.fillRect(x, y - P, P, P); ctx.fillRect(x, y + P, P, P);
+    if (d > .5) {   // deep in the dusk its rays reach one pixel further
+      ctx.globalAlpha = (d - .5) * br * .7; ctx.fillStyle = '#ffcf8a';
+      ctx.fillRect(x - P * 2, y, P, P); ctx.fillRect(x + P * 2, y, P, P); ctx.fillRect(x, y - P * 2, P, P); ctx.fillRect(x, y + P * 2, P, P);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // the low sun lights each cloud from below: a one-pixel rim on its underside, hottest on the side nearest the sun
+  const RIM = { '#9a4a6a': ['#c4566a', '#d96a5e'], '#d96a5e': ['#f08a5d', '#ffab3f'], '#ffb76b': ['#ffcf8a', '#ffe9b0'] };
+  function fxCloudRim(c, x, d) {
+    const w = c.len * W, y = px(c.y + c.th) - P, cols = RIM[c.c] || RIM['#d96a5e'];
+    const near = 1 - Math.min(1, Math.abs(x + w / 2 - L.sunX) / (W * .55));
+    ctx.globalAlpha = (.45 + .45 * near) * (1 - .4 * d);
+    ctx.fillStyle = cols[0]; ctx.fillRect(x, y, w, P);
+    if (near > .2) {   // the hot third, on the end that faces the sun
+      const hx = x + w / 2 < L.sunX ? x + w * .62 : x;
+      ctx.globalAlpha = near * (1 - .5 * d); ctx.fillStyle = cols[1]; ctx.fillRect(hx, y, w * .38, P);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // where the sun meets the sea it melts into a few wavering slivers: red at the ends, gold, a pale core
+  function fxMirage() {
+    const { hz, sunX, sunR } = L, dy = hz - (hz - L.sunD * .16 + L.sink);
+    if (Math.abs(dy) >= sunR) return;
+    const half0 = Math.sqrt(sunR * sunR - dy * dy), rows = L.mob ? 4 : 5, y0 = px(hz);
+    for (let i = 0; i < rows; i++) {
+      const wob = reduced ? 0 : Math.sin(t * (.6 + i * .21) + i * 1.9) * P * (1 + i * .6);
+      const half = half0 * (.9 - i * .17) * (reduced ? 1 : 1 + .05 * Math.sin(t * .45 + i * 2.4));
+      const x0 = px(sunX - half + wob), w = px(half * 2), y = y0 + P * (1 + i * 2);
+      ctx.globalAlpha = i < 3 ? 1 : 1.6 - i * .25;
+      ctx.fillStyle = '#f0561c'; ctx.fillRect(x0, y, w, P);
+      ctx.fillStyle = i < 2 ? '#ffab3f' : '#ff8a2a'; ctx.fillRect(x0 + px(w * .14), y, px(w * .72), P);
+      ctx.fillStyle = i < 2 ? '#ffe9b0' : '#ffd36b'; ctx.fillRect(x0 + px(w * .34), y, px(w * .32), P);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // a skein of five to seven birds in a loose V, a couple of times in ten minutes
+  function fxSkein(dt) {
+    if (reduced) return;
+    if (!FX.next) FX.next = 50 + krnd() * 20;
+    if (!FX.sk) {
+      if (t < FX.next || flock.birds) return;
+      const dir = krnd() < .5 ? 1 : -1, u = Math.max(L.u, .7);
+      FX.sk = { dir, x: dir > 0 ? -70 * u : W + 70 * u, y: L.hz * ((L.mob ? .16 : .12) + krnd() * .14), v: dir * W / (62 + krnd() * 18),
+        gap: 12 * u, s: 4.6 * u, n: L.mob ? 5 : 5 + 2 * (krnd() < .5), ph: krnd() * TAU, u };
+    }
+    const b = FX.sk; b.x += b.v * dt; b.ph += dt;
+    flock.next = Math.max(flock.next, t + 6);   // the pairs of far birds wait until the V has passed
+    ctx.strokeStyle = 'rgba(43,21,20,.82)'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = P * .9;   // one art pixel: it holds up against the dusk
+    const glide = b.ph % 7.5 > 5.8;
+    let gone = 0;
+    for (let i = 0; i < b.n; i++) {
+      const rank = (i + 1) >> 1, side = i % 2 ? -1 : 1;
+      const x = b.x - b.dir * rank * b.gap * (1 + .08 * Math.sin(b.ph * .3 + i * 1.7)), y = b.y + side * rank * b.gap * .52 + Math.sin(b.ph * .41 + i * 2.3) * 1.4 * b.u;
+      if ((b.dir > 0 && x > W + 20) || (b.dir < 0 && x < -20)) { gone++; continue; }
+      const f = Math.sin(b.ph * 4.4 - rank * .95), pose = glide ? 1 : f > .35 ? 0 : f < -.35 ? 2 : 1;   // the beat ripples back down each arm
+      const s = b.s, tip = [-.62, -.12, .34][pose], elb = [-.3, -.26, -.06][pose];
+      ctx.beginPath();
+      ctx.moveTo(x - s, y + tip * s); ctx.lineTo(x - s * .42, y + elb * s); ctx.lineTo(x, y);
+      ctx.lineTo(x + s * .42, y + elb * s); ctx.lineTo(x + s, y + tip * s); ctx.stroke();
+    }
+    if (gone === b.n) { FX.sk = null; FX.next = t + 120 + krnd() * 90; }
+  }
+  /* fx-02: the edge of the sea. Foam lace rides each wave up the sand; when the wave turns, the lace is left
+     at the top and pops bubble by bubble, each pop a dark speck, and a thin dark tide line marks how far it
+     came until the sand drinks it. Little holes in the drained sand breathe out a bubble or two. A few shells
+     lie in the swash: the water darkens them, they glint wet as it leaves, and now and then the sea takes one
+     and leaves another somewhere else. Its own seeded random, so nothing else in the scene shifts. */
+  let fseed = 29;
+  const frnd = () => ((fseed = (fseed * 16807) % 2147483647) / 2147483647);
+  const FX2 = { key: '', bub: [], gaps: null, prev: 0, rising: true, peakR: 0, tPeak: 0, rec: 9, shells: [], holes: [] };
+  const edgeAt = (x, r, tt) => L.shore + r + Math.sin(x * .012 + tt * .4) * 3;
+  const SHELL = [   // r edge catching the low sun, b body, d ridge, o shadow underneath; g = where the wet glint sits
+    { rows: ['.rrr.', 'bdbdb', 'bdbdb', '.bdb.', '..o..'], c: { r: '#ffe9b0', b: '#c9b7a6', d: '#8a7068', o: '#3a1c1f' }, g: [1, 1] },
+    { rows: ['..rr..', '.rbbd.', 'rbdbbd', '.obbo.'], c: { r: '#ffb76b', b: '#b85a66', d: '#7e3a5c', o: '#2b1514' }, g: [2, 1] },
+    { rows: ['.rr.', 'bbbb', '.oo.'], c: { r: '#8a7068', b: '#6d5a54', o: '#1e0e0d' }, g: [1, 1] }
+  ];
+  function fxSetup() {
+    FX2.key = sizeKey; fseed = 29;
+    const band = (H - L.shore) * .16, depth = 3 * P * Math.max(L.u, .7);
+    // lace: tiny flattened rings of bubbles, so the foam has holes in it like lace
+    FX2.bub = [];
+    for (let i = 0, n = Math.round(AW / (L.mob ? 4 : 5)); i < n; i++) {
+      const cx = frnd() * W, cd = P + frnd() ** 1.6 * depth, r = (1 + frnd() * 1.2) * P, th = frnd(), m = 5 + (frnd() * 4 | 0);
+      for (let j = 0; j < m; j++) {
+        const a = (j / m) * TAU + frnd() * .4;
+        FX2.bub.push({ x: px(cx + Math.cos(a) * r * 1.8), dy: Math.max(P, cd + Math.sin(a) * r * .6), th: th * .8 + frnd() * .2, hi: frnd() < .45 });
+      }
+    }
+    FX2.gaps = Array.from({ length: AW + 1 }, () => frnd() < .1);
+    // shells, kept clear of the doors, the palms and the tea cart
+    const ok = L.mob ? [[.25, .33], [.48, .72]] : [[.25, .5], [.62, .79]];
+    const spot = () => { const tot = ok.reduce((a, [p, q]) => a + q - p, 0); let v = frnd() * tot;
+      for (const [p, q] of ok) { if (v < q - p) return W * (p + v); v -= q - p; } return W * ok[0][0]; };
+    FX2.place = (s) => { s.x = px(spot()); s.y = px(L.shore + 5 * P + Math.max(0, band - 5 * P) * (.1 + .85 * frnd())); s.type = frnd() * 3 | 0; s.wet = 0; };
+    FX2.shells = Array.from({ length: L.mob ? 3 : 4 }, () => { const s = { a: 1, go: false, back: false }; FX2.place(s); return s; });
+    FX2.holes = []; FX2.prev = 0; FX2.rec = 9;
+  }
+  function fxShells(dt, reach) {   // drawn before the water, so a wave over them tints them
+    if (FX2.key !== sizeKey) fxSetup();
+    const k = P;
+    for (const s of FX2.shells) {
+      const under = edgeAt(s.x, reach, t) >= s.y - 2 * P;
+      if (!reduced) {
+        if (under) s.wet = 1; else s.wet = Math.max(0, s.wet - dt / 3.5);
+        if (s.go && under) { s.a -= dt * .9; if (s.a <= 0) { FX2.place(s); s.a = 0; s.go = false; s.back = true; s.seen = false; } }
+        else if (s.back) { if (under) s.seen = true; else if (s.seen) { s.a = Math.min(1, s.a + dt * 1.6); if (s.a >= 1) s.back = false; } }
+      }
+      if (s.a <= 0) continue;
+      const sp = SHELL[s.type], w = sp.rows[0].length, x0 = px(s.x - w * k / 2), y0 = px(s.y - sp.rows.length * k);
+      ctx.globalAlpha = s.a;
+      for (let r = 0; r < sp.rows.length; r++) for (let c = 0; c < w; c++) {
+        const ch = sp.rows[r][c]; if (ch === '.') continue;
+        ctx.fillStyle = sp.c[ch]; ctx.fillRect(x0 + c * k, y0 + r * k, k, k);
+      }
+      if (s.wet > .1 && !under) {   // wet: a white glint, and the sun mirrored in the film of water below it
+        ctx.globalAlpha = s.a * s.wet; ctx.fillStyle = '#fff4e6'; ctx.fillRect(x0 + sp.g[0] * k, y0 + sp.g[1] * k, k, k);
+        ctx.globalAlpha = s.a * s.wet * .4; ctx.fillStyle = '#ffab3f'; ctx.fillRect(x0, y0 + sp.rows.length * k, w * k, k);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function fxLace(wv, reach, dt) {
+    if (FX2.key !== sizeKey) fxSetup();
+    const band = (H - L.shore) * .16;
+    if (reduced) {   // a still beach: only the line the last wave left
+      ctx.globalAlpha = .3; ctx.fillStyle = '#2b1514'; ctx.beginPath();
+      for (let i = 0, x = 0; x < W; i++, x += P) if (!FX2.gaps[i]) ctx.rect(x, px(edgeAt(x, band * .9, 0)), P, P);
+      ctx.fill(); ctx.globalAlpha = 1; return;
+    }
+    FX2.rec += dt;
+    if (wv < FX2.prev && FX2.prev - wv < .2 && FX2.rising) {   // the wave has just turned
+      FX2.peakR = band * FX2.prev; FX2.tPeak = t; FX2.rec = 0;
+      FX2.holes = Array.from({ length: L.mob ? 2 : 3 }, () => ({ x: px(frnd() * W), y: px(L.shore + band * (.15 + .7 * frnd())), ph: frnd() * 3, per: 1 + frnd() * .9 }));
+      if (frnd() < .22 && !FX2.shells.some((s) => s.go || s.back)) FX2.shells[frnd() * FX2.shells.length | 0].go = true;
+    }
+    FX2.rising = wv >= FX2.prev; FX2.prev = wv;
+    const cover = (x, y) => FX2.rising && edgeAt(x, reach, t) >= y;   // only the next wave hides what the last one left
+    // the tide line, fading as the sand dries, until the next wave runs over it
+    const la = .42 * Math.max(0, 1 - FX2.rec / 5.5);
+    if (la > .01) {
+      ctx.globalAlpha = la; ctx.fillStyle = '#2b1514'; ctx.beginPath();
+      for (let i = 0, x = 0; x < W; i++, x += P) { if (FX2.gaps[i]) continue; const y = px(edgeAt(x, FX2.peakR, FX2.tPeak)); if (!cover(x, y)) ctx.rect(x, y, P, P); }
+      ctx.fill();
+    }
+    // lace stranded at the top, popping; each pop leaves a dark speck for a moment
+    if (FX2.rec < 4.2) {
+      const lit = [], dark = [];
+      for (const b of FX2.bub) {
+        const y = px(edgeAt(b.x, FX2.peakR, FX2.tPeak) - b.dy); if (y < L.shore + P || cover(b.x, y)) continue;
+        const when = b.th * 2.8, d = FX2.rec - when;
+        if (d < 0) lit.push(b.x, y, b.hi); else if (d < 1.2) dark.push(b.x, y, d);
+      }
+      for (const hi of [false, true]) {
+        ctx.globalAlpha = hi ? .62 : .4; ctx.fillStyle = hi ? '#fff4e6' : '#e9e1d4'; ctx.beginPath();
+        for (let i = 0; i < lit.length; i += 3) if (lit[i + 2] === hi) ctx.rect(lit[i], lit[i + 1], P, P);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#2b1514';
+      for (let i = 0; i < dark.length; i += 3) { ctx.globalAlpha = .32 * (1 - dark[i + 2] / 1.2); ctx.fillRect(dark[i], dark[i + 1], P, P); }
+    }
+    // lace riding the wave on its way up
+    if (FX2.rising && wv > .04) {
+      for (const hi of [false, true]) {
+        ctx.globalAlpha = (hi ? .4 : .25) + .3 * wv; ctx.fillStyle = hi ? '#fff4e6' : '#e9e1d4'; ctx.beginPath();
+        for (const b of FX2.bub) { if (b.th >= .9 || b.hi !== hi) continue; const y = px(edgeAt(b.x, reach, t) - b.dy); if (y >= L.shore + P) ctx.rect(b.x, y, P, P); }
+        ctx.fill();
+      }
+    }
+    // the drained sand breathes: a dark pinhole, now and then a bubble and a tiny pop
+    if (FX2.rec < 4.3) {
+      const a = 1 - FX2.rec / 4.3;
+      for (const h of FX2.holes) {
+        if (h.y <= edgeAt(h.x, reach, t) + P) continue;
+        ctx.globalAlpha = .55 * a; ctx.fillStyle = '#1e0e0d'; ctx.fillRect(h.x, h.y, P, P);
+        const q = (t + h.ph) % h.per;
+        if (q < .16) { ctx.globalAlpha = .8 * a; ctx.fillStyle = '#e9e1d4'; ctx.fillRect(h.x, h.y - P, P, P); }
+        else if (q < .28) { ctx.globalAlpha = .45 * a; ctx.fillStyle = '#c9b7a6'; ctx.fillRect(h.x - P, h.y - P, P, P); ctx.fillRect(h.x + P, h.y - P, P, P); }
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   /* ---------- cached layers ---------- */
@@ -854,12 +1118,15 @@
     const sky = ctx.createLinearGradient(0, 0, 0, hz);
     sky.addColorStop(0, '#6a2f52'); sky.addColorStop(.32, '#b44f68'); sky.addColorStop(.7, '#f08a5d'); sky.addColorStop(.93, '#ffb76b'); sky.addColorStop(1, '#ffcf8a');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 1);
+    const fxD = fxDusk(); fxVeil(fxD);   /* fx-01: the light shifts */
     if (!reduced) { const e = Math.min(1, dt * 3.5); par.x += (par.tx - par.x) * e; par.y += (par.ty - par.y) * e; }
     const skx = px(par.x * 8 * L.u), sky_ = px(par.y * 4 * L.u), fgx = Math.round(-par.x * 12 * L.u / P);
     ctx.save(); ctx.translate(skx, sky_);
+    fxStars(fxD);   /* fx-01: first stars, behind the clouds */
     for (const c of L.clouds) {
       const x = ((c.x + (reduced ? 0 : t * c.sp)) % 1.3) * W * 1.1 - W * .2;
       ctx.fillStyle = c.c; ctx.fillRect(x, c.y, c.len * W, c.th); ctx.fillRect(x + c.len * W * .15, c.y - c.th * .6, c.len * W * .5, c.th * .6);
+      fxCloudRim(c, x, fxD);   /* fx-01: lit from below */
     }
     const sy0 = hz - L.sunD * .16 + L.sink;
     const halo = ctx.createRadialGradient(sunX, sy0, sunR * .9, sunX, sy0, sunR * 1.9);
@@ -872,6 +1139,7 @@
     ctx.restore();
     birds();
     farBirds(dt);
+    fxSkein(dt);   /* fx-01: a loose V now and then */
     ship();
     ctx.restore();
     gulls(dt);
@@ -885,6 +1153,7 @@
     ctx.fillStyle = glow; ctx.fillRect(sunX - sunR * 2, hz, sunR * 4, sunR * 1.8);
     ctx.restore();
     ctx.fillStyle = 'rgba(255,214,160,.7)'; ctx.fillRect(0, hz - .5, W, 1.2);
+    fxMirage();   /* fx-01: the sun's foot on the sea */
     // swell lines
     ctx.lineWidth = 1;
     for (const s of L.swell) {
@@ -939,6 +1208,7 @@
     sand.addColorStop(0, '#6a3328'); sand.addColorStop(.25, '#4a241d'); sand.addColorStop(1, '#2b1712');
     ctx.fillStyle = sand; ctx.fillRect(0, shore, W, H - shore);
     const wv = wash(t), reach = (H - shore) * .16 * wv;
+    fxShells(dt, reach);   /* fx-02: shells under the swash */
     ctx.fillStyle = 'rgba(150,80,95,.55)'; ctx.beginPath(); ctx.moveTo(0, shore);
     for (let x = 0; x <= W; x += 24) ctx.lineTo(x, shore + reach + Math.sin(x * .012 + t * .4) * 3);
     ctx.lineTo(W, shore); ctx.fill();
@@ -947,6 +1217,7 @@
     ctx.stroke();
     wetSand(wv, dt);
     prints(dt, reach);
+    fxLace(wv, reach, dt);   /* fx-02: foam lace, tide line, breathing sand */
     // wet sand mirrors a little of the sun
     const wet = ctx.createLinearGradient(0, shore, 0, shore + (H - shore) * .3);
     wet.addColorStop(0, 'rgba(255,170,110,.18)'); wet.addColorStop(1, 'rgba(255,170,110,0)');
@@ -1037,6 +1308,13 @@
       lastRip = performance.now(); ripple(x, y, 30 * L.u * (.4 + (y - L.hz) / (L.shore - L.hz))); kick();
     }
   });
+
+  /* fx-02: a pointer or a tap near the crab sends it to its burrow */
+  if (!reduced) {
+    const nearCrab = (e) => { const r = hero.getBoundingClientRect(); crabNear(e.clientX - r.left, e.clientY - r.top); };
+    hero.addEventListener('pointermove', nearCrab, { passive: true });
+    hero.addEventListener('pointerdown', nearCrab, { passive: true });
+  }
 
   const lowerNet = () => {
     touched(); N.target = N.down; N.lowerUntil = t + (reduced ? 0 : 2.2); kick();
@@ -1174,4 +1452,82 @@
     sinkRaf = requestAnimationFrame(go);
   }
   window.Scene = { wash: () => wash(liveT()), layout: () => L, sinkTo, lowerNet };
+})();
+
+/* fx-03: arrival. The beach opens under a dusk veil, and the light spreads out from the sun in ten
+   stepped, dithered rings, along the horizon first. The sun and the name on it are clear from the very
+   first frame, so the name reads at once. Each door shows the moment the light reaches it. About 0.7 s;
+   any tap, key, resize or room ends it at once. Only when the page's head script set html.arrive:
+   never in still mode, never with prefers-reduced-motion, never on a deep link. */
+(() => {
+  const root = document.documentElement;
+  if (!root.classList.contains('arrive')) return;
+  window.__fx03 = 1;   // tells the head script's safety timer that the arrival has started
+  const cv = document.getElementById('scene'), hero = document.getElementById('hero');
+  let veil = null, raf = 0, safety = 0, over = false;
+  const ends = ['pointerdown', 'keydown', 'resize', 'hashchange'];
+  function done() {
+    if (over) return; over = true;
+    cancelAnimationFrame(raf); clearTimeout(safety);
+    ends.forEach((ev) => removeEventListener(ev, done, true));
+    document.removeEventListener('visibilitychange', wake);
+    if (veil) veil.remove();
+    root.classList.remove('arrive');
+    window.__fx03 = 2;
+    dispatchEvent(new Event('fx03:arrived'));
+  }
+  function wake() { if (!document.hidden) { document.removeEventListener('visibilitychange', wake); start(); } }
+  let start = done;
+  try {
+    const L = window.Scene && Scene.layout(), AW = cv.width, AH = cv.height;
+    if (!L || !L.sunR || !AW || !AH) { done(); return; }
+    const P = (parseFloat(cv.style.width) || AW * 2) / AW;
+    veil = document.createElement('canvas'); veil.className = 'fx03-veil'; veil.setAttribute('aria-hidden', 'true');
+    veil.width = AW; veil.height = AH; veil.style.width = cv.style.width; veil.style.height = cv.style.height;
+    cv.after(veil);
+    const c = veil.getContext('2d'), img = c.createImageData(AW, AH), o32 = new Uint32Array(img.data.buffer);
+    const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+    const pack = (h) => { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return LE ? (255 << 24 | b << 16 | g << 8 | r) >>> 0 : (r << 24 | g << 16 | b << 8 | 255) >>> 0; };
+    const DUSK = pack('#2a1838'), EDGE2 = pack('#4b2a52'), EDGE1 = pack('#8c4060');   // the veil, and the two rings just ahead of the light
+    const N = 10, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const sx = L.sunX / P, hz = L.hz / P, sy = (L.hz - L.sunD * .16 + (L.sink || 0)) / P, sr = L.sunR / P * 1.12, ax = 1.35, ay = .72;
+    const ell = (x, y) => Math.hypot((x - sx) / ax, (y - hz) / ay);
+    const emax = Math.max(ell(0, 0), ell(AW, 0), ell(0, AH), ell(AW, AH));
+    const stepOf = new Uint8Array(AW * AH);
+    for (let y = 0, i = 0; y < AH; y++) for (let x = 0; x < AW; x++, i++) {
+      if (y <= hz && (x - sx) ** 2 + (y - sy) ** 2 <= sr * sr) continue;   // the sun and its glow: clear from the start
+      stepOf[i] = Math.min(N, 1 + Math.floor(ell(x, y) / emax * (N - .6) + B[((y & 3) << 2) | (x & 3)] / 16 * 1.6));
+    }
+    const paintStep = (s) => {
+      for (let i = 0; i < stepOf.length; i++) { const k = stepOf[i] - s; o32[i] = k <= 0 ? 0 : k === 1 ? EDGE1 : k === 2 ? EDGE2 : DUSK; }
+      c.putImageData(img, 0, 0);
+    };
+    const doors = [...hero.querySelectorAll('.spot')];
+    const light = (s) => {
+      const h = hero.getBoundingClientRect();
+      doors.forEach((d) => {
+        if (d.classList.contains('fx03-lit')) return;
+        const r = d.getBoundingClientRect(), x = (r.left + r.right) / 2 - h.left, y = (r.top + r.bottom) / 2 - h.top;
+        if (s >= Math.min(N, 1 + Math.floor(ell(x / P, y / P) / emax * (N - .6) + .8))) d.classList.add('fx03-lit');
+      });
+    };
+    paintStep(0);
+    ends.forEach((ev) => addEventListener(ev, done, true));
+    // the sun alone for a beat while the name settles, then one ring of light every 56 ms
+    start = () => {
+      const t0 = performance.now(), HOLD = 180, STEP = 56;
+      let shown = 0;
+      safety = setTimeout(done, 4000);
+      const tick = (now) => {
+        if (over) return;
+        const s = Math.max(0, Math.min(N, Math.floor((now - t0 - HOLD) / STEP) + 1));
+        if (s !== shown) { shown = s; paintStep(s); }
+        light(s);
+        if (s >= N) { done(); return; }
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    if (document.hidden) document.addEventListener('visibilitychange', wake); else start();
+  } catch (e) { done(); }
 })();

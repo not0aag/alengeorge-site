@@ -1280,6 +1280,195 @@ window.Sprites = (() => {
     }
   };
 
+  /* fx-06: the portrait beside "Hey, I'm Alen.": a little window on the beach at sunset, him on the sand with a laptop
+     and a steaming cup. Frames 0-3 idle (steam rises, glints re-roll, one blink); 4-7 the same with a hand up, waving. */
+  D['fx06-hey'] = {
+    s: [56, 48], n: 8, o: { edge: false },
+    draw() {},
+    post(c, t, f) {
+      const ph = f & 3, wave = f > 3;
+      const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+      // the window: hard shadow, ink edge, gold rim (lit top and left), stepped corners
+      R(2, 46, 54, 2, '#1e0e14'); R(54, 2, 2, 46, '#1e0e14');
+      R(0, 0, 54, 46, '#3a1c1f'); R(1, 1, 52, 44, '#d9a066'); R(2, 44, 51, 1, '#b8693a'); R(52, 2, 1, 43, '#b8693a');
+      // sky in bands, a checker row where two bands meet
+      const SKY = [[2, '#2a1838'], [8, '#3a2147'], [13, '#4b2a52'], [18, '#6e3554'], [22, '#8c4060'], [25, '#b85a66']];
+      SKY.forEach(([y, col], i) => {
+        const y1 = i < SKY.length - 1 ? SKY[i + 1][0] : 28; R(2, y, 50, y1 - y, col);
+        if (i) for (let x = 2 + (y & 1); x < 52; x += 2) t.px(x, y, SKY[i - 1][1]);
+      });
+      t.pxs([31, 5, 47, 11, 22, 8], '#e98a6a');
+      twinkle(t, 42, 6, 0, '#ffe9b0', ph === 1 || ph === 2 ? '#e98a6a' : '#3a2147');
+      // the sun, half under the sea, upper left of the scene
+      for (let y = 18; y < 28; y++) for (let x = 6; x < 28; x++) {
+        const d = Math.hypot(x + .5 - 16, y + .5 - 28);
+        if (d < 9) t.px(x, y, d < 6 ? '#ffe9b0' : d < 7.6 ? '#ffcf8a' : '#f2b06b');
+      }
+      // sea: a light row at the horizon, then plum, with the sun's path broken into short strokes
+      R(2, 28, 50, 6, '#6e3554'); R(2, 28, 50, 1, '#b85a66'); R(2, 31, 50, 3, '#4b2a52');
+      let s = 7 + ph * 13;
+      const rnd = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+      for (let y = 29; y < 34; y++) {
+        const half = 7 - (y - 29) * .5, n = 2 + (rnd() * 2 | 0);
+        for (let k = 0; k < n; k++) {
+          const x = Math.round(16 - half + rnd() * half * 2), w = 1 + (rnd() * 3 | 0);
+          R(x, y, Math.min(w, 52 - x), 1, y < 31 && k === 0 ? '#ffe9b0' : '#ffcf8a');
+        }
+      }
+      // the shore: foam that slides a pixel each frame, then sand, darker toward the front
+      R(2, 34, 50, 10, '#b8693a'); R(2, 40, 50, 4, '#8a4a2e');
+      for (let x = 2; x < 52; x++) if (((x + ph) % 7) < 4) t.px(x, 34, '#ffe9b0'); else t.px(x, 34, '#e98a6a');
+      t.pxs([6, 37, 13, 39, 19, 36, 47, 37, 50, 41, 9, 42, 28, 43], '#d9a066');
+      t.pxs([4, 41, 15, 42, 49, 39], '#6a3328');
+      // the cup, a shadow to the right, steam curling up in four steps
+      t.map(22, 37, ['wwwwc.', 'wwwvhh', 'wwwv.h', 'wwwvhh', '.vvv..', 'oooooo'], { w: '#fff4e6', v: '#e9e1d4', c: '#c9b7a6', h: '#c9b7a6', o: '#6a3328' });
+      t.px(23, 37, '#8a4a2e'); t.px(24, 37, '#6a3328');
+      const ST = [[[0, 0], [1, -1], [1, -2], [0, -3], [0, -4]], [[1, 0], [0, -1], [0, -2], [1, -3], [2, -4]], [[1, 0], [1, -1], [0, -2], [0, -3], [1, -4]], [[0, 0], [0, -1], [1, -2], [2, -3], [1, -4]]][ph];
+      ST.forEach(([dx, dy], i) => t.px(23 + dx, 35 + dy, i < 2 ? '#e9e1d4' : i < 4 ? '#c9b7a6' : '#8a7068'));
+      // him: crossed legs, the laptop lid (a little sun sticker on it), shirt, face, hair
+      t.map(29, 38, ['..bbbbbbbbbbb..', '.bBBBBBBBBBBBnb.', 'bBBBBBBBBBBBBBnn', '.nnnnnn.nnnnnnn.'], { b: '#4a68b0', B: '#2f3f86', n: '#26285e' });
+      t.map(31, 26, ['...tTTTTTd...', '.tTTTTTTTTTd.', 'tTTTTTTTTTTdd', 'tTTTTTTTTTTdd', 'tTTTTTTTTTTdd'], { t: '#5fb8a0', T: '#2f8a84', d: '#1f5a62' });
+      t.map(31, 31, ['LLLLLLLLLLLg.', 'LlllllllllLg', 'Llllaallllgg', 'Llllaallllgg', 'Lllllllllllgg', 'Lllllllllllgg', 'gggggggggggggg'],
+        { L: '#e9e1d4', l: '#b4b0c8', g: '#7a7a96', a: '#ffab3f' });
+      t.map(31, 30, ['s............', ''], { s: '#b8693a' });
+      const eye = ph === 2 && !wave ? 'd' : 'e';
+      t.map(34, 17, ['..HHHH..', '.HHhhHH.', 'HHhHHHHH', 'HlssssdH', 'Hl' + eye + 's' + eye + 'sd.', 'Hlssssd.', '.lsmmsd.', '..sssd..', '...sd...'],
+        { H: '#2b1514', h: '#4a241d', l: '#d9a066', s: '#b8693a', d: '#8a4a2e', e: '#2b1514', m: '#8a4a2e' });
+      if (wave) {   // the right arm up, the hand tipping one way then the other
+        const A = f & 1;
+        t.map(43, 17, A ? ['..lss', '.lsss', '.sss.', '.sd..', 'sd...', 'TT...', 'Td...', 'T....'] : ['.lss.', 'lsss.', 'sssd.', 'sd...', 'sd...', 'TT...', 'Td...', 'T....'],
+          { s: '#b8693a', l: '#d9a066', d: '#8a4a2e', T: '#2f8a84' });
+      }
+      // cut the corners into steps
+      for (const [x, y] of [[0, 0], [53, 0], [0, 45], [53, 45]]) t.cut(x, y);
+      for (const [x, y] of [[1, 1], [52, 1], [1, 44], [52, 44]]) t.px(x, y, '#3a1c1f');
+      t.cut(2, 46); t.cut(55, 2); t.cut(55, 47); t.cut(54, 47);
+    }
+  };
+
+  /* fx-08: the Say hi room. A postage stamp with its postmark (thumped on when the address is copied),
+     an uncorked bottle the note slid out of, and a wax seal with a small sun pressed in it (whole, then cracked). */
+  // fill pixels one by one from a test, so round shapes stay crisp after the snap
+  const pxfill = (t, x0, y0, w, h, fn) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const k = fn(x, y); if (k) t.px(x, y, k); } };
+  D.stamp = {
+    s: [42, 30], n: 1, o: { edge: false },
+    draw() {},
+    post(c, t) {
+      const sx = 16, sy = 2, w = 24, h = 26;
+      t.r(sx + 1, sy + 1, w, h, '#c9b7a6');                                   // its hard shadow on the paper
+      t.r(sx, sy, w, h, '#fff4e6');
+      for (let i = 1; i < w; i += 2) { t.cut(sx + i, sy); t.cut(sx + i, sy + h - 1); t.cut(sx + i + 1, sy + h); }   // perforations
+      for (let j = 1; j < h; j += 2) { t.cut(sx, sy + j); t.cut(sx + w - 1, sy + j); t.cut(sx + w, sy + j + 1); }
+      t.r(sx + 3, sy + 3, w - 6, h - 6, '#d96a5e');                           // the printed frame
+      const px = sx + 4, py = sy + 4, pw = w - 8, ph = h - 8;                // a small sunset, the beach again
+      t.r(px, py, pw, 5, '#e98a6a'); t.r(px, py + 5, pw, 4, '#f2b06b'); t.r(px, py + 9, pw, 2, '#ffcf8a');
+      pxfill(t, px, py, pw, 11, (x, y) => { const d = Math.hypot(x + .5 - (px + pw / 2), y + .5 - (py + 11)); return d < 3 ? '#fff4e6' : d < 5.2 ? '#ffe9b0' : null; });
+      t.r(px, py + 11, pw, ph - 11, '#2f3f86'); t.r(px, py + 11, pw, 1, '#4a68b0');
+      t.r(px + 5, py + 12, 6, 1, '#ffcf8a'); t.r(px + 6, py + 14, 4, 1, '#f2b06b'); t.r(px + 7, py + 16, 2, 1, '#d96a5e');
+      t.r(px + 1, py + 2, 2, 1, '#fff4e6'); t.r(px + 12, py + 1, 3, 1, '#ffcf8a');   // two wisps of cloud
+      // the postmark: a ring with two date bars, overlapping the stamp's edge, inked a little unevenly
+      const ink = '#6e3554', cx = 14, cy = 15, r = 8.2;
+      pxfill(t, 0, 0, 26, 30, (x, y) => { const d = Math.hypot(x + .5 - cx, y + .5 - cy); return Math.abs(d - r) < .6 && (x * 7 + y * 3) % 13 ? ink : null; });
+      pxfill(t, 0, 0, 26, 30, (x, y) => { const d = Math.hypot(x + .5 - cx, y + .5 - cy); return Math.abs(d - 5.4) < .5 && (x + y) % 3 ? ink : null; });
+      t.r(cx - 2, cy, 5, 1, ink);
+    }
+  };
+  D['bottle-open'] = {
+    s: [54, 28], n: 3, o: FLAT,
+    draw(c, t) {
+      t.at(23, 14, -.12, 1.45, () => {
+        t.rr(-13, -5.5, 19, 11, 5, '#1f5a62');
+        t.rr(-13, -5.5, 19, 7, 4, '#2f8a84');
+        t.p([[5, -4.5], [10, -2.8], [10, 2.8], [5, 4.5]], '#1f5a62');
+        t.r(10, -3, 3, 6, '#2f8a84'); t.r(12, -2, 1.5, 4, '#173a44');    // the open mouth
+        t.r(-11, -3.8, 14, 1.4, '#5fb8a0');
+      });
+      t.rr(42, 17, 8, 6, 2, '#b8693a'); t.r(42, 17, 7, 2, '#d9a066');      // the cork, popped out beside it
+    },
+    post(c, t, f) {
+      t.pxs([8, 10, 9, 10, 10, 10, 35, 12], '#a8e0c4');
+      if (f) { const x = [0, 12, 25][f]; t.pxs([x, 9, x + 1, 8, x + 1, 9, x + 2, 8, x + 2, 7, x + 3, 7], '#eaf4f4'); }
+    }
+  };
+  D.seal = {
+    s: [18, 18], n: 2, o: { edge: false },
+    draw() {},
+    post(c, t, f) {
+      const C = 8.5, R = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.floor(C + 3.9 * Math.cos(i * Math.PI / 4)), Math.floor(C + 3.9 * Math.sin(i * Math.PI / 4))]);
+      const blob = (x, y) => { const a = x + .5, b = y + .5; return Math.hypot(a - C, b - C) < 7 || Math.hypot(a - 14.6, b - 13.2) < 1.6 || Math.hypot(a - 2.6, b - 5) < 1.3; };
+      const col = (x, y) => {
+        if (!blob(x, y)) return null;
+        const a = x + .5 - C, b = y + .5 - C, d = Math.hypot(a, b);
+        if (d < 2) return '#8a2a22';                                       // the sun, pressed in
+        if (R.some(([u, v]) => u === x && v === y)) return '#8a2a22';      // eight rays
+        if (!blob(x + 1, y + 1)) return '#8a2a22';                         // the far edge in shade
+        if (!blob(x - 1, y - 1)) return '#f0561c';                         // the edge toward the light
+        return '#c44a3a';
+      };
+      if (!f) { pxfill(t, 0, 0, 17, 17, col); return; }
+      // cracked when the scroll opens: the right half slips one pixel down and out along a jagged line
+      const crack = (x, y) => x - 8 - [0, 1, 0, -1][y & 3];
+      pxfill(t, 0, 0, 17, 17, (x, y) => (crack(x, y) < 0 ? col(x, y) : null));
+      pxfill(t, 1, 1, 17, 17, (x, y) => (crack(x - 1, y - 1) > 0 ? col(x - 1, y - 1) : null));
+    }
+  };
+  /* fx-09: small idles for the language marks in the strip above the night shore.
+     Frame 0 of each is the plain mark (the same pixels as lang-*); the other frames are one short gesture each,
+     played now and then by fx09Idles() in js/site.js. The About room keeps using the plain lang-* marks. */
+  {
+    const rustCog = (c, t, f) => {   // the ring of teeth turns by a third of a tooth per frame; the R stays upright
+      const off = f * TAU / 42;
+      for (let k = 0; k < 14; k++) {
+        const a = k * TAU / 14 + off, u = ((a / TAU) * 14) % 14;
+        t.at(20, 20, a, 0, () => t.r(-2.2, -18, 4.4, 6, u > 4.5 && u < 10.5 ? '#8a2a22' : '#c44a3a'));
+      }
+      t.o(20, 20, 14.5, '#8a2a22'); t.o(19, 19, 14, '#c44a3a'); t.o(20, 20, 11, '#3a1c1f');
+    };
+    D['fx09-lang-rust'] = { s: [40, 40], n: 3, o: FLAT, draw: rustCog,
+      post(c, t, f) {
+        glyph(t, 13, 13, ['##########.', '###########', '###.....###', '###.....###', '##########.', '#########..', '###...###..', '###....###.', '###.....###', '###.....###'], '#fff4e6');
+        for (const k of [0, 3, 6, 9, 12]) { const a = k * TAU / 14 - Math.PI / 2 + f * TAU / 42; t.px(20 + Math.cos(a) * 16.5, 20 + Math.sin(a) * 16.5, '#f0561c'); }
+      } };
+    D['fx09-lang-python'] = { s: [40, 40], n: 6, o: FLAT, draw: (c, t) => D['lang-python'].draw(c, t),
+      post(c, t, f) {   // 1: both blink; 2-3: the blue one flicks its tongue; 4-5: then the yellow one
+        if (f === 1) { t.r(15, 6, 2, 1, '#fff4e6'); t.r(23, 33, 2, 1, '#fff4e6'); return; }
+        t.r(15, 5, 2, 2, '#fff4e6'); t.r(23, 33, 2, 2, '#fff4e6');
+        const tongue = (x, y, s, fork) => { t.px(x, y, '#c44a3a'); t.px(x - s, y, '#c44a3a'); if (fork) { t.px(x - 2 * s, y - 1, '#f0561c'); t.px(x - 2 * s, y + 1, '#f0561c'); } };
+        if (f === 2 || f === 3) tongue(11, 8, 1, f === 3);
+        if (f === 4 || f === 5) tongue(28, 31, -1, f === 5);
+      } };
+    D['fx09-lang-ts'] = { s: [40, 40], n: 3, o: FLAT, draw: (c, t) => D['lang-ts'].draw(c, t),
+      post(c, t, f) {   // the mark types itself again: an empty line with a caret, then T, then TS
+        if (f !== 1) glyph(t, 17, 24, TS_T, '#fff4e6');
+        if (f === 0) glyph(t, 27, 24, TS_S, '#fff4e6');
+        if (f) t.r(f === 1 ? 17 : 26, 24, 1, 9, '#b8d6ee');
+      } };
+    D['fx09-lang-kotlin'] = { s: [40, 40], n: 5, o: FLAT, draw: (c, t) => D['lang-kotlin'].draw(c, t),
+      post(c, t, f) {   // a sheen slides across from the lit corner, one diagonal step per frame
+        if (!f) return;
+        const img = c.getImageData(0, 0, 40, 40), d = img.data, b = 4 + f * 14, L = [255, 244, 230];
+        for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) {
+          const i = (y * 40 + x) * 4, k = x + y - b;
+          if (!d[i + 3] || d[i] + d[i + 1] + d[i + 2] < 160 || k < -2 || k > 2) continue;
+          const m = k === 0 ? .55 : Math.abs(k) === 1 ? .3 : .12;
+          for (let j = 0; j < 3; j++) d[i + j] = Math.round(d[i + j] + (L[j] - d[i + j]) * m);
+        }
+        c.putImageData(img, 0, 0);
+      } };
+    D['fx09-lang-go'] = { s: [40, 40], n: 3, o: FLAT,
+      draw(c, t, f) {   // a little dash: the letters lean in a pixel or two and the speed lines stretch behind
+        const dx = f;
+        for (const [x, y, col] of [[8, 15, '#2e8fb0'], [7, 14, '#5ec8e5']]) { t.map(x + dx, y, lean(GO_G), { '#': col }); t.map(x + 14 + dx, y, lean(GO_O), { '#': col }); }
+        for (const [y, x, w] of [[16, 1, 6], [20, 2, 5], [24, 1, 5]]) t.r(Math.max(0, x - dx), y, w + dx + Math.min(dx, x), 2, '#5ec8e5');
+      },
+      post(c, t, f) { t.pxs([12 + f, 15, 13 + f, 15, 14 + f, 15, 26 + f, 15, 27 + f, 15], '#d6f3fb'); } };
+    D['fx09-lang-sql'] = { s: [40, 40], n: 4, o: FLAT, draw: (c, t) => D['lang-sql'].draw(c, t),
+      post(c, t, f) {   // a query runs: a small light steps down the discs
+        D['lang-sql'].post(c, t);
+        if (f) { const y = [0, 14, 22, 30][f]; t.r(29, y, 2, 1, '#eaf4f4'); t.px(31, y, '#a8e0c4'); t.px(28, y, '#5fb8a0'); }
+      } };
+  }
+
   /* ---------- building and caching ---------- */
   const cache = new Map();
   const size = (name) => (D[name] ? D[name].s.slice() : [48, 48]);
