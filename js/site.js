@@ -102,7 +102,7 @@
     const p = projects[i];
     const code = p.code === false ? ''   // finished, but the repo is still private: no button until it's public
       : `<a class="btn code" href="${GH}${p.name}" target="_blank" rel="noopener"><canvas data-sprite="codeicon" aria-hidden="true"></canvas>Open the code${NEWTAB}</a>`;
-    const tryIt = p.demoUrl ? `<a class="btn" href="${p.demoUrl}" target="_blank" rel="noopener">Try it${NEWTAB}</a>` : '';
+    const tryIt = p.demoUrl ? `<a class="btn" href="${p.demoUrl}" target="_blank" rel="noopener">Try me${NEWTAB}</a>` : '';
     return `<div class="card">
         <p class="count" aria-hidden="true">${i + 1} / ${projects.length}</p>
         <h3>${nameHtml(p)}</h3>
