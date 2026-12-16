@@ -37,8 +37,11 @@
     function paginate() {
       wide = two(); el.classList.toggle('fb-one', !wide);
       pages = []; starts = [];
-      pages.push({ cls: 'fb-cover', html: '<p class="fb-ct">' + esc(data.title) + '</p><p class="fb-ca">' + esc(data.author) + '</p>' +
-        (data.note ? '<p class="fb-cn">' + esc(data.note) + '</p>' : '') + '<p class="fb-hint">Tap ▶ or swipe to turn the page</p>' });
+      const note = (data.note ? '<p class="fb-cn">' + esc(data.note) + '</p>' : '') + '<p class="fb-hint">Tap ▶ or swipe to turn the page</p>';
+      const cover = '<p class="fb-ct">' + esc(data.title) + '</p><p class="fb-ca">' + esc(data.author) + '</p>';
+      // wide: the cover on the left and the note on the inside page next to it, so no spread opens half empty
+      if (wide) pages.push({ cls: 'fb-cover', html: cover }, { cls: 'fb-gap fb-inside', html: note });
+      else pages.push({ cls: 'fb-cover', html: cover + note });
       data.parts.forEach((part, pi) => {
         if (pi > 0 && part.gap) pages.push({ cls: 'fb-gap', html: '<p>' + esc(part.gap) + '</p>' });
         if (wide && pages.length % 2 === 1) pages.push({ cls: 'fb-blank', html: '' });   // each part starts on a left page
@@ -70,8 +73,8 @@
       return out + (open ? '</p>' : '');
     }
     const fill = (box, p, num) => {
-      box.className = box.className.replace(/\s?fb-(cover|gap|blank|end)\b/g, '') + (p && p.cls ? ' ' + p.cls : '');
-      box.innerHTML = p ? p.html + (p.cls ? '' : '<span class="fb-num">' + num + '</span>') : '';
+      box.className = box.className.replace(/\s?fb-(cover|gap|inside|blank|end)\b/g, '') + (p && p.cls ? ' ' + p.cls : '');
+      box.innerHTML = p ? p.html + (p.cls ? '' : '<span class="fb-num">' + (num + 1) + '</span>') : '';
     };
     function show() {
       at = Math.max(0, Math.min(at, pages.length - 1)); if (wide) at -= at % 2;

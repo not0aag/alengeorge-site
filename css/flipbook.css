@@ -30,6 +30,8 @@
 .fb-cn { margin-top: 18px !important; }
 .fb-hint { margin-top: 28px !important; color: #ffe9b0; animation: fb-nudge 1.6s steps(2) infinite; }
 .fb-gap { color: #8a3b1c; padding: 30px; }
+.fb-gap .fb-hint { color: #b4532a; }
+.fb-inside .fb-cn { margin-top: 0 !important; }
 .fb-end .fb-ca { color: #8a3b1c; max-width: 30ch; }
 .fb-blank { background: #f1d9b6; }
 
