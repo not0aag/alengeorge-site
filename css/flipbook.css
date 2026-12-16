@@ -1,0 +1,77 @@
+/* A pixel book to flip through. Matches the About room's cream game panel (see .flaggame). */
+.fb { max-width: 760px; margin: 28px auto 0; padding: 16px 16px 18px; background: #fff4e6; color: #3a1c1f;
+  font-family: var(--pix, "Galmuri7"), ui-monospace, monospace; clip-path: var(--clip, none);
+  box-shadow: inset 0 0 0 3px #3a1c1f, inset 0 -7px 0 #e9c9a6; animation: fb-in .4s steps(4) both; }
+.fb[hidden] { display: none; }
+.fb, .fb * { font-synthesis: none; }
+.fb-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.fb-title { margin: 0; font-size: 16px; line-height: 24px; color: #5e2d26; text-align: left; }
+.fb-x { width: 36px; height: 36px; flex: none; border: 0; background: #3a1c1f; color: #fff4e6; font: 400 20px/1 var(--pix); cursor: pointer; box-shadow: inset 0 -4px 0 #1e0e0d; }
+.fb-x:hover { background: #5e2d26; }
+.fb-x:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #ffe9b0; }
+
+/* the open book: two pages and a spine, on a dark cover */
+.fb-book { --ph: clamp(330px, 58vh, 460px); position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 10px;
+  background: #5e2d26; box-shadow: 0 0 0 3px #1e0e0d, 6px 6px 0 3px rgba(58, 28, 31, .25); perspective: 1400px;
+  touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: pointer; outline: none; }
+.fb-book:focus-visible { box-shadow: 0 0 0 3px #1e0e0d, 0 0 0 6px #ffab3f; }
+.fb-page { position: relative; height: var(--ph); box-sizing: border-box; padding: 22px 22px 30px; overflow: hidden; background: #f6e2c4;
+  font-size: 16px; line-height: 24px; color: #3a1c1f; text-align: left; }
+.fb-l { box-shadow: inset -10px 0 0 -6px rgba(58, 28, 31, .18); }
+.fb-r { box-shadow: inset 10px 0 0 -6px rgba(58, 28, 31, .18); }
+.fb-page p { margin: 0 0 12px; text-indent: 16px; }
+.fb-page .fb-part { text-indent: 0; margin: 0 0 14px; color: #8a3b1c; }
+.fb-num { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; color: #9a6a52; font-size: 16px; line-height: 16px; }
+.fb-cover, .fb-end, .fb-gap { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.fb-cover p, .fb-end p, .fb-gap p { text-indent: 0; }
+.fb-cover { background: #d96a5e; color: #fff4e6; }
+.fb-ct { font-size: 24px; line-height: 32px; margin: 0 0 10px !important; }
+.fb-ca { color: inherit; opacity: .9; }
+.fb-cn { margin-top: 18px !important; }
+.fb-hint { margin-top: 28px !important; color: #ffe9b0; animation: fb-nudge 1.6s steps(2) infinite; }
+.fb-gap { color: #8a3b1c; padding: 30px; }
+.fb-end .fb-ca { color: #8a3b1c; max-width: 30ch; }
+.fb-blank { background: #f1d9b6; }
+
+/* the leaf that turns */
+.fb-leaf { position: absolute; top: 10px; bottom: 10px; left: 50%; width: calc(50% - 10px); transform-origin: left center; transform-style: preserve-3d; display: none; z-index: 2; }
+.fb-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.fb-face.fb-page { height: auto; }
+.fb-back { transform: rotateY(180deg); }
+.fb-leaf.fb-fwd, .fb-leaf.fb-bwd { display: block; }
+.fb-leaf.fb-fwd { animation: fb-turn .55s steps(8) both; }
+.fb-leaf.fb-bwd { animation: fb-turn-back .55s steps(8) both; }
+@keyframes fb-turn { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+@keyframes fb-turn-back { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
+
+/* one page at a time on phones */
+.fb-one .fb-book { grid-template-columns: 1fr; }
+.fb-one .fb-leaf { left: 10px; width: calc(100% - 20px); }
+.fb-one .fb-leaf.fb-fwd { animation-name: fb-flip-one; }
+.fb-one .fb-leaf.fb-bwd { animation-name: fb-flip-one-back; }
+.fb-one .fb-back { transform: none; }
+@keyframes fb-flip-one { 0% { transform: rotateY(0); } 50% { transform: rotateY(-90deg); } 51% { transform: rotateY(-90deg); } 100% { transform: rotateY(-180deg); opacity: 0; } }
+@keyframes fb-flip-one-back { from { transform: rotateY(-180deg); opacity: 0; } to { transform: rotateY(0); opacity: 1; } }
+
+.fb-measure { position: absolute; visibility: hidden; left: 10px; top: 10px; width: calc(50% - 10px); pointer-events: none; }
+.fb-one .fb-measure { width: calc(100% - 20px); }
+
+.fb-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 16px 0 8px; }
+.fb-nav .btn { min-width: 52px; justify-content: center; font: 400 16px/1 var(--pix); }
+.fb-prev { background: #3a1c1f; color: #fff4e6; box-shadow: inset 0 -4px 0 #1e0e0d; }
+.fb-prev:hover:not(:disabled) { background: #5e2d26; }
+.fb-nav .btn:disabled { opacity: .4; cursor: default; }
+.fb-count { min-width: 14ch; font-size: 16px; line-height: 24px; color: #5e2d26; }
+.fb-jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.fb-j { background: transparent; color: #5e2d26; box-shadow: inset 0 0 0 2px #e9c9a6; font: 400 16px/1 var(--pix); padding: 7px 10px 8px; }
+.fb-j:hover { background: #f6e2c4; color: #3a1c1f; }
+.fb-j:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #5e2d26; }
+
+@keyframes fb-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fb-nudge { 50% { transform: translateX(3px); } }
+html.still .fb, html.still .fb * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .fb, .fb * { animation: none !important; } }
+@media (max-width: 480px) { .fb { padding: 12px 8px 14px; } .fb-book { padding: 6px; } .fb-page { padding: 18px 14px 28px; }
+  .fb-one .fb-leaf { left: 6px; width: calc(100% - 12px); top: 6px; bottom: 6px; } .fb-measure { left: 6px; top: 6px; } .fb-one .fb-measure { width: calc(100% - 12px); } }
+@media print { .fb { display: none !important; } }
+.fb-j.on { background: #3a1c1f; color: #fff4e6; box-shadow: none; }

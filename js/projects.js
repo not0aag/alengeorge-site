@@ -6,7 +6,7 @@
    tags   1 to 3 tags: the language first (shown under the tile's name), then at most two more (shown in the note)
    intro  one or two plain sentences on what it does (shown in the note)
    num    the one number worth knowing
-   code   false while the repo is private (shows an "In progress" note instead of a code button)
+   code   false while the repo is private (shows a quiet "Code coming soon" in place of the code button)
    demo   the little live sketch that plays in the note: raft, eclipse and light live in js/site.js,
           the rest in js/demos2.js (window.MORE_DEMOS). A name with no sketch just shows the note.
    cap    one short, honest caption under the sketch

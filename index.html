@@ -10,8 +10,8 @@
 <script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}</script>
 <link rel="preload" href="fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/galmuri7-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=1797391789">
-<link rel="stylesheet" href="css/books.css?v=1797391789">
+<link rel="stylesheet" href="css/site.css?v=1797392518">
+<link rel="stylesheet" href="css/flipbook.css?v=1797392518">
 </head>
 <body>
 <header class="bar" id="bar">
@@ -95,7 +95,7 @@
            SPRITE-NAME is a sprite in js/sprites.js (draw it there, about 64x64). data-anim is ms per frame; leave it out for a still picture. -->
       <ul class="things" aria-labelledby="clock-h">
         <li><canvas data-sprite="barbell" data-anim="300" aria-hidden="true"></canvas><span>Gym</span></li>
-        <li class="geo"><button class="geobtn" type="button" data-book-open aria-expanded="false" aria-controls="bookGame"><canvas data-sprite="book" data-anim="140" data-hold="0:2400,6:2600" aria-hidden="true"></canvas><span>Reading</span><span class="try">Which book?</span></button></li>
+        <li class="geo"><button class="geobtn" type="button" data-book-open aria-expanded="false" aria-controls="peekBook"><canvas data-sprite="book" data-anim="140" data-hold="0:2400,6:2600" aria-hidden="true"></canvas><span>Reading</span><span class="try">Take a peek</span></button></li>
         <li><canvas data-sprite="travel" data-anim="280" aria-hidden="true"></canvas><span>Travelling</span></li>
         <li><canvas data-sprite="coding" data-anim="300" aria-hidden="true"></canvas><span>Coding</span></li>
         <li class="geo"><button class="geobtn" id="geoBtn" type="button" aria-expanded="false" aria-controls="flagGame"><canvas data-sprite="flags" data-anim="320" aria-hidden="true"></canvas><span>Geography</span><span class="try">Guess the flag</span></button></li>
@@ -109,7 +109,7 @@
         <p class="res" id="flagRes" role="status"></p>
         <div class="row"><span class="score" id="flagScore">Score: 0/10</span><span class="acts"><button class="btn reset" id="flagReset" type="button">Reset</button><button class="btn main" id="flagNext" type="button">Next flag</button></span></div>
       </div>
-      <div class="bookgame" id="bookGame" data-book-game role="region" aria-label="Which book? game" hidden></div>
+      <div class="bookgame" id="peekBook" data-flipbook data-src="books/book.json" role="region" aria-label="A book to flip through" hidden></div>
     </div>
     <ul class="builtwith" aria-label="Languages I build with"><li title="Rust"><canvas data-sprite="lang-rust" aria-hidden="true"></canvas><span class="sr">Rust</span></li><li title="Python"><canvas data-sprite="lang-python" aria-hidden="true"></canvas><span class="sr">Python</span></li><li title="TypeScript"><canvas data-sprite="lang-ts" aria-hidden="true"></canvas><span class="sr">TypeScript</span></li><li title="Kotlin"><canvas data-sprite="lang-kotlin" aria-hidden="true"></canvas><span class="sr">Kotlin</span></li><li title="Go"><canvas data-sprite="lang-go" aria-hidden="true"></canvas><span class="sr">Go</span></li><li title="SQL"><canvas data-sprite="lang-sql" aria-hidden="true"></canvas><span class="sr">SQL</span></li></ul>
     <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2026 Alen George</p></footer>
@@ -153,11 +153,11 @@
   </section>
 </main>
 
-<script src="js/pixel.js?v=1797391789" defer></script>
-<script src="js/sprites.js?v=1797391789" defer></script>
-<script src="js/projects.js?v=1797391789" defer></script>
-<script src="js/scene.js?v=1797391789" defer></script>
-<script src="js/site.js?v=1797391789" defer></script>
-<script src="js/books.js?v=1797391789" defer></script>
+<script src="js/pixel.js?v=1797392518" defer></script>
+<script src="js/sprites.js?v=1797392518" defer></script>
+<script src="js/projects.js?v=1797392518" defer></script>
+<script src="js/scene.js?v=1797392518" defer></script>
+<script src="js/site.js?v=1797392518" defer></script>
+<script src="js/flipbook.js?v=1797392518" defer></script>
 </body>
 </html>
