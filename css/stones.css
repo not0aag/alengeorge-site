@@ -1,0 +1,20 @@
+/* Skip a stone. Matches the About room's cream game panel (see .flaggame). */
+.sg { max-width: 560px; margin: 28px auto 0; padding: 20px 16px 18px; text-align: center; background: #fff4e6; color: #3a1c1f;
+  font-family: var(--pix, "Galmuri7"), ui-monospace, monospace; clip-path: var(--clip, none);
+  box-shadow: inset 0 0 0 3px #3a1c1f, inset 0 -7px 0 #e9c9a6; }
+.sg[hidden] { display: none; }
+.sg, .sg * { font-synthesis: none; }
+.sg-q { margin: 0 0 14px; font-weight: 400; font-size: 24px; line-height: 32px; }
+.sg-board { width: 100%; padding-bottom: 3px; }
+.sg-board canvas { display: block; margin: 0 auto; image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer;
+  touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 0 0 3px #1e0e0d, 5px 5px 0 3px rgba(58, 28, 31, .25); }
+.sg-board canvas:focus { outline: none; }
+.sg-board canvas:focus-visible { box-shadow: 0 0 0 3px #1e0e0d, 0 0 0 6px #ffab3f; }
+.sg-res { min-height: 48px; margin: 14px 0 8px; font-weight: 400; font-size: 16px; line-height: 24px; }
+.sg-row { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; line-height: 24px; color: #5e2d26; }
+.sg-n b { font-weight: 400; color: #3a1c1f; }
+.sg-rec .sg-best { display: inline-block; animation: sg-pop .5s steps(3) 2; color: #8a3b1c; }
+@keyframes sg-pop { 50% { transform: translateY(-3px); } }
+html.still .sg * { animation: none !important; }
+@media (max-width: 400px) { .sg { padding: 16px 10px 14px; } .sg-q { font-size: 16px; line-height: 24px; } }
