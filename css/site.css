@@ -973,7 +973,7 @@ html.still .deck.fx5 .nav.fx5go::before { animation: none; }
 #about .wrap.narrow { position: relative; }
 #about .fx06-hey { position: absolute; top: 0; right: 0; width: 200px; height: 200px; z-index: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #about #about-h { margin-right: 216px; min-height: 194px; display: flex; align-items: flex-end; }
-@media (max-width: 559px) { #about .fx06-hey { width: 100px; height: 100px; } #about #about-h { margin-right: 112px; min-height: 94px; } }
+@media (max-width: 559px) { #about .fx06-hey { width: 100px !important; height: 100px !important; } #about #about-h { margin-right: 112px; min-height: 94px; } }
 /* the dialogue box: notched corners in 2 px steps, ink edge, gold rim, a darker band along the bottom */
 #about .say { position: relative; isolation: isolate; max-width: none; margin: 14px 0 44px; padding: 20px 24px 26px; color: var(--text); }
 #about .say::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #2a1838;
