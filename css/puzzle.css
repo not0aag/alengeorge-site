@@ -1,0 +1,36 @@
+/* Tide channels puzzle. Matches the About room's cream game panel (see .flaggame). */
+.tg { max-width: 520px; margin: 28px auto 0; padding: 20px 16px 18px; text-align: center; background: #fff4e6; color: #3a1c1f;
+  font-family: var(--pix, "Galmuri7"), ui-monospace, monospace; clip-path: var(--clip, none);
+  box-shadow: inset 0 0 0 3px #3a1c1f, inset 0 -7px 0 #e9c9a6; }
+.tg[hidden] { display: none; }
+.tg-q { margin: 0 0 14px; font-family: inherit; font-weight: 400; font-size: 24px; line-height: 32px; }
+.tg-board { position: relative; width: 100%; padding-bottom: 3px; }
+.tg-board canvas { display: block; margin: 0 auto; image-rendering: pixelated; image-rendering: crisp-edges;
+  box-shadow: 0 0 0 3px #1e0e0d, 5px 5px 0 3px rgba(58, 28, 31, .25); }
+.tg-grid { position: absolute; left: 50%; transform: translateX(-50%); display: grid; }
+.tg-grid [role="row"] { display: contents; }
+.tg-grid button { margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; min-width: 0; min-height: 0;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.tg-grid button:hover { box-shadow: inset 0 0 0 2px rgba(255, 244, 230, .55); }
+.tg-grid button:focus { outline: none; }
+.tg-grid button:focus-visible { box-shadow: inset 0 0 0 3px #fff4e6, inset 0 0 0 6px #1e0e0d; }
+.tg-grid button[aria-disabled="true"] { cursor: default; }
+.tg-grid button[aria-disabled="true"]:hover { box-shadow: none; }
+.tg-res { min-height: 3em; margin: 14px 0 8px; font-family: inherit; font-weight: 400; font-size: 16px; line-height: 24px; }
+.tg-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tg-moves { font-size: 16px; font-weight: 400; color: #5e2d26; }
+.tg-btn { min-height: 48px; padding: 10px 18px; border: 0; background: #ffe9b0; color: #2a1009; font-family: inherit; font-weight: 400; font-size: 16px; line-height: 1;
+  letter-spacing: 0; cursor: pointer; clip-path: var(--clip, none); box-shadow: inset 0 0 0 2px #3a1c1f, inset 0 -5px 0 #d9a066; }
+.tg-btn:hover { background: #fff; }
+.tg-btn:active { transform: translateY(1px); }
+.tg-btn:focus { outline: none; }
+.tg-btn:focus-visible { box-shadow: inset 0 0 0 3px #5e2d26, inset 0 -5px 0 #d9a066; }
+.tg-won .tg-btn { background: #ffd36b; animation: tg-pop .6s steps(3) 2; }
+.tg-won .tg-res { color: #8a3b1c; }
+.tg-won .tg-board canvas { animation: tg-hop .45s steps(2) 3; }
+@keyframes tg-pop { 50% { transform: translateY(-3px); } }
+@keyframes tg-hop { 50% { transform: translateY(-2px); } }
+html.still .tg *, html.still .tg { animation: none !important; transition: none !important; }
+@media (max-width: 400px) { .tg { padding: 16px 10px 14px; } .tg-q { font-size: 16px; line-height: 24px; } .tg-row { justify-content: center; } }
+
+.tg, .tg * { font-synthesis: none; }

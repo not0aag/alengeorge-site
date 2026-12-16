@@ -609,6 +609,116 @@
     ctx.globalAlpha = 1;
   }
 
+
+  /* ---------- little lives on the beach (round 10) ---------- */
+  const px = (v) => Math.round(v / P) * P;
+  // depth: the sky drifts with the mouse, the palms move the other way, the sea stays put
+  const par = { x: 0, y: 0, tx: 0, ty: 0 };
+  // a seagull now and then, close enough to see it is white
+  const gull = { next: 4 + arnd() * 4, b: null };
+  function gulls(dt) {
+    if (reduced) return;
+    if (!gull.b) {
+      if (t < gull.next) return;
+      const dir = arnd() < .5 ? 1 : -1, u = Math.max(L.u, .6);
+      gull.b = { x: dir > 0 ? -40 : W + 40, y: L.hz * (.5 + arnd() * .28), v: dir * W / (11 + arnd() * 5), s: (11 + arnd() * 4) * u, ph: arnd() * 3, dir };
+    }
+    const b = gull.b; b.x += b.v * dt; b.ph += dt;
+    if ((b.v > 0 && b.x > W + 50) || (b.v < 0 && b.x < -50)) { gull.b = null; gull.next = t + 16 + arnd() * 22; return; }
+    const cyc = b.ph % 3.4, pose = cyc < 1.6 ? [0, 1, 2, 1][Math.floor(cyc / .13) % 4] : 1;
+    const s = b.s, x = b.x, y = b.y + Math.sin(b.ph * 1.3) * 3 * L.u;
+    const tip = [-.55, -.1, .3][pose], elb = [-.32, -.22, -.02][pose];
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const wing = (lw, col, a) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      ctx.moveTo(x - s * a, y + tip * s * a); ctx.lineTo(x - s * .4, y + elb * s); ctx.lineTo(x, y);
+      ctx.lineTo(x + s * .4, y + elb * s); ctx.lineTo(x + s * a, y + tip * s * a); ctx.stroke(); };
+    wing(Math.max(P * 2.2, s * .2), '#3a1c1f', 1.02);
+    wing(Math.max(P * 1.2, s * .12), '#fff4e6', .86);
+    ctx.fillStyle = '#fff4e6'; ctx.fillRect(px(x - s * .22), px(y - P), px(s * .44), px(P * 2.2));
+    ctx.fillStyle = '#ffab3f'; ctx.fillRect(px(x + b.dir * s * .26), px(y - P * .5), P, P);
+  }
+  // a crab that scuttles sideways, stops, and scuttles back
+  const CRAB = [
+    ['r.r.......r.r', 'rrr.......rrr', '.r..e...e..r.', '..r.e...e.r..', '...rrrrrrr...', '..rrhrrrhrr..', '.r.rrrrrrr.r.', 'r..r.r.r.r..r'],
+    ['r.r.......r.r', 'rrr.......rrr', '.r..e...e..r.', '..r.e...e.r..', '...rrrrrrr...', '..rrhrrrhrr..', '.r.rrrrrrr.r.', '.r.r.r.r.r.r.']
+  ];
+  const CC = { r: '#c44a3a', e: '#1e0e0d', h: '#f2b06b' };
+  const crab = { x: NaN, home: 0, to: 0, wait: 2, frame: 0 };
+  function crabby(dt) {
+    const k = Math.max(1, Math.round(L.u * 1.6)) * P, y = L.shore + (H - L.shore) * (L.mob ? .52 : .56);
+    if (isNaN(crab.x)) { crab.home = W * (L.mob ? .34 : .87); crab.x = crab.to = crab.home; }
+    if (!reduced) {
+      if (crab.x === crab.to) {
+        crab.wait -= dt;
+        if (crab.wait <= 0) { crab.to = crab.home + (arnd() - .5) * 80 * Math.max(L.u, .7); crab.wait = 2.5 + arnd() * 5; }
+      } else {
+        const d = crab.to - crab.x, st = Math.sign(d) * Math.min(Math.abs(d), 34 * Math.max(L.u, .7) * dt);
+        crab.x += st; crab.frame += Math.abs(st) / (k * 1.5);
+        if (Math.abs(crab.to - crab.x) < .5) crab.x = crab.to;
+      }
+    }
+    const rows = CRAB[Math.floor(crab.frame) % 2], x0 = px(crab.x - 6.5 * k), y0 = px(y - 8 * k);
+    ctx.fillStyle = 'rgba(30,14,13,.35)'; ctx.fillRect(x0 + k, y0 + 8 * k, 11 * k, k);
+    for (let r = 0; r < rows.length; r++) for (let c = 0; c < 13; c++) {
+      const ch = rows[r][c]; if (ch === '.') continue;
+      ctx.fillStyle = CC[ch]; ctx.fillRect(x0 + c * k, y0 + r * k, k, k);
+    }
+  }
+  // lamps: a light on the far ship, a lantern on the canoe, and two boats out on the horizon
+  function lamps() {
+    const tw = (ph, sp) => (reduced ? 1 : .55 + .45 * Math.sin(t * sp + ph));
+    const dot = (x, y, a, r) => { ctx.globalAlpha = .3 * a; ctx.fillStyle = '#ffd36b'; ctx.fillRect(px(x - r), px(y - r), px(r * 2 + P), px(r * 2 + P));
+      ctx.globalAlpha = a; ctx.fillStyle = '#fff4e6'; ctx.fillRect(px(x), px(y), P, P); ctx.globalAlpha = 1; };
+    for (const [xf, ph] of [[L.mob ? .15 : .3, 0], [L.mob ? .86 : .72, 2.1], [L.mob ? .62 : .82, 4]]) dot(W * xf, L.hz - P, tw(ph, 1.1), P);
+    const c = L.canoe, k = c.k, cy = c.y + (reduced ? 0 : Math.sin(t * 1.2) * 2 * k);
+    const fl = reduced ? 1 : .8 + .2 * Math.sin(t * 9) * Math.sin(t * 2.3);
+    dot(c.x - 40 * k, cy - 14 * k, fl, 2.5 * P);
+    ctx.fillStyle = INK; ctx.fillRect(px(c.x - 40 * k), px(cy - 10 * k), P, px(8 * k));
+  }
+  // fireflies by the palms once the sun is this low
+  const flies = Array.from({ length: 9 }, (_, i) => ({ side: i % 2, xf: arnd(), yf: arnd(), ph: arnd() * TAU, sp: .25 + arnd() * .3, bl: 1.4 + arnd() * 1.4 }));
+  function fireflies() {
+    if (reduced) return;
+    for (const f of flies) {
+      const zone = L.mob ? .22 : .17, bx = f.side ? W * (1 - zone + f.xf * zone) : W * f.xf * zone;
+      const x = bx + Math.sin(t * f.sp + f.ph) * 26 * L.u, y = L.hz * .78 + f.yf * (L.shore - L.hz * .78 + (H - L.shore) * .4) + Math.cos(t * f.sp * 1.3 + f.ph) * 14 * L.u;
+      const a = Math.max(0, Math.sin(t * f.bl + f.ph)); if (a < .1) continue;
+      ctx.globalAlpha = a * .3; ctx.fillStyle = '#ffd36b'; ctx.fillRect(px(x - P), px(y - P), P * 3, P * 3);
+      ctx.globalAlpha = a; ctx.fillStyle = '#ffe9b0'; ctx.fillRect(px(x), px(y), P, P);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // footprints along the wet sand; the waves wash them away, then someone walks by again
+  const steps = { list: [], laid: 0, next: 1.5, path: null };
+  function prints(dt, reach) {
+    const sh = L.shore, band = H - sh;
+    if (!steps.path && t >= steps.next) {
+      const dir = arnd() < .5 ? 1 : -1, n = L.mob ? 14 : 22, x0 = W * (dir > 0 ? .08 + arnd() * .2 : .92 - arnd() * .2);
+      const gap = (L.mob ? 15 : 19) * Math.max(L.u, .7), y0 = sh + band * (.06 + arnd() * .05), drift = band * (arnd() - .3) * .1;
+      steps.path = Array.from({ length: n }, (_, i) => ({ x: x0 + dir * i * gap, y: y0 + drift * i / n + (i % 2 ? 3 : -3) * L.u, a: 0 }));
+      steps.list = steps.path; steps.laid = 0;
+    }
+    if (!steps.path) return;
+    if (!reduced) {
+      steps.laid += dt * 1.9;
+      const shown = Math.min(steps.list.length, Math.floor(steps.laid));
+      let left = 0;
+      steps.list.forEach((s, i) => {
+        if (i < shown && !s.done) { s.a = Math.min(1, s.a + dt * 3); if (s.a >= 1) s.done = true; }
+        if (s.y - sh < reach + 2 && s.a > 0 && s.done) s.a = Math.max(0, s.a - dt * 1.6), s.wet = true;
+        else if (s.wet && s.a > 0) s.a = Math.max(0, s.a - dt * .25);
+        if (i >= shown || s.a > 0) left++;
+      });
+      if (!left) { steps.path = null; steps.next = t + 18 + arnd() * 20; return; }
+    } else steps.list.forEach((s) => { s.a = 1; });
+    const k = Math.max(1, Math.round(L.u * 1.4)) * P;
+    for (const s of steps.list) {
+      if (s.a <= 0) continue;
+      ctx.globalAlpha = .45 * s.a; ctx.fillStyle = '#1e0e0d';
+      ctx.fillRect(px(s.x), px(s.y), k * 2, k); ctx.fillRect(px(s.x + k * 2.5), px(s.y), k, k);
+    }
+    ctx.globalAlpha = 1;
+  }
   // sand the wave has just left stays dark and glossy, mirroring the sun, then dries
   let wetW = 0;
   function wetSand(wv, dt) {
@@ -648,9 +758,9 @@
     lc.getContext('2d', { willReadFrequently: true }).drawImage(scratch, x0, y0, lc.width, lc.height, 0, 0, lc.width, lc.height);
     return { cv: lc, x: x0, y: y0 };
   }
-  function blit(l) {
+  function blit(l, ox = 0) {
     if (!l) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(l.cv, l.x, l.y); ctx.setTransform(1 / P, 0, 0, 1 / P, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(l.cv, l.x + ox, l.y); ctx.setTransform(1 / P, 0, 0, 1 / P, 0, 0);
   }
   function buildLayers() {
     lay.dirty = false;
@@ -669,7 +779,7 @@
       return { cv: c, c: cx, x: x0, y: y0, tick: NaN };
     });
   }
-  function crown(p, i) {
+  function crown(p, i, ox = 0) {
     const cr = lay.crowns[i];
     if (!cr) { fronds(p, i); return; }
     const tick = reduced ? 0 : Math.floor(t * 15);
@@ -680,7 +790,7 @@
       c.setTransform(1 / P, 0, 0, 1 / P, -cr.x, -cr.y); c.lineJoin = 'round';
       ctx = c; fronds(p, i); ctx = prev;
     }
-    blit(cr);
+    blit(cr, ox);
   }
   // someone is pulling the beam, or it is still swinging back: worth full frame rate on a phone.
   // (The cloth itself is always drawn live: where it touches the water it keeps trembling.)
@@ -744,6 +854,9 @@
     const sky = ctx.createLinearGradient(0, 0, 0, hz);
     sky.addColorStop(0, '#6a2f52'); sky.addColorStop(.32, '#b44f68'); sky.addColorStop(.7, '#f08a5d'); sky.addColorStop(.93, '#ffb76b'); sky.addColorStop(1, '#ffcf8a');
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 1);
+    if (!reduced) { const e = Math.min(1, dt * 3.5); par.x += (par.tx - par.x) * e; par.y += (par.ty - par.y) * e; }
+    const skx = px(par.x * 8 * L.u), sky_ = px(par.y * 4 * L.u), fgx = Math.round(-par.x * 12 * L.u / P);
+    ctx.save(); ctx.translate(skx, sky_);
     for (const c of L.clouds) {
       const x = ((c.x + (reduced ? 0 : t * c.sp)) % 1.3) * W * 1.1 - W * .2;
       ctx.fillStyle = c.c; ctx.fillRect(x, c.y, c.len * W, c.th); ctx.fillRect(x + c.len * W * .15, c.y - c.th * .6, c.len * W * .5, c.th * .6);
@@ -754,12 +867,14 @@
     ctx.fillStyle = halo; ctx.fillRect(sunX - sunR * 2, sy0 - sunR * 2, sunR * 4, hz - (sy0 - sunR * 2));
     const disc = ctx.createRadialGradient(sunX, sy0 - sunR * .15, 0, sunX, sy0, sunR);
     disc.addColorStop(0, '#ffe9b0'); disc.addColorStop(.45, '#ffab3f'); disc.addColorStop(.75, '#ff8a2a'); disc.addColorStop(1, '#f0561c');
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hz); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(-skx, -sky_, W, hz); ctx.clip();
     ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(sunX, sy0, sunR, 0, TAU); ctx.fill();
     ctx.restore();
     birds();
     farBirds(dt);
     ship();
+    ctx.restore();
+    gulls(dt);
     // the sea
     const sea = ctx.createLinearGradient(0, hz, 0, shore);
     sea.addColorStop(0, '#e98a6a'); sea.addColorStop(.12, '#b85a66'); sea.addColorStop(.45, '#6e3554'); sea.addColorStop(1, '#3a2147');
@@ -794,6 +909,7 @@
     sparks(dt);
     blit(lay.far);
     canoe(L.canoe);
+    lamps();
     // ripples
     for (let i = N.ripples.length - 1; i >= 0; i--) {
       const r = N.ripples[i]; r.r += 34 * dt * (L.mob ? .7 : 1); r.a = .5 * (1 - r.r / r.max);
@@ -830,6 +946,7 @@
     for (let x = 0; x <= W; x += 24) ctx.lineTo(x, shore + reach + Math.sin(x * .012 + t * .4) * 3);
     ctx.stroke();
     wetSand(wv, dt);
+    prints(dt, reach);
     // wet sand mirrors a little of the sun
     const wet = ctx.createLinearGradient(0, shore, 0, shore + (H - shore) * .3);
     wet.addColorStop(0, 'rgba(255,170,110,.18)'); wet.addColorStop(1, 'rgba(255,170,110,0)');
@@ -842,7 +959,9 @@
       else if (p.kind === 'ball') ballKids(p);
       else if (p.kind === 'tea') { blit(lay.tea); teaSteam(p); }
     }
-    L.palms.forEach((p, i) => { crown(p, i); blit(lay.palms[i]); });
+    crabby(dt);
+    fireflies();
+    L.palms.forEach((p, i) => { crown(p, i, fgx); blit(lay.palms[i], fgx); });
     present();
   }
 
@@ -904,6 +1023,12 @@
   });
   handle.addEventListener('pointercancel', release);
 
+  // depth follows a mouse (not touch): -1..1 across the window
+  const spotsBox = matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced ? { d: 0 } : null;
+  if (spotsBox) addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    par.tx = Math.max(-1, Math.min(1, (e.clientX / innerWidth - .5) * 2)); par.ty = Math.max(-1, Math.min(1, (e.clientY / innerHeight - .5) * 2));
+  }, { passive: true });
   let lastRip = 0;
   cv.addEventListener('pointermove', (e) => {
     if (reduced) return;   // a still beach stays still
@@ -922,47 +1047,33 @@
   const lowerBtn = document.getElementById('lower');
   if (lowerBtn) lowerBtn.addEventListener('click', () => { if (window.haptic) window.haptic(15); lowerNet(); });
 
-  /* ---------- sound: waves made in the browser ---------- */
-  let audio = null;
+  /* ---------- sound: a recorded-style loop of the beach ---------- */
+  // Waves, a little breeze and the odd far-off gull, made for this site (audio/beach.*; see beach-sound.mjs).
+  // It plays through an <audio> element, not Web Audio, because iPhones keep media playing when the
+  // ring switch is on silent, and Web Audio goes quiet there. Nothing downloads until the first tap.
+  let audio = null, fadeRaf = 0;
   function startSound() {
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    const len = ac.sampleRate * 4, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-    let b = 0;
-    for (let i = 0; i < len; i++) { b = (b + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = b * 3.5; }   // brown noise
-    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500;
-    const gain = ac.createGain(); gain.gain.value = 0;
-    const master = ac.createGain(); master.gain.value = 0;
-    src.connect(lp).connect(gain).connect(master).connect(ac.destination); src.start();
-    master.gain.setValueAtTime(0, ac.currentTime);
-    master.gain.linearRampToValueAtTime(.9, ac.currentTime + 2.5);   // fade in, never a sudden start
-    // a soft breeze over the waves: airy noise through a band filter, rising and falling in slow gusts
-    const blen = ac.sampleRate * 6, bbuf = ac.createBuffer(1, blen, ac.sampleRate), bd = bbuf.getChannelData(0);
-    let p0 = 0, p1 = 0, p2 = 0;
-    for (let i = 0; i < blen; i++) {   // pink-ish noise
-      const w = Math.random() * 2 - 1;
-      p0 = .997 * p0 + .029 * w; p1 = .985 * p1 + .032 * w; p2 = .95 * p2 + .048 * w;
-      bd[i] = (p0 + p1 + p2 + w * .02) * 2.2;
-    }
-    const fade = 2000;   // blend the loop's ends so it never clicks
-    for (let i = 0; i < fade; i++) { const k = i / fade; bd[blen - fade + i] = bd[blen - fade + i] * (1 - k) + bd[i] * k; }
-    const bsrc = ac.createBufferSource(); bsrc.buffer = bbuf; bsrc.loop = true; bsrc.loopStart = fade / ac.sampleRate;
-    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = .6;
-    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 250;
-    const breeze = ac.createGain(); breeze.gain.value = .05;
-    bsrc.connect(hp).connect(bp).connect(breeze).connect(master); bsrc.start();
-    let gustT = Math.random() * 100;
-    const tick = setInterval(() => {      // follow the same waves you see on the sand
-      const w = wash(liveT() + .4);
-      gain.gain.setTargetAtTime(.12 + .55 * w, ac.currentTime, .25);
-      lp.frequency.setTargetAtTime(300 + 900 * w, ac.currentTime, .3);
-      gustT += .12;   // two slow swells that drift in and out of step: a breeze, not a fan
-      const g = .5 + .3 * Math.sin(gustT * .21) + .2 * Math.sin(gustT * .067 + 1.7);
-      breeze.gain.setTargetAtTime(.025 + .07 * g * g, ac.currentTime, .8);
-      bp.frequency.setTargetAtTime(650 + 700 * g, ac.currentTime, 1.2);
-    }, 120);
-    return { ac, master, tick };
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    const a = new Audio();
+    const opus = a.canPlayType('audio/webm; codecs="opus"') === 'probably';
+    a.src = opus ? 'audio/beach.webm' : 'audio/beach.m4a';
+    a.loop = true; a.preload = 'auto'; a.setAttribute('playsinline', '');
+    try { a.volume = 0; } catch (e) {}
+    a.addEventListener('playing', () => unhook());
+    return a;
   }
+  // a gentle fade where the browser lets us set the level (iPhones don't, and the loop starts quietly anyway)
+  function fadeTo(v, ms, done) {
+    cancelAnimationFrame(fadeRaf);
+    const from = audio.volume, t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms);
+      try { audio.volume = from + (v - from) * k; } catch (e) {}
+      if (k < 1) fadeRaf = requestAnimationFrame(step); else if (done) done();
+    };
+    fadeRaf = requestAnimationFrame(step);
+  }
+  const LEVEL = .75;
   // Waves play by default. Browsers only allow sound after the visitor does something,
   // so they start on the first tap, click or key press. The note icon turns them off,
   // and the choice is remembered for the next visit.
@@ -976,29 +1087,30 @@
     sbtn.setAttribute('aria-pressed', wantOn);
     if (window.Sprites) Sprites.paint(icon, 'note', 2, wantOn ? 0 : 1);
   };
+  const play = () => {
+    if (!audio) audio = startSound();
+    let p; try { p = audio.play(); } catch (err) { return; }
+    const go = () => fadeTo(LEVEL, 2200);
+    if (p && p.then) p.then(go, () => {}); else go();
+  };
   const apply = () => {
-    try {
-      if (wantOn) { if (!audio) audio = startSound(); else { audio.ac.resume(); audio.master.gain.setTargetAtTime(.9, audio.ac.currentTime, .4); } }
-      else if (audio) { audio.master.gain.setTargetAtTime(0, audio.ac.currentTime, .3); setTimeout(() => audio && !wantOn && audio.ac.suspend(), 900); }
-    } catch (err) { sbtn.hidden = true; }
+    if (wantOn) play();
+    else if (audio) fadeTo(0, 350, () => { if (!wantOn) audio.pause(); });
   };
   showState();
-  // Some events can't start audio (Escape, a touch's pointerdown), so keep listening until the
-  // AudioContext is really running, and only then let go.
-  const UNLOCK = ['pointerdown', 'pointerup', 'touchend', 'keydown'];
+  // Only some events may start media (a touch's end, a click, a key), so keep listening until it plays.
+  const UNLOCK = ['pointerup', 'touchend', 'click', 'keydown'];
   const unhook = () => UNLOCK.forEach((ev) => removeEventListener(ev, first, true));
   function first(e) {
     if (e.target && e.target.closest && e.target.closest('#sound')) return;   // the switch handles itself
     if (!wantOn) { unhook(); return; }
-    apply();
-    const ac = audio && audio.ac;
-    if (!ac || ac.state === 'running') { unhook(); return; }
-    try { ac.resume().then(() => { if (ac.state === 'running') unhook(); }, () => {}); } catch (err) {}
+    if (audio && !audio.paused) { unhook(); return; }
+    play();
   }
   UNLOCK.forEach((ev) => addEventListener(ev, first, true));
   sbtn.addEventListener('click', () => {
     // the switch as the very first interaction: sound is meant to be on but hasn't started, so start it
-    if (wantOn && (!audio || audio.ac.state !== 'running')) { apply(); if (audio) unhook(); return; }
+    if (wantOn && (!audio || audio.paused)) { play(); return; }
     wantOn = !wantOn;
     try { localStorage.setItem('waves', wantOn ? 'on' : 'off'); } catch (e) {}
     showState(); apply();
@@ -1009,7 +1121,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop(); else kick();
     // no waves from a background tab; back on when it's visible again, if they're wanted
-    try { if (audio) { if (document.hidden) audio.ac.suspend(); else if (wantOn) audio.ac.resume(); } } catch (e) {}
+    try { if (audio) { if (document.hidden) audio.pause(); else if (wantOn) play(); } } catch (e) {}
   });
   // a room covering the beach stops the loop (the sun's sink still animates, see sinkTo); closing it restarts it
   if (window.MutationObserver) new MutationObserver(() => { if (inRoom()) stop(); else kick(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });

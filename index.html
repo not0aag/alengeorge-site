@@ -6,10 +6,11 @@
 <title>Alen George</title>
 <meta name="description" content="Alen George, software engineer. Things I have built, a little about me, and how to reach me.">
 <meta name="theme-color" content="#c4566a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}</script>
-<link rel="preload" href="fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=1797090790">
+<link rel="preload" href="fonts/galmuri7-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css?v=1797387784">
+<link rel="stylesheet" href="css/puzzle.css?v=1797387784">
 </head>
 <body>
 <header class="bar" id="bar">
@@ -50,28 +51,29 @@
     <div class="player" id="player">
       <h2 id="work-h" class="sr">Projects</h2>
       <div class="deck" id="deck" aria-roledescription="carousel" aria-label="Projects">
-        <div class="screen" id="screen" aria-live="polite"></div>
+        <div class="screen" id="screen"></div>
         <button class="nav prev" id="prevP" type="button" aria-label="Previous project"></button>
         <button class="nav next" id="nextP" type="button" aria-label="Next project"></button>
       </div>
-      <div class="info" id="info"></div>
+      <div class="info" id="info" aria-live="polite"></div>
       <ol class="strip" id="strip" aria-label="All projects"></ol>
     </div>
+    <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2026 Alen George</p></footer>
   </section>
 
   <section class="room" id="about" aria-labelledby="about-h" role="dialog" hidden>
     <button class="back" type="button" data-close>Back to the beach</button>
     <div class="wrap narrow">
       <h2 id="about-h" class="hand">Hey, I'm Alen.</h2>
-      <p class="say">When something keeps bugging me, I usually end up writing code for it, like a GO lot that's always full or a camera roll with the same photo three times. During the day, I'm a software engineer at a bank in Toronto.</p>
+      <p class="say">I'm a software engineer at a bank in Toronto, and my favourite work is fixing things that break in tools customers rely on. Outside work, I build small apps for everyday annoyances, like one that finds every copy of the same photo on your laptop.</p>
 
       <h2 id="skills-h" class="hand">What I'm good at</h2>
       <ul class="skills" aria-labelledby="skills-h">
-        <li><canvas data-sprite="sk-arch" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>System design</b><span>Choosing the right architecture for the problem</span></span></li>
-        <li><canvas data-sprite="sk-debug" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Production debugging</b><span>Finding the root cause when real users are affected</span></span></li>
-        <li><canvas data-sprite="sk-sim" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Reliable code</b><span>Tests and failure cases planned from day one</span></span></li>
-        <li><canvas data-sprite="sk-mobile" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Full-stack apps</b><span>From the database to the phone screen</span></span></li>
-        <li><canvas data-sprite="sk-ml" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Applied ML</b><span>Small models that learn from real use</span></span></li>
+        <li><canvas data-sprite="sk-arch" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>System design</b><span>Choosing the simplest shape that will hold up</span><a class="proof" href="#projects" data-proj="benchfinder">See BenchFinder</a></span></li>
+        <li><canvas data-sprite="sk-debug" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Production debugging</b><span>Finding the root cause when real users notice</span><a class="proof" href="#hello">Ask me about it</a></span></li>
+        <li><canvas data-sprite="sk-sim" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Testing for failure</b><span>Breaking my own code before users can</span><a class="proof" href="#projects" data-proj="everything-is-fine">See everything-is-fine</a></span></li>
+        <li><canvas data-sprite="sk-mobile" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Full-stack apps</b><span>From the database to the phone screen</span><a class="proof" href="#projects" data-proj="GOSpot">See GOSpot</a></span></li>
+        <li><canvas data-sprite="sk-ml" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Applied ML</b><span>Small recommenders that learn from real use</span><a class="proof" href="#projects" data-proj="VisualTaste">See VisualTaste</a></span></li>
       </ul>
 
       <h3 id="langs-h" class="hand-s">Languages I write</h3>
@@ -93,7 +95,7 @@
         <li><canvas data-sprite="barbell" data-anim="300" aria-hidden="true"></canvas><span>Gym</span></li>
         <li><canvas data-sprite="book" data-anim="140" data-hold="0:2400,6:2600" aria-hidden="true"></canvas><span>Reading</span></li>
         <li><canvas data-sprite="travel" data-anim="280" aria-hidden="true"></canvas><span>Travelling</span></li>
-        <li><canvas data-sprite="coding" data-anim="300" aria-hidden="true"></canvas><span>Coding</span></li>
+        <li class="geo"><button class="geobtn" type="button" data-tide-open aria-expanded="false" aria-controls="tideGame"><canvas data-sprite="coding" data-anim="300" aria-hidden="true"></canvas><span>Coding</span><span class="try">Fix the leaks</span></button></li>
         <li class="geo"><button class="geobtn" id="geoBtn" type="button" aria-expanded="false" aria-controls="flagGame"><canvas data-sprite="flags" data-anim="320" aria-hidden="true"></canvas><span>Geography</span><span class="try">Guess the flag</span></button></li>
         <li><canvas data-sprite="chart" data-anim="260" aria-hidden="true"></canvas><span>Investing</span></li>
       </ul>
@@ -105,7 +107,9 @@
         <p class="res" id="flagRes" role="status"></p>
         <div class="row"><span class="score" id="flagScore">Score: 0/10</span><span class="acts"><button class="btn reset" id="flagReset" type="button">Reset</button><button class="btn main" id="flagNext" type="button">Next flag</button></span></div>
       </div>
+      <div class="tidegame" id="tideGame" data-tide-puzzle data-size="5" role="region" aria-label="Tide channels puzzle" hidden></div>
     </div>
+    <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2026 Alen George</p></footer>
   </section>
 
   <section class="room contact" id="hello" aria-labelledby="hello-h" role="dialog" hidden>
@@ -123,24 +127,33 @@
         <button class="copy" id="copy" type="button">Copy</button>
         <span class="sr" id="copied" role="status"></span>
       </div>
-      <!-- the resume line stays hidden until files/Alen-George-Resume.pdf is really there (checked by js/site.js) -->
-      <div class="links one" id="resumeRow" hidden>
-        <a class="btn resume" id="resume" data-href="files/Alen-George-Resume.pdf" download><canvas data-sprite="scroll" aria-hidden="true"></canvas><span class="rl">Download my resume</span></a>
-      </div>
-      <ul class="links social" aria-label="Elsewhere">
+      <ul class="links social" aria-label="Resume and elsewhere">
+        <li><a class="btn resume" id="resume" href="files/Alen-George-Resume.pdf" data-href="files/Alen-George-Resume.pdf" aria-haspopup="dialog"><canvas data-sprite="scroll" aria-hidden="true"></canvas>Resume</a></li>
         <li><a class="btn" href="https://github.com/not0aag" target="_blank" rel="noopener"><canvas data-sprite="ic-github" aria-hidden="true"></canvas>GitHub<span class="sr"> (opens in new tab)</span></a></li>
         <li><a class="btn" href="https://www.linkedin.com/in/alenaijugeorge" target="_blank" rel="noopener"><canvas data-sprite="ic-linkedin" aria-hidden="true"></canvas>LinkedIn<span class="sr"> (opens in new tab)</span></a></li>
-        <li><a class="btn" id="instagram" href="https://www.instagram.com/itsnotalenn/" target="_blank" rel="noopener"><canvas data-sprite="ic-instagram" aria-hidden="true"></canvas>Instagram<span class="sr"> (opens in new tab)</span></a></li>
       </ul>
-      <p class="foot">© 2026 Alen George</p>
+      <p class="where">Software engineer in Toronto · Eastern Time</p>
     </div>
+    <dialog class="scrollview" id="cv" aria-labelledby="cv-h">
+      <h2 id="cv-h" class="sr">My resume</h2>
+      <div class="rod top" aria-hidden="true"><i class="knob l"></i><i class="knob r"></i><i class="seal"></i></div>
+      <div class="paper"><div class="sheet" id="cvSheet"></div></div>
+      <div class="rod bottom" aria-hidden="true"><i class="knob l"></i><i class="knob r"></i></div>
+      <div class="cvbar" id="cvBar">
+        <a class="btn" id="cvDown" href="files/Alen-George-Resume.pdf" download>Download PDF</a>
+        <a class="btn" id="cvTab" href="files/Alen-George-Resume.pdf" target="_blank" rel="noopener">Open in new tab<span class="sr"> (opens in new tab)</span></a>
+        <button class="btn main" type="button" id="cvClose">Roll it up</button>
+      </div>
+    </dialog>
+    <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2026 Alen George</p></footer>
   </section>
 </main>
 
-<script src="js/pixel.js?v=1797090790" defer></script>
-<script src="js/sprites.js?v=1797090790" defer></script>
-<script src="js/projects.js?v=1797090790" defer></script>
-<script src="js/scene.js?v=1797090790" defer></script>
-<script src="js/site.js?v=1797090790" defer></script>
+<script src="js/pixel.js?v=1797387784" defer></script>
+<script src="js/sprites.js?v=1797387784" defer></script>
+<script src="js/projects.js?v=1797387784" defer></script>
+<script src="js/scene.js?v=1797387784" defer></script>
+<script src="js/site.js?v=1797387784" defer></script>
+<script src="js/puzzle.js?v=1797387784" defer></script>
 </body>
 </html>

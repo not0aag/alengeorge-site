@@ -18,3 +18,5 @@
   Cache-Control: public, max-age=2592000
 /vid/*
   Cache-Control: public, max-age=2592000
+/audio/*
+  Cache-Control: public, max-age=2592000

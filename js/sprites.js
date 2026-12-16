@@ -1310,12 +1310,12 @@ window.Sprites = (() => {
 
   /* ---------- hand lettering ---------- */
   const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  const FACE = '"Patrick Hand", "Comic Sans MS", cursive';
+  const FACE = '"Galmuri7", ui-monospace, monospace';
   function letter(el, opt = {}) {
     const px = opt.px || 2;
     if (!el.dataset.text) el.dataset.text = el.textContent.trim().replace(/\s+/g, ' ');
     const text = el.dataset.text;
-    const fs = Math.max(8, Math.round((parseFloat(getComputedStyle(el).fontSize) || 48) / px));
+    const fs = Math.max(8, Math.round((parseFloat(getComputedStyle(el).fontSize) || 48) / px / 8) * 8);   // Galmuri7 is drawn on an 8px grid
     const font = `400 ${fs}px ${FACE}`;
     const m = document.createElement('canvas').getContext('2d'); m.font = font;
     let lines;
@@ -1336,7 +1336,7 @@ window.Sprites = (() => {
     cv.width = W; cv.height = H; cv.style.width = W * px + 'px'; cv.style.height = H * px + 'px';
     const c = cv.getContext('2d', { willReadFrequently: true });
     c.clearRect(0, 0, W, H); c.font = font; c.fillStyle = '#000'; c.textAlign = center ? 'center' : 'left';
-    lines.forEach((l, i) => { const x = center ? W / 2 : 2 + ol, y = Math.round(fs * .95) + i * lh + 1 + ol; c.fillText(l, x, y); if (opt.bold) c.fillText(l, x + 1, y); });
+    lines.forEach((l, i) => { const x = center ? W / 2 : 2 + ol, y = Math.round(fs * .95) + i * lh + 1 + ol; c.fillText(l, x, y); });   // the face has its own bold weight; no double strike
     const img = c.getImageData(0, 0, W, H), d = img.data, mask = new Uint8Array(W * H);
     for (let i = 0; i < W * H; i++) mask[i] = d[i * 4 + 3] >= (opt.cut || 96) ? 1 : 0;
     const fg = hex(opt.color || '#fff1e4'), sh = opt.shadow ? hex(opt.shadow) : null, oc = ol ? hex(opt.outline) : null;
@@ -1354,15 +1354,15 @@ window.Sprites = (() => {
     c.putImageData(img, 0, 0);
     el.classList.add('lettered');
   }
-  const jobs = [];
+  const jobs = new Map();   // one entry per element, however often it is lettered again
   function hand(el, opt) {
-    jobs.push([el, opt]);
+    jobs.set(el, opt);
     const go = () => letter(el, opt);
-    if (document.fonts && document.fonts.load) document.fonts.load(`400 24px "Patrick Hand"`).then(go, go); else go();
+    if (document.fonts && document.fonts.load) document.fonts.load(`400 16px "Galmuri7"`).then(go, go); else go();
   }
   let rt = 0;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => jobs.forEach(([el, o]) => letter(el, o)), 150); });
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => jobs.forEach((o, el) => letter(el, o)), 150); });
 
-  const refresh = () => jobs.forEach(([el, o]) => letter(el, o));
+  const refresh = () => jobs.forEach((o, el) => letter(el, o));
   return { make, paint, hand, refresh, palette: PAL, size, frames, has: (n) => !!D[n] };
 })();

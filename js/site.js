@@ -5,6 +5,7 @@
   const still = document.documentElement.classList.contains('still');
   const reduced = still;
   const $ = (s) => document.querySelector(s);
+  try { console.log('%cHi there, curious one.%c\nYou found the back room. Every pixel here was drawn for this beach. Say hi: hello@alengeorge.me', 'font: 16px Galmuri7, monospace; color: #ff8a2a', 'font: 13px monospace; color: inherit'); } catch (_) {}
   const GH = 'https://github.com/not0aag/';
   const NEWTAB = '<span class="sr"> (opens in new tab)</span>';
   const S = 2;                     // every sprite at 2 CSS px per art pixel, like the beach
@@ -66,7 +67,8 @@
   const say = (box, text) => { const s = box.querySelector('[data-say]'); if (s) s.textContent = text; };
   const screen = $('#screen'), info = $('#info'), strip = $('#strip'), deck = $('#deck');
   const chips = [];
-  let at = -1, busy = false, moved = false;
+  let at = -1, moved = false;
+  let want = 0, wdir = 0;   // where the visitor asked to go; quick taps while a slide is moving are kept, not dropped
   // fetch a project's video in the background (the one showing and its neighbours), so the next one plays at once
   const warmed = new Set();
   function warm(i) {
@@ -79,10 +81,11 @@
     const p = projects[i], el = document.createElement('div');
     el.className = 'slide';
     if (p.demo) {
-      el.innerHTML = `<video muted loop playsinline autoplay preload="auto" poster="vid/${p.demo}.png" aria-label="${esc('A short video of ' + (p.title || p.name))}"><source src="vid/${p.demo}.mp4" type="video/mp4"></video>`;
+      el.innerHTML = `<video muted loop playsinline ${still ? 'preload="metadata"' : 'autoplay preload="auto"'} poster="vid/${p.demo}.png" aria-label="${esc('A short video of ' + (p.title || p.name))}"><source src="vid/${p.demo}.mp4" type="video/mp4"></video>`;
       const v = el.querySelector('video');
       v.muted = true; v.defaultMuted = true; v.playsInline = true;   // silent and inline: the only way phones let a video start on its own
-      v.addEventListener('playing', () => el.classList.add('live'));
+      v.addEventListener('playing', () => { el.classList.add('live'); if (!el.classList.contains('out')) screen.classList.remove('paused'); });
+      v.addEventListener('pause', () => { if (!el.classList.contains('out') && el.isConnected && current && current.id === 'projects') screen.classList.add('paused'); });
     } else {
       const cv = tileFor(p); cv.className = 'big'; el.append(cv);
     }
@@ -113,19 +116,21 @@
   function showP(i, dir) {
     const n = projects.length;
     i = (i + n) % n;
-    if (i === at || busy) return;
-    const old = screen.querySelector('.slide:not(.out)');
+    if (i === at) return;
+    screen.classList.remove('paused');
+    const olds = [...screen.querySelectorAll('.slide:not(.out)')], old = olds[0];
     const el = slideFor(i);
     el.style.setProperty('--from', (dir || 0) * 100 + '%');
     screen.append(el);
     playIn(el);
-    if (old) {
-      busy = true;
-      old.style.setProperty('--to', -(dir || 0) * 100 + '%');
-      old.classList.add('out');
-      const v = old.querySelector('video'); if (v) v.pause();
-      setTimeout(() => { old.remove(); busy = false; }, 420);
-    }
+    // a new tap never waits: whatever is on screen slides out at once, so quick taps reverse straight away
+    olds.forEach((o) => {
+      o.classList.remove('drag'); o.style.transform = '';
+      o.style.setProperty('--to', -(dir || 0) * 100 + '%');
+      o.classList.add('out');
+      const v = o.querySelector('video'); if (v) v.pause();
+      setTimeout(() => o.remove(), 260);
+    });
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
     // the words change with a short fade, no jumping
     info.classList.add('swap');
@@ -133,7 +138,7 @@
       info.innerHTML = infoFor(i);
       info.querySelectorAll('canvas[data-sprite]').forEach((cv) => paint(cv, cv.dataset.sprite));
       info.classList.remove('swap');
-    }, old ? 160 : 0);
+    }, old ? 120 : 0);
     chips.forEach((c, k) => { c.classList.toggle('on', k === i); c.setAttribute('aria-current', k === i ? 'true' : 'false'); });
     const chip = chips[i];
     if (chip && strip.scrollTo) strip.scrollTo({ left: chip.offsetLeft + chip.offsetWidth / 2 - strip.clientWidth / 2, behavior: old ? 'smooth' : 'auto' });
@@ -141,8 +146,14 @@
     warm(i + 1); warm(i - 1);
     if (dir) haptic(8);
   }
-  const next = () => { moved = true; deck.classList.add('moved'); showP(at + 1, 1); };
-  const prev = () => { moved = true; deck.classList.add('moved'); showP(at - 1, -1); };
+  function request(i, dir) {
+    const n = projects.length;
+    moved = true; deck.classList.add('moved');
+    want = (i + n) % n; wdir = dir;
+    showP(want, dir);
+  }
+  const next = () => request(want + 1, 1);
+  const prev = () => request(want - 1, -1);
   function buildPlayer() {
     projects.forEach((p, i) => {
       const li = document.createElement('li');
@@ -150,33 +161,40 @@
       b.type = 'button'; b.className = 'chip';
       b.setAttribute('aria-label', p.title || p.name);
       const cv = tileFor(p); cv.setAttribute('aria-hidden', 'true'); b.append(cv);
-      b.addEventListener('click', () => { moved = true; deck.classList.add('moved'); showP(i, i > at ? 1 : -1); });
+      b.addEventListener('click', () => request(i, i > at ? 1 : -1));
       b.addEventListener('pointerenter', () => warm(i));
       li.append(b); strip.append(li); chips.push(b);
     });
     $('#nextP').addEventListener('click', next);
     $('#prevP').addEventListener('click', prev);
     // swipe: the picture follows your finger, and lets go into the next or previous project
-    let x0 = null, y0 = 0, dx = 0, pid = null;
+    // the slide stays under the finger (1:1); a long drag or a quick flick moves on, anything else springs back
+    let x0 = null, y0 = 0, dx = 0, pid = null, t0 = 0, dragging = false;
     deck.addEventListener('pointerdown', (e) => {
-      if (e.button || e.target.closest('button')) return;
-      x0 = e.clientX; y0 = e.clientY; dx = 0; pid = e.pointerId;
+      if (e.button || e.target.closest('button, a')) return;
+      x0 = e.clientX; y0 = e.clientY; dx = 0; pid = e.pointerId; t0 = performance.now(); dragging = false;
     });
     deck.addEventListener('pointermove', (e) => {
       if (x0 === null || e.pointerId !== pid) return;
       dx = e.clientX - x0;
-      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - y0)) return;
+      if (!dragging) {
+        if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - y0)) return;
+        dragging = true; try { deck.setPointerCapture(pid); } catch (_) {}
+      }
       const cur = screen.querySelector('.slide.in:not(.out)');
-      if (cur) { cur.classList.add('drag'); cur.style.transform = `translateX(${dx * .6}px)`; }
+      if (cur) { cur.classList.add('drag'); cur.style.transform = `translateX(${dx}px)`; }
     });
-    const end = () => {
-      if (x0 === null) return;
+    const end = (e) => {
+      if (x0 === null || (e && e.pointerId !== pid)) return;
+      const v = Math.abs(dx) / Math.max(1, performance.now() - t0);
       const cur = screen.querySelector('.slide.drag');
-      if (cur) { cur.classList.remove('drag'); cur.style.transform = ''; }
-      if (Math.abs(dx) > 50) (dx < 0 ? next : prev)();
-      x0 = null; pid = null;
+      const go = dragging && (Math.abs(dx) > 50 || v > .11);
+      if (cur && !go) { cur.classList.remove('drag'); cur.style.transform = ''; }
+      if (go) (dx < 0 ? next : prev)();
+      try { if (deck.hasPointerCapture(pid)) deck.releasePointerCapture(pid); } catch (_) {}
+      x0 = null; pid = null; dragging = false;
     };
-    deck.addEventListener('pointerup', end); deck.addEventListener('pointercancel', end); deck.addEventListener('pointerleave', end);
+    deck.addEventListener('pointerup', end); deck.addEventListener('pointercancel', end);
     // a tap on the video pauses it and plays it again
     screen.addEventListener('click', () => {
       if (Math.abs(dx) > 6) return;
@@ -192,7 +210,15 @@
     else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
   });
   // opening the room starts the first video; leaving it stops whatever is playing
-  function playerOpen() { if (at < 0) showP(0, 0); else playIn(screen.querySelector('.slide:not(.out)')); }
+  let jumpTo = -1;   // set by a link elsewhere on the site (like a skill's proof) to open a given project
+  function playerOpen() {
+    if (jumpTo >= 0) { const j = jumpTo; jumpTo = -1; if (at < 0) { want = j; showP(j, 0); } else { request(j, j > at ? 1 : -1); } return; }
+    if (at < 0) { want = 0; showP(0, 0); } else playIn(screen.querySelector('.slide:not(.out)'));
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[data-proj]'); if (!a) return;
+    const k = projects.findIndex((p) => p.name === a.dataset.proj); if (k >= 0) jumpTo = k;
+  });
   function playerClose() { screen.querySelectorAll('video').forEach((v) => v.pause()); }
 
   /* ---------- run a sketch only while it is on screen ---------- */
@@ -369,7 +395,7 @@
         c.beginPath(); c.moveTo(108, 60); c.lineTo(140, 34); c.lineTo(140, 86); c.closePath(); c.fill();
         c.fillStyle = '#000'; c.beginPath(); c.arc(50, 54, 5, 0, Math.PI * 2); c.fill();
       } else {
-        c.font = '700 86px "Pixelify Sans", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AG', 80, 64);
+        c.font = '400 80px "Galmuri7", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AG', 80, 64);
       }
       const d = c.getImageData(0, 0, 160, 120).data, pts = [];
       let guard = 0;
@@ -628,7 +654,7 @@
     let atlas = null, all = [], deck = [], now = null, right = 0, played = 0, line = 0, loading = null;
     const ROUND = 10;   // ten flags a game, scored out of ten
     // whole-number scales only: 3x where there's room, 2x on a phone
-    const scale = () => (innerWidth >= 600 ? 3 : 2);
+    const scale = () => (innerWidth >= 360 ? 3 : 2);
     function draw(f) {
       if (atlas) {
         const { F, img } = atlas, k = scale(), g = F.gutter || 0;
@@ -667,7 +693,7 @@
       }));
       prog.textContent = `Flag ${played + 1} of ${ROUND}`;
       score.textContent = `Score: ${right}/${ROUND}`;
-      res.textContent = ''; next.hidden = true;
+      res.textContent = ''; next.style.visibility = 'hidden';
     }
     function answer(f, b) {
       played++;
@@ -681,11 +707,11 @@
         res.textContent += ` That's ${right} out of ${ROUND}${right === ROUND ? '. Perfect!' : right >= 7 ? '. Nice!' : '.'}`;
         next.textContent = 'Play again';
       } else next.textContent = 'Next flag';
-      next.hidden = false; next.focus({ preventScroll: true });
+      next.style.visibility = ''; next.focus({ preventScroll: true });
     }
     function start() {
       if (loading) return loading;
-      q.textContent = 'Fetching the flags…'; next.hidden = true;
+      q.textContent = 'Fetching the flags…'; next.style.visibility = 'hidden';
       loading = loadAtlas().then((a) => {
         atlas = a;
         all = a ? a.list : sprites;
@@ -702,14 +728,18 @@
       const first = opts.querySelector('button'); if (first) first.focus({ preventScroll: true });
     });
     next.addEventListener('click', () => { round(); const first = opts.querySelector('button'); if (first) first.focus({ preventScroll: true }); });
+    // one game open at a time: opening either folds the other away
+    const tideBtn = document.querySelector('[data-tide-open]'), tide = $('#tideGame');
+    if (tideBtn && tide) tideBtn.addEventListener('click', () => { if (!box.hidden && !tide.hidden) btn.click(); });
     btn.addEventListener('click', () => {
       const open = box.hidden;
+      if (open && tideBtn && tide && !tide.hidden) tideBtn.click();
       box.hidden = !open; btn.setAttribute('aria-expanded', open);
       if (!open) return;
       box.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
       start().then(() => {
         if (box.hidden) return;
-        const first = opts.querySelector('button:not([disabled])') || (next.hidden ? null : next);
+        const first = opts.querySelector('button:not([disabled])') || (next.style.visibility === 'hidden' ? null : next);
         if (first) first.focus({ preventScroll: true });
       });
     });
@@ -729,16 +759,55 @@
     }).join('');
   }
 
+  /* ---------- resume: a pixel scroll unrolls with the resume on it ---------- */
+  const cvDlg = $('#cv'), cvSheet = $('#cvSheet'), cvLink = $('#resume');
+  const PDF = cvLink.dataset.href, PREVIEW = PDF.replace(/\.pdf$/, '.webp');
+  const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const inlinePdf = () => navigator.pdfViewerEnabled && !isIOS && matchMedia('(min-width: 700px)').matches;
+  let hasPdf = null, hasPreview = false, cvTimer = 0;
+  const calm = () => document.documentElement.classList.contains('still');
+  function fillSheet() {
+    $('#cvBar').classList.toggle('nopdf', hasPdf === false);
+    if (hasPdf === false) {
+      cvSheet.innerHTML = '<div class="cvsoon"><canvas data-sprite="scroll" data-anim="0" aria-hidden="true"></canvas><p class="t">Fresh copy on the way</p><p>I\'m polishing my resume right now. Send me a note and I\'ll mail it to you the same day.</p><p><a class="btn main" href="mailto:hello@alengeorge.me?subject=Resume">Ask for my resume</a></p></div>';
+      if (window.Sprites) cvSheet.querySelectorAll('canvas[data-sprite]').forEach((c) => { try { Sprites.paint(c, c.dataset.sprite, 3, 0); } catch (_) {} });
+    } else if (inlinePdf()) {
+      if (!cvSheet.querySelector('iframe')) cvSheet.innerHTML = `<iframe src="${PDF}#view=FitH&toolbar=0" title="Alen George's resume (PDF)"></iframe>`;
+    } else if (hasPreview) {
+      cvSheet.innerHTML = `<img src="${PREVIEW}" alt="Page 1 of Alen George's resume. The full text is in the PDF: use Open in new tab.">`;
+    } else {
+      cvSheet.innerHTML = `<p class="cvfallback"><a class="btn main" href="${PDF}" target="_blank" rel="noopener">Open the PDF<span class="sr"> (opens in new tab)</span></a></p>`;
+    }
+  }
+  function unroll() {
+    clearTimeout(cvTimer); haptic(12);
+    fillSheet(); cvDlg.classList.remove('rolling'); cvDlg.showModal();
+    $('#cvClose').focus({ preventScroll: true });
+  }
+  cvLink.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;   // new-tab clicks still open the file
+    e.preventDefault();
+    if (hasPdf === null) fetch(PDF, { method: 'HEAD' }).then((r) => { hasPdf = r.ok; }, () => { hasPdf = false; }).then(unroll);
+    else unroll();
+  });
+  function rollUp() {
+    if (!cvDlg.open) return;
+    if (calm()) return cvDlg.close();
+    cvDlg.classList.add('rolling');
+    clearTimeout(cvTimer); cvTimer = setTimeout(() => cvDlg.close(), 240);
+  }
+  $('#cvClose').addEventListener('click', rollUp);
+  cvDlg.addEventListener('click', (e) => { if (e.target === cvDlg) rollUp(); });      // a click on the dark backdrop
+  cvDlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); rollUp(); } });   // Esc rolls the scroll, not the whole room
+  cvDlg.addEventListener('cancel', (e) => { e.preventDefault(); rollUp(); });
+  cvDlg.addEventListener('close', () => { cvDlg.classList.remove('rolling'); cvLink.focus({ preventScroll: true }); });
+
   /* ---------- contact: the resume check runs the first time it opens ---------- */
   let contactAwake = false;
   function wakeContact() {
     if (contactAwake) return; contactAwake = true;
-    // resume: the whole line stays hidden, and shows only once the file is really there
-    const cv_ = $('#resume'), file = cv_.dataset.href;
-    if (file) fetch(file, { method: 'HEAD' }).then((r) => {
-      if (!r.ok) return;
-      cv_.setAttribute('href', file); $('#resumeRow').hidden = false;
-    }).catch(() => {});
+    fetch(PDF, { method: 'HEAD' }).then((r) => { hasPdf = r.ok; }, () => { hasPdf = false; });
+    fetch(PREVIEW, { method: 'HEAD' }).then((r) => { hasPreview = r.ok; }, () => {});
   }
 
   /* ---------- copy the email ---------- */
@@ -746,7 +815,8 @@
   copy.addEventListener('click', () => {
     haptic(12);
     const done = (ok) => {
-      copy.textContent = ok ? 'Copied!' : 'Select and copy';
+      copy.textContent = ok ? 'Copied!' : 'Select it';
+      if (!ok) { const r = document.createRange(), a = $('.mail a'); r.selectNodeContents(a); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
       copied.textContent = ok ? 'Email address copied.' : 'Could not copy. Select the address and copy it.';
       setTimeout(() => { copy.textContent = 'Copy'; copied.textContent = ''; }, 2200);
     };
@@ -781,6 +851,144 @@
   addEventListener('scene:layout', placeSpots);
   placeSpots();
 
+  /* ---------- About: things further down play their entrance when they scroll into view ---------- */
+  const aboutRoom = document.getElementById('about');
+  const rvItems = [];
+  if (aboutRoom && !still && window.IntersectionObserver) {
+    const heads = [...aboutRoom.querySelectorAll('h2.hand, h3.hand-s')].slice(1);
+    heads.forEach((h) => { h.classList.add('rv'); rvItems.push(h); });
+    aboutRoom.querySelectorAll('.skills, .langs, .things').forEach((ul) => [...ul.children].forEach((li, i) => {
+      li.classList.add('rv'); li.style.setProperty('--d', (i * .05).toFixed(2) + 's'); rvItems.push(li);
+    }));
+  }
+  const rvIO = rvItems.length ? new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add('in'); rvIO.unobserve && rvIO.unobserve(e.target); }
+  }), { root: aboutRoom, rootMargin: '0px 0px -8% 0px' }) : null;
+  function revealAbout() {
+    if (!rvIO) return;
+    rvItems.forEach((el) => { el.classList.remove('in'); rvIO.unobserve && rvIO.unobserve(el); rvIO.observe(el); });
+  }
+
+  /* ---------- the shore at night along the bottom of every room, with his name over the water ---------- */
+  function shoreFoot(el) {
+    const cv = el.querySelector('canvas.sf'), c = cv.getContext('2d');
+    const ART = 3;                                  // CSS px per art pixel
+    let w = 0, h = 46, stars = [], t = 0, timer = 0, seen = false;
+    const rng = (n) => { let x = n; return () => ((x = (x * 16807) % 2147483647) / 2147483647); };
+    const SKY = ['#1b1f3d', '#1e2042', '#222146', '#27224a', '#2d234d', '#34244f', '#3d2650', '#472851', '#512a52'];
+    function size() {
+      const cw = Math.round(el.getBoundingClientRect().width);
+      const nw = Math.max(60, Math.ceil(cw / ART));
+      if (nw === w) return false;
+      w = nw; cv.width = w; cv.height = h; cv.style.width = w * ART + 'px'; cv.style.height = h * ART + 'px';
+      const r = rng(17 + w); stars = Array.from({ length: Math.round(w / 9) }, () => ({ x: Math.floor(r() * w), y: Math.floor(r() * 22), p: r() * 6.3, b: r() < .25 }));
+      return true;
+    }
+    const px = (x, y, col, ww = 1, hh = 1) => { c.fillStyle = col; c.fillRect(x, y, ww, hh); };
+    function palm(x0, dir) {     // a leaning trunk and six fronds, all one dark ink
+      const ink = '#140a10';
+      for (let i = 0; i < 22; i++) { const x = Math.round(x0 + dir * (i * i) / 60), y = h - 1 - i; px(x, y, ink, 2, 1); }
+      const tx = Math.round(x0 + dir * 22 * 22 / 60), ty = h - 23;
+      const fr = [[-9, 3], [-7, -2], [-3, -4], [3, -4], [7, -2], [9, 3]];
+      for (const [fx, fy] of fr) for (let k = 0; k <= 10; k++) {
+        const f = k / 10, x = Math.round(tx + fx * f), y = Math.round(ty + fy * f + (f * f) * 4);
+        px(x, y, ink, 1, 1); if (k > 2 && k < 9) px(x, y + 1, ink, 1, 1);
+      }
+      px(tx - 1, ty, '#2b1514', 3, 2);
+    }
+    function boat(x, y) {
+      const ink = '#140a10';
+      px(x, y, ink, 14, 1); px(x + 1, y + 1, ink, 12, 1); px(x + 3, y + 2, ink, 8, 1);
+      px(x + 9, y - 7, ink, 1, 7); px(x + 4, y - 5, ink, 5, 1);
+    }
+    function draw() {
+      const SEA = 30, SAND = 37, moonX = Math.round(w * .78), moonY = 9;
+      for (let y = 0; y < SEA; y++) px(0, y, SKY[Math.min(SKY.length - 1, Math.floor(y / SEA * SKY.length))], w, 1);
+      for (const s of stars) {
+        const a = still ? 1 : .5 + .5 * Math.sin(t * (s.b ? 2.2 : 1.1) + s.p);
+        if (a < .3) continue;
+        px(s.x, s.y, a > .8 ? '#fff4e6' : '#c9b7a6');
+        if (s.b && a > .85) { px(s.x - 1, s.y, '#8a7068'); px(s.x + 1, s.y, '#8a7068'); }
+      }
+      // the moon, with a darker side
+      for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) {
+        const d = x * x + y * y; if (d > 27) continue;
+        px(moonX + x, moonY + y, d > 18 ? '#e9e1d4' : (x + y > 3 ? '#e9e1d4' : '#fff4e6'));
+      }
+      px(moonX - 2, moonY - 1, '#e9e1d4', 2, 1); px(moonX + 1, moonY + 2, '#e9e1d4', 1, 1);
+      // the sea and the moon's path on it
+      const SEAC = ['#3a2147', '#33203f', '#2c1d3a', '#261a34', '#22172f', '#1f152b', '#1c1327'];
+      for (let y = SEA; y < SAND; y++) px(0, y, SEAC[y - SEA], w, 1);
+      for (let y = SEA; y < SAND; y++) {
+        const spread = 2 + (y - SEA) * 1.6;
+        for (let i = 0; i < 3; i++) {
+          const ph = still ? i * 2.1 : t * (1.3 + i * .4) + y * 1.7 + i * 2.1, on = Math.sin(ph) > .2;
+          if (!on) continue;
+          const xx = Math.round(moonX + Math.sin(ph * .7 + i) * spread), ln = 1 + ((y + i) % 3);
+          px(xx, y, y - SEA < 3 ? '#fff4e6' : '#ffe9b0', ln, 1);
+        }
+      }
+      // a boat out on the water with its lamp
+      const bx = Math.round(w * .3), lamp = still ? 1 : .6 + .4 * Math.sin(t * 2.4);
+      boat(bx, SEA + 2);
+      px(bx + 2, SEA - 3, lamp > .7 ? '#ffd36b' : '#c4566a', 1, 1);
+      if (lamp > .85) { px(bx + 1, SEA - 3, '#6e3554'); px(bx + 3, SEA - 3, '#6e3554'); }
+      // foam where the water meets the sand, running in and out
+      const run = still ? 0 : Math.sin(t * .8) * 2;
+      for (let x = 0; x < w; x++) {
+        const yy = SAND + Math.round(Math.sin(x * .19 + t * 1.4) * .6 + run * .5);
+        px(x, yy, (x + Math.floor(t * 6)) % 7 < 5 ? '#c9b7a6' : '#8a7068');
+      }
+      // sand
+      const SANDC = ['#5e2d26', '#4a241d', '#3a1c1f', '#2b1514', '#2b1514', '#1e0e0d', '#1e0e0d', '#1e0e0d'];
+      for (let y = SAND + 1; y < h; y++) px(0, y, SANDC[Math.min(SANDC.length - 1, y - SAND - 1)], w, 1);
+      const r = rng(5 + w);
+      for (let i = 0; i < w / 14; i++) px(Math.floor(r() * w), SAND + 3 + Math.floor(r() * (h - SAND - 4)), r() < .5 ? '#a85a4a' : '#6d5a54');
+      palm(Math.round(w * .04), 1);
+      if (w > 150) palm(Math.round(w * .955), -1);
+    }
+    function frame() { t += .12; draw(); }
+    const go = () => { if (still || timer) return; timer = setInterval(frame, 120); };
+    const halt = () => { clearInterval(timer); timer = 0; };
+    size(); draw();
+    if (window.IntersectionObserver) new IntersectionObserver((es) => { seen = es[0].isIntersecting; if (seen) { if (size()) draw(); go(); } else halt(); }, { root: el.closest('.room') }).observe(el);
+    addEventListener('resize', () => { if (size()) draw(); });
+  }
+  document.querySelectorAll('.shorefoot').forEach(shoreFoot);
+
+  /* ---------- a pixel dissolve when you move between the beach and a room ---------- */
+  let dz = null;
+  function dissolve() {
+    if (still) return;
+    if (!dz) { dz = document.createElement('canvas'); dz.className = 'dissolve'; dz.setAttribute('aria-hidden', 'true'); document.body.appendChild(dz); }
+    const cell = innerWidth < 600 ? 14 : 20, cols = Math.ceil(innerWidth / cell), rows = Math.ceil(innerHeight / cell), n = cols * rows;
+    dz.width = cols; dz.height = rows;
+    const c = dz.getContext('2d'), order = new Uint32Array(n);
+    for (let i = 0; i < n; i++) order[i] = i;
+    for (let i = n - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0, k = order[i]; order[i] = order[j]; order[j] = k; }
+    const top = [43, 23, 18], mid = [42, 33, 72], bot = [27, 31, 61];
+    const rowCol = (y) => { const f = y / Math.max(1, rows - 1), a = f < .6 ? top : mid, b = f < .6 ? mid : bot, g = f < .6 ? f / .6 : (f - .6) / .4;
+      return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * g)).join(',')})`; };
+    const cols_ = Array.from({ length: rows }, (_, y) => rowCol(y));
+    const IN = 140, OUT = 240, t0 = performance.now(); let done = 0, gone = 0;
+    dz.classList.add('on'); c.clearRect(0, 0, cols, rows);
+    cancelAnimationFrame(dz.raf);
+    const step = (now) => {
+      const e = now - t0;
+      if (e < IN) {
+        const upto = Math.floor(n * (e / IN));
+        for (; done < upto; done++) { const i = order[done]; c.fillStyle = cols_[(i / cols) | 0]; c.fillRect(i % cols, (i / cols) | 0, 1, 1); }
+      } else {
+        for (; done < n; done++) { const i = order[done]; c.fillStyle = cols_[(i / cols) | 0]; c.fillRect(i % cols, (i / cols) | 0, 1, 1); }
+        const upto = Math.min(n, Math.floor(n * ((e - IN) / OUT)));
+        for (; gone < upto; gone++) { const i = order[n - 1 - gone]; c.clearRect(i % cols, (i / cols) | 0, 1, 1); }
+        if (upto >= n) { dz.classList.remove('on'); return; }
+      }
+      dz.raf = requestAnimationFrame(step);
+    };
+    dz.raf = requestAnimationFrame(step);
+  }
+
   /* ---------- rooms: each door opens a page over the beach ---------- */
   const rooms = [...document.querySelectorAll('.room')];
   const isRoom = (id) => rooms.some((r) => r.id === id);
@@ -789,6 +997,7 @@
     const room = rooms.find((r) => r.id === id) || null;
     if (room === current) return;
     const prev = current;
+    dissolve();
     if (prev && prev.id === 'projects') playerClose();   // no video keeps playing in a closed room
     if (prev) { prev.classList.remove('open'); setTimeout(() => { if (prev !== current) prev.hidden = true; }, 360); }
     current = room;
@@ -802,6 +1011,7 @@
       room.hidden = false;
       prep(room);
       if (room.id === 'hello') wakeContact();
+      if (room.id === 'about') revealAbout();
       if (room.id === 'projects') playerOpen();   // the first video starts as the room opens (a tap or click opened it, so it may play)
       requestAnimationFrame(() => { room.classList.add('open'); reletter(room); room.scrollTop = 0; room.querySelector('.back').focus({ preventScroll: true }); });
     } else {
