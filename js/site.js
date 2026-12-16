@@ -63,7 +63,6 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const nameHtml = (p) => esc(p.title || p.name).replace(/-/g, '-<wbr>');
   const tagsOf = (p) => (p.tags && p.tags.length ? p.tags : [p.lang || '']).filter(Boolean).slice(0, 3);
-  const BADGE = '<span class="btn code soon" aria-disabled="true"><canvas data-sprite="codeicon" aria-hidden="true"></canvas>Code coming soon</span>';
   const say = (box, text) => { const s = box.querySelector('[data-say]'); if (s) s.textContent = text; };
   const screen = $('#screen'), info = $('#info'), strip = $('#strip'), deck = $('#deck');
   const chips = [];
@@ -101,7 +100,7 @@
   }
   function infoFor(i) {
     const p = projects[i];
-    const code = p.code === false ? BADGE
+    const code = p.code === false ? ''   // finished, but the repo is still private: no button until it's public
       : `<a class="btn code" href="${GH}${p.name}" target="_blank" rel="noopener"><canvas data-sprite="codeicon" aria-hidden="true"></canvas>Open the code${NEWTAB}</a>`;
     const tryIt = p.demoUrl ? `<a class="btn" href="${p.demoUrl}" target="_blank" rel="noopener">Try it${NEWTAB}</a>` : '';
     return `<div class="card">
