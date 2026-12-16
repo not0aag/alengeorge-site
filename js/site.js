@@ -218,7 +218,7 @@
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[data-proj]'); if (!a) return;
     const k = projects.findIndex((p) => p.name === a.dataset.proj); if (k >= 0) jumpTo = k;
-  });
+  }, true);   // capture: set before the link's own handler opens the room
   function playerClose() { screen.querySelectorAll('video').forEach((v) => v.pause()); }
 
   /* ---------- run a sketch only while it is on screen ---------- */
