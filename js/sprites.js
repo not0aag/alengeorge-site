@@ -563,21 +563,31 @@ window.Sprites = (() => {
     },
     post(c, t, f) {}
   };
-  D['sk-arch'] = {    // architecture: three blocks on a blueprint, a signal running along the wiring between them
+  D['sk-arch'] = {    // architecture: three little components wired together, a signal hopping between them
     s: [48, 48], n: 4, o: FLAT,
     draw(c, t, f) {
-      t.rr(2, 2, 44, 44, 3, '#2f3f86'); t.rr(2, 2, 43, 43, 3, '#4a68b0');
-      const wire = (on) => (on ? '#ffd36b' : '#b8d6ee');
-      t.r(23, 17, 2, 7, wire(f === 1 || f === 2)); t.r(12, 23, 24, 2, wire(f === 1 || f === 2));
-      t.r(12, 23, 2, 8, wire(f === 1)); t.r(34, 23, 2, 8, wire(f === 2));
-      const box = (x, y, w, on) => { t.r(x, y, w, 10, on ? '#ffd36b' : '#eaf4f4'); t.r(x, y, w, 3, on ? '#ff8a2a' : '#7d9ed1'); t.r(x + 2, y + 5, w - 6, 1, on ? '#ffab3f' : '#b8d6ee'); t.r(x + 2, y + 7, w - 8, 1, on ? '#ffab3f' : '#b8d6ee'); };
-      box(16, 7, 16, f === 0);
-      box(5, 31, 15, f === 1);
-      box(28, 31, 15, f === 2);
+      const wire = (on) => (on ? '#ffab3f' : '#7a7a96');
+      // wiring behind the boxes: one trunk down, then a bar out to both sides
+      t.r(23, 17, 2, 6, wire(f === 1 || f === 2)); t.r(11, 22, 26, 2, wire(f === 1 || f === 2));
+      t.r(11, 22, 2, 7, wire(f === 1)); t.r(35, 22, 2, 7, wire(f === 2));
+      // a component: dark outline, a darker base for depth, a cream face, a coloured title bar and two text lines
+      const box = (x, y, w, h, bar, on) => {
+        t.e(x + w / 2, y + h + 1.5, w / 2, 1.6, 0, '#1e1a2c');
+        t.rr(x, y, w, h + 2, 2, '#2e2a40');
+        t.rr(x + 1, y + 1, w - 2, h, 1.5, on ? '#c88a3a' : '#8a8298');
+        t.rr(x + 1, y + 1, w - 2, h - 2, 1.5, on ? '#fff0c8' : '#e9e1d4');
+        t.r(x + 1, y + 1, w - 2, 3, on ? '#ff8a2a' : bar);
+        t.r(x + 3, y + 6, w - 7, 1, on ? '#ffab3f' : '#b4b0c8');
+        t.r(x + 3, y + 8, w - 9, 1, on ? '#ffab3f' : '#b4b0c8');
+      };
+      box(15, 4, 18, 12, '#5fb8a0', f === 0);
+      box(3, 28, 17, 12, '#7d9ed1', f === 1);
+      box(28, 28, 17, 12, '#c06a8a', f === 2);
     },
     post(c, t, f) {
-      if (f < 3) { const P = [[24, 19], [13, 26], [35, 26]][f]; t.px(P[0], P[1], '#fff4e6'); }
-      t.pxs([5, 5, 6, 5, 5, 6], '#7d9ed1');
+      if (f < 3) { const P = [[24, 19], [12, 25], [36, 25]][f]; t.px(P[0], P[1], '#fff4e6'); }
+      if (f === 3) twinkle(t, 24, 22, 0, '#fff4e6', '#ffd36b');
+      t.pxs([17, 6, 5, 30, 30, 30], '#fff4e6');
     }
   };
 

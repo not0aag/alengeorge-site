@@ -1009,6 +1009,107 @@
   }
   document.querySelectorAll('.shorefoot').forEach(shoreFoot);
 
+  /* r13: a faint dusk beach behind every room (sky stays the room's own gradient): a warm haze and low sun on the
+     horizon, the sea with a slow glint, a boat and a far net, and two palms at the edges swaying on their own beats.
+     Painted at 3 CSS px per art pixel; about six steps a second, only while that room is open and the tab is visible. */
+  function duskBack(room) {
+    const cv = document.createElement('canvas'); cv.className = 'dusk'; cv.setAttribute('aria-hidden', 'true');
+    room.prepend(cv);
+    const c = cv.getContext('2d'), ART = 3;
+    const quiet = still || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const SEAC = ['#4a2550', '#43234b', '#3c2146', '#351f41', '#2f1c3c', '#2a1a37', '#251832', '#21162e', '#1d1429'];
+    const INK = '#170c18';
+    let w = 0, h = 0, H = 0, bg = null, t = 0, raf = 0, last = 0, glints = [];
+    const px = (x, y, col, ww = 1, hh = 1) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), ww, hh); };
+    const rng = (n) => { let x = n; return () => ((x = (x * 16807) % 2147483647) / 2147483647); };
+    const line = (x0, y0, x1, y1, col, th = 1) => {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+      for (let i = 0; i <= n; i++) px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, col, th, th);
+    };
+    function size() {
+      const nw = Math.max(80, Math.ceil(room.clientWidth / ART)), nh = Math.max(120, Math.ceil(room.clientHeight / ART));
+      if (nw === w && nh === h) return false;
+      w = nw; h = nh; H = Math.round(h * .74);
+      cv.width = w; cv.height = h;
+      const r = rng(31 + w);
+      glints = Array.from({ length: Math.round(w / 6) }, () => {
+        const y = H + 2 + Math.floor(r() ** 1.6 * (h - H - 4));
+        const spread = 6 + (y - H) * 1.4;
+        return { x: Math.round(w / 2 + (r() - .5) * spread * 2), y, l: 1 + Math.floor(r() * (2 + (y - H) / 12)), p: r() * 6.3, warm: r() < .7 };
+      });
+      bg = null; return true;
+    }
+    function still_layer() {
+      const o = document.createElement('canvas'); o.width = w; o.height = h; const k = o.getContext('2d');
+      const save = c; let cc = k;
+      const kp = (x, y, col, ww = 1, hh = 1) => { cc.fillStyle = col; cc.fillRect(Math.round(x), Math.round(y), ww, hh); };
+      // haze above the horizon, strongest in the middle
+      for (let i = 0; i < 18; i++) { cc.globalAlpha = .05 + i * .012; kp(0, H - 18 + i, '#a8484a', w, 1); }
+      cc.globalAlpha = 1;
+      // a low sun, half under the sea
+      const R = Math.max(10, Math.round(Math.min(w, h) * .09)), cx = Math.round(w / 2);
+      for (let y = -R; y < 0; y++) { const half = Math.round(Math.sqrt(R * R - y * y)); cc.globalAlpha = .55; kp(cx - half, H + y, y > -R * .45 ? '#d2683e' : '#b85440', half * 2, 1); }
+      cc.globalAlpha = 1;
+      // the sea, in stepped bands, darker toward you
+      for (let y = H; y < h; y++) { const f = Math.min(SEAC.length - 1, Math.floor((y - H) / Math.max(1, (h - H) / SEAC.length))); kp(0, y, SEAC[f], w, 1); }
+      kp(0, H, '#e08a5a', w, 1); cc.globalAlpha = .5; kp(0, H + 1, '#b0604a', w, 1); cc.globalAlpha = 1;
+      // a far fishing net on the right, and a small boat on the left
+      const nx = Math.round(w * .74), ny = H;
+      cc.fillStyle = INK;
+      for (let i = 0; i < 4; i++) kp(nx + i * 2, ny - 1 - i, INK, 1, 1 + i);
+      for (let i = 0; i <= 14; i++) { const x = nx - 6 + i, y = ny - 9 + Math.round(((i - 7) / 7) ** 2 * -3 + 3); kp(x, y, INK); }
+      for (let i = 0; i <= 8; i++) kp(nx - 6 + i, ny - 9 + i, INK), kp(nx + 8 - i, ny - 9 + i, INK);
+      const bx = Math.round(w * .2), by = H + 4;
+      kp(bx - 4, by, INK, 9, 1); kp(bx - 3, by + 1, INK, 7, 1); kp(bx, by - 4, INK, 1, 4); kp(bx + 1, by - 3, INK, 2, 1);
+      return o;
+    }
+    function palm(x0, lean, top, sway, flip) {
+      // a curved trunk from below the bottom edge to the crown, then drooping fronds
+      const y0 = h + 2, y1 = top, cx = x0 + lean;
+      let lx = x0, ly = y0;
+      for (let i = 1; i <= 24; i++) {
+        const u = i / 24, x = x0 + lean * (u * u) + Math.sin(u * 3) * 2 * flip, y = y0 + (y1 - y0) * u;
+        line(lx, ly, x, y, INK, u < .5 ? 3 : 2); lx = x; ly = y;
+      }
+      for (let k = 0; k < 8; k++) {
+        const a = (-160 + k * 40) * Math.PI / 180 + sway * (k % 2 ? 1 : -.7), len = 16 + (k % 3) * 4;
+        let fx = lx, fy = ly;
+        for (let s = 1; s <= 8; s++) {
+          const u = s / 8, ang = a + u * u * .9 * (Math.cos(a) > 0 ? 1 : -1);
+          const nx = lx + Math.cos(ang) * len * u, ny = ly + Math.sin(ang) * len * u + u * u * 6;
+          line(fx, fy, nx, ny, INK, 1);
+          if (s > 2 && s % 2 === 0) { px(nx, ny + 1, INK); px(nx, ny + 2, INK); }
+          fx = nx; fy = ny;
+        }
+      }
+      px(lx - 1, ly + 1, '#2a1420', 3, 2);
+    }
+    function draw() {
+      if (!bg) bg = still_layer();
+      c.clearRect(0, 0, w, h); c.drawImage(bg, 0, 0);
+      for (const g of glints) {
+        const on = quiet ? g.p < 3.6 : Math.sin(t * 1.3 + g.p * 2) > -.2;
+        if (on) px(g.x - g.l / 2, g.y, g.warm ? '#f0a070' : '#ffd8a8', g.l, 1);
+      }
+      const sw = quiet ? 0 : Math.sin(t * .9) * .06, sw2 = quiet ? 0 : Math.sin(t * .7 + 1.7) * .06;
+      const narrow = w < 190;
+      palm(narrow ? -6 : Math.round(w * .02), narrow ? 10 : 14, Math.round(h * (narrow ? .46 : .36)), sw, 1);
+      palm(narrow ? w + 6 : Math.round(w * .98), narrow ? -10 : -16, Math.round(h * (narrow ? .5 : .42)), sw2, -1);
+    }
+    function loop(now) {
+      raf = 0;
+      if (!room.classList.contains('open') || document.hidden) return;
+      if (now - last > 160) { last = now; t += .16; draw(); }
+      raf = requestAnimationFrame(loop);
+    }
+    const go = () => { if (quiet || raf || !room.classList.contains('open')) return; raf = requestAnimationFrame(loop); };
+    const wake = () => { if (room.classList.contains('open')) { size(); draw(); go(); } };
+    new MutationObserver(wake).observe(room, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) go(); });
+    addEventListener('resize', () => { if (room.classList.contains('open') && size()) draw(); });
+  }
+  document.querySelectorAll('.room').forEach(duskBack);
+
   /* ---------- a pixel dissolve when you move between the beach and a room ---------- */
   let dz = null;
   function dissolve() {
