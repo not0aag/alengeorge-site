@@ -1032,9 +1032,9 @@
       w = nw; h = nh; H = Math.round(h * .74);
       cv.width = w; cv.height = h;
       const r = rng(31 + w);
-      glints = Array.from({ length: Math.round(w / 6) }, () => {
+      glints = Array.from({ length: Math.round(w / 14) }, () => {
         const y = H + 2 + Math.floor(r() ** 1.6 * (h - H - 4));
-        const spread = 6 + (y - H) * 1.4;
+        const spread = 4 + (y - H) * .7;
         return { x: Math.round(w / 2 + (r() - .5) * spread * 2), y, l: 1 + Math.floor(r() * (2 + (y - H) / 12)), p: r() * 6.3, warm: r() < .7 };
       });
       bg = null; return true;
@@ -1052,49 +1052,63 @@
       cc.globalAlpha = 1;
       // the sea, in stepped bands, darker toward you
       for (let y = H; y < h; y++) { const f = Math.min(SEAC.length - 1, Math.floor((y - H) / Math.max(1, (h - H) / SEAC.length))); kp(0, y, SEAC[f], w, 1); }
-      kp(0, H, '#e08a5a', w, 1); cc.globalAlpha = .5; kp(0, H + 1, '#b0604a', w, 1); cc.globalAlpha = 1;
+      cc.globalAlpha = .45; kp(0, H, '#c87a5a', w, 1); cc.globalAlpha = .25; kp(0, H + 1, '#b0604a', w, 1); cc.globalAlpha = 1;
       // a far fishing net on the right, and a small boat on the left
-      const nx = Math.round(w * .74), ny = H;
-      cc.fillStyle = INK;
-      for (let i = 0; i < 4; i++) kp(nx + i * 2, ny - 1 - i, INK, 1, 1 + i);
-      for (let i = 0; i <= 14; i++) { const x = nx - 6 + i, y = ny - 9 + Math.round(((i - 7) / 7) ** 2 * -3 + 3); kp(x, y, INK); }
-      for (let i = 0; i <= 8; i++) kp(nx - 6 + i, ny - 9 + i, INK), kp(nx + 8 - i, ny - 9 + i, INK);
+      const nx = Math.round(w * .74), ny = H + 1, S = Math.max(6, Math.round(Math.min(w * .045, h * .045)));
+      const ln = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) kp(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, INK); };
+      const L = [nx - S * 1.6, ny - S * 1.2], Rt = [nx + S * 1.6, ny - S * 1.2];
+      ln(nx, ny, L[0], L[1]); ln(nx, ny, Rt[0], Rt[1]); ln(nx, ny, nx + S * 2.2, ny - S * .2);
+      for (let i = 0; i <= 24; i++) { const u = i / 24, x = L[0] + (Rt[0] - L[0]) * u, y = L[1] + Math.sin(u * Math.PI) * S * .9; kp(x, y, INK); }
+      for (let k = 1; k < 4; k++) ln(L[0] + (Rt[0] - L[0]) * k / 4, L[1] + Math.sin(k / 4 * Math.PI) * S * .9, nx, ny - S * .35);
+      kp(nx - 1, ny - 1, INK, 3, 2);
       const bx = Math.round(w * .2), by = H + 4;
       kp(bx - 4, by, INK, 9, 1); kp(bx - 3, by + 1, INK, 7, 1); kp(bx, by - 4, INK, 1, 4); kp(bx + 1, by - 3, INK, 2, 1);
       return o;
     }
+    // palms drawn the same way as the beach's own: a tapering curved trunk, then nine fronds with leaflets on both sides
+    let F = 18;
     function palm(x0, lean, top, sway, flip) {
-      // a curved trunk from below the bottom edge to the crown, then drooping fronds
-      const y0 = h + 2, y1 = top, cx = x0 + lean;
-      let lx = x0, ly = y0;
-      for (let i = 1; i <= 24; i++) {
-        const u = i / 24, x = x0 + lean * (u * u) + Math.sin(u * 3) * 2 * flip, y = y0 + (y1 - y0) * u;
-        line(lx, ly, x, y, INK, u < .5 ? 3 : 2); lx = x; ly = y;
-      }
-      for (let k = 0; k < 8; k++) {
-        const a = (-160 + k * 40) * Math.PI / 180 + sway * (k % 2 ? 1 : -.7), len = 16 + (k % 3) * 4;
-        let fx = lx, fy = ly;
-        for (let s = 1; s <= 8; s++) {
-          const u = s / 8, ang = a + u * u * .9 * (Math.cos(a) > 0 ? 1 : -1);
-          const nx = lx + Math.cos(ang) * len * u, ny = ly + Math.sin(ang) * len * u + u * u * 6;
-          line(fx, fy, nx, ny, INK, 1);
-          if (s > 2 && s % 2 === 0) { px(nx, ny + 1, INK); px(nx, ny + 2, INK); }
-          fx = nx; fy = ny;
+      const P = { x0, y0: h + 4, x1: x0 + lean, y1: top, w: Math.max(3, F * .2) };
+      const pts = [], cx = (P.x0 + P.x1) / 2 + (P.x1 - P.x0) * .35, cy = (P.y0 + P.y1) / 2;
+      for (let q = 0; q <= 1.0001; q += 1 / 18) { const A = (1 - q) ** 2, B = 2 * (1 - q) * q, C = q * q; pts.push({ x: A * P.x0 + B * cx + C * P.x1, y: A * P.y0 + B * cy + C * P.y1, w: P.w * (1 - .55 * q) }); }
+      const nrm = (i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; return { x: -dy / d, y: dx / d }; };
+      c.fillStyle = INK; c.beginPath();
+      pts.forEach((p, i) => { const n = nrm(i); c.lineTo(p.x + n.x * p.w / 2, p.y + n.y * p.w / 2); });
+      for (let i = pts.length - 1; i >= 0; i--) { const n = nrm(i), p = pts[i]; c.lineTo(p.x - n.x * p.w / 2, p.y - n.y * p.w / 2); }
+      c.fill();
+      c.strokeStyle = INK; c.lineCap = 'round';
+      const fr = 9;
+      for (let f = 0; f < fr; f++) {
+        const ang = -Math.PI / 2 + (f / (fr - 1) - .5) * Math.PI * 1.9 + sway * (1 + f % 3) + (flip > 0 ? -.1 : .1);
+        const len = F * (.75 + .25 * Math.sin(f * 2.3 + flip));
+        const droop = .55 + .3 * Math.abs(Math.cos(ang));
+        const ex = P.x1 + Math.cos(ang) * len, ey = P.y1 + Math.sin(ang) * len * .55 + len * droop * .5;
+        const mx = P.x1 + Math.cos(ang) * len * .55, my = P.y1 + Math.sin(ang) * len * .55 - len * .08;
+        c.lineWidth = Math.max(1.2, P.w * .4);
+        c.beginPath(); c.moveTo(P.x1, P.y1); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+        c.lineWidth = 1; c.beginPath();
+        for (let k = 1; k <= 14; k++) {
+          const q = k / 15, A = (1 - q) ** 2, B = 2 * (1 - q) * q, C = q * q;
+          const x = A * P.x1 + B * mx + C * ex, y = A * P.y1 + B * my + C * ey;
+          const dx = 2 * (1 - q) * (mx - P.x1) + 2 * q * (ex - mx), dy = 2 * (1 - q) * (my - P.y1) + 2 * q * (ey - my);
+          const d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, ll = len * .22 * (1 - q * .6);
+          c.moveTo(x, y); c.lineTo(x + (nx - dx / d * .6) * ll, y + (ny - dy / d * .6) * ll + ll * .35);
+          c.moveTo(x, y); c.lineTo(x + (-nx - dx / d * .6) * ll, y + (-ny - dy / d * .6) * ll + ll * .35);
         }
+        c.stroke();
       }
-      px(lx - 1, ly + 1, '#2a1420', 3, 2);
     }
     function draw() {
       if (!bg) bg = still_layer();
       c.clearRect(0, 0, w, h); c.drawImage(bg, 0, 0);
       for (const g of glints) {
         const on = quiet ? g.p < 3.6 : Math.sin(t * 1.3 + g.p * 2) > -.2;
-        if (on) px(g.x - g.l / 2, g.y, g.warm ? '#f0a070' : '#ffd8a8', g.l, 1);
+        if (on) { c.globalAlpha = .6; px(g.x - g.l / 2, g.y, g.warm ? '#d88a62' : '#f0c090', g.l, 1); c.globalAlpha = 1; }
       }
       const sw = quiet ? 0 : Math.sin(t * .9) * .06, sw2 = quiet ? 0 : Math.sin(t * .7 + 1.7) * .06;
-      const narrow = w < 190;
-      palm(narrow ? -6 : Math.round(w * .02), narrow ? 10 : 14, Math.round(h * (narrow ? .46 : .36)), sw, 1);
-      palm(narrow ? w + 6 : Math.round(w * .98), narrow ? -10 : -16, Math.round(h * (narrow ? .5 : .42)), sw2, -1);
+      const narrow = w < 190; F = Math.round(Math.min(46, Math.max(20, h * (narrow ? .1 : .14))));
+      palm(narrow ? -6 : Math.round(w * .025), narrow ? 10 : 22, Math.round(h * (narrow ? .46 : .36)), sw, 1);
+      palm(narrow ? w + 6 : Math.round(w * .975), narrow ? -10 : -24, Math.round(h * (narrow ? .5 : .42)), sw2, -1);
     }
     function loop(now) {
       raf = 0;
