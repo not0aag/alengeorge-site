@@ -827,7 +827,7 @@ html.still .scrollview *, html.still .scrollview.rolling .paper { animation: non
 html.still #hello.open .quip, html.still #hello.open .mail, html.still #hello.open .links.social, html.still #hello.open .where { animation: none; }
 /* printing the page gives a plain, readable sheet */
 @media print {
-  .bar, .hero, .shorefoot, .back, .stars, .sky, .dissolve, .deck, .strip, .flaggame, .stonegame, canvas, video, .scrollview { display: none !important; }
+  .bar, .hero, .shorefoot, .back, .stars, .sky, .dissolve, .deck, .strip, .flaggame, .bookgame, canvas, video, .scrollview { display: none !important; }
   html, body, .room { background: #fff !important; color: #000 !important; }
   .room { position: static !important; display: block !important; opacity: 1 !important; transform: none !important; overflow: visible !important; }
   .room[hidden] { display: block !important; }

@@ -729,7 +729,7 @@
     });
     next.addEventListener('click', () => { round(); const first = opts.querySelector('button'); if (first) first.focus({ preventScroll: true }); });
     // one game open at a time: opening either folds the other away
-    const tideBtn = document.querySelector('[data-stone-open]'), tide = $('#stoneGame');   // the stone game
+    const tideBtn = document.querySelector('[data-book-open]'), tide = $('#bookGame');   // the book game
     if (tideBtn && tide) tideBtn.addEventListener('click', () => { if (!box.hidden && !tide.hidden) btn.click(); });
     btn.addEventListener('click', () => {
       const open = box.hidden;
