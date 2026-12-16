@@ -1281,10 +1281,10 @@ window.Sprites = (() => {
   };
 
   /* fx-06: the portrait beside "Hey, I'm Alen.": head and shoulders in a little window on a sunset beach, turned a
-     little toward the text: full wavy hair with a fringe over the forehead and sides over the ears, thick brows,
-     heavy lids, thin split moustache, goatee and jaw stubble, a gold hoop under each lobe, the black varsity jacket
-     with its cream-striped rib collar. 0-3 idle (a wisp sways, a hoop glints, the lids droop once); 4-7 the same,
-     waving an open hand, with one blink. */
+     little toward the text: full wavy hair with a fringe over the forehead and sides over the ears, thick level
+     brows, bright eyes glancing toward the text, a small closed smile under the thin split moustache, goatee and
+     jaw stubble, a gold hoop under each lobe, the black varsity jacket with its cream-striped rib collar.
+     0-3 idle (a wisp sways, a hoop glints, the brows lift once); 4-7 the same, waving an open hand with a slightly wider smile, and one blink. */
   D['fx06-hey'] = {
     s: [56, 56], n: 8, o: { edge: false },
     draw() {},
@@ -1373,9 +1373,32 @@ window.Sprites = (() => {
         '..............DdrrrrdD',
         '...............dDDDDdD'
       ], K);
-      // eyes: on one idle frame the lids droop over the whites; a full blink only mid-wave
-      if (f === 2) t.pxs([18, 19, 29, 19], K.D);
-      if (f === 6) { t.r(18, 18, 5, 1, K.d); t.r(29, 18, 5, 1, K.d); t.r(18, 19, 5, 1, K.H); t.r(29, 19, 5, 1, K.H); }
+      // the expression, painted over the head: level brows with a soft arch, open eyes glancing toward the text
+      // (a warm catch-light in each), and a small closed smile with the moustache ends lifted
+      const up = f === 2;                                   // a quick friendly brow raise on one idle frame
+      t.map(16, 15, [
+        'dssHHHHssssssHHHHsdD',
+        'dhHHHHHHsssdHHHHHHhD',
+        'sssssssdsssdssssssdD',
+        'sDHHHHhdsssddhHHHHdD',
+        'sdHGHwdssssddhGHwHdD',
+        'lldhrdssssldsdhrdsdD'
+      ], K);
+      if (up) {
+        t.pxs([19, 14, 20, 14, 21, 14, 22, 14, 29, 14, 30, 14, 31, 14, 32, 14, 17, 15, 18, 15, 23, 15, 28, 15, 33, 15], K.H);
+        t.r(17, 16, 7, 1, K.s); t.r(28, 16, 6, 1, K.s); P(17, 16, 'd');
+      }
+      if (f === 6) {                                       // the blink, mid-wave
+        t.map(17, 18, ['ssssss', 'dHHHHh', 'lssdss'], K);
+        t.map(28, 18, ['dsssss', 'dHHHHH', 'ssddsd'], K);
+      }
+      // the smile: corners tucked up beside the moustache ends; a touch wider while he waves
+      t.map(18, 25, [
+        'sllhsdDdddDdshsdD',
+        'ssssHHHHdHHHHssdD',
+        'ssssdmmmmmmmdssdD'
+      ], K);
+      if (wave) { t.pxs([21, 25, 31, 25], K.s); t.pxs([20, 25, 32, 25], K.h); t.pxs([21, 26, 31, 26], K.D); }
       // a stray wisp on top that sways
       const sw = [0, 1, 1, 0][ph]; P(27 + sw, 3, 'H'); P(28 + sw, 2, 'H');
       // gold hoops: hollow rings below both lobes, a glint walking round the near one
