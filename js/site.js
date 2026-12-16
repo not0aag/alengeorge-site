@@ -471,7 +471,7 @@
     letterRoom(room);
   }
   paintIn(hero);
-  Sprites.hand($('#sun h1'), { color: '#3a1210', shadow: '#ffd27a', center: true, lh: .92, bold: true });
+  Sprites.hand($('#sun h1'), { face: '"Patrick Hand", "Comic Sans MS", cursive', color: '#3a1210', shadow: '#ffd27a', center: true, lh: .92, bold: true });   // his name keeps the round hand he liked
   // "check it out!": big cream lettering with a thick dark outline so it reads over the sunset
   Sprites.hand($('#lookLbl'), { color: '#fff4e6', outline: '#120707', ow: 2, bold: true, center: true });
 

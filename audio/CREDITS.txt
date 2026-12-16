@@ -1,0 +1,10 @@
+sea.webm / sea.m4a
+
+A real recording of waves on a beach, with a recording of seagulls laid
+over it at a lower level, looped so the end runs into the start.
+
+Both recordings come from the Moodist ambient sound library
+(github.com/remvze/moodist: public/sounds/nature/waves.mp3 and
+public/sounds/animals/seagulls.mp3), whose sounds are published under the
+Pixabay Content License or CC0. Both allow use on a website without credit.
+No music is in this file.

@@ -1048,7 +1048,7 @@
   if (lowerBtn) lowerBtn.addEventListener('click', () => { if (window.haptic) window.haptic(15); lowerNet(); });
 
   /* ---------- sound: a recorded-style loop of the beach ---------- */
-  // Waves, a little breeze and the odd far-off gull, made for this site (audio/beach.*; see beach-sound.mjs).
+  // A real recording of waves on a beach with gulls overhead, looped seamlessly (audio/sea.*; see audio/CREDITS.txt).
   // It plays through an <audio> element, not Web Audio, because iPhones keep media playing when the
   // ring switch is on silent, and Web Audio goes quiet there. Nothing downloads until the first tap.
   let audio = null, fadeRaf = 0;
@@ -1056,7 +1056,7 @@
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     const a = new Audio();
     const opus = a.canPlayType('audio/webm; codecs="opus"') === 'probably';
-    a.src = opus ? 'audio/beach.webm' : 'audio/beach.m4a';
+    a.src = opus ? 'audio/sea.webm' : 'audio/sea.m4a';
     a.loop = true; a.preload = 'auto'; a.setAttribute('playsinline', '');
     try { a.volume = 0; } catch (e) {}
     a.addEventListener('playing', () => unhook());

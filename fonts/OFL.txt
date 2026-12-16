@@ -1,10 +1,12 @@
 Fonts in this folder (latin subset):
 
-  galmuri7-latin.woff2  Galmuri7, by Minseo Lee (quiple)
+  galmuri7-latin.woff2       Galmuri7, by Minseo Lee (quiple)
+  patrick-hand-latin.woff2   Patrick Hand, by Patrick Wagesreiter (used only for the name in the sun)
 
 Copyright &copy; 2019–2025 Lee Minseo (quiple@quiple.dev)
+Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
 
-This font software is licensed under the SIL Open Font License, Version 1.1.
+Both fonts are licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 <https://openfontlicense.org>
 

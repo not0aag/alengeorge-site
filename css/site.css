@@ -1,4 +1,5 @@
 /* fonts, self-hosted (latin subsets; SIL Open Font License, see fonts/OFL.txt) */
+@font-face { font-family: "Patrick Hand"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/patrick-hand-latin.woff2) format("woff2"); }
 @font-face { font-family: "Galmuri7"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/galmuri7-latin.woff2) format("woff2"); }
 :root {
   color-scheme: dark;
@@ -19,6 +20,7 @@
   --pix: "Galmuri7", ui-monospace, Menlo, monospace;
   --sans: var(--pix);
   --hand: var(--pix);   /* one typeface for every word: a warm, readable pixel-game face */
+  --name: "Patrick Hand", "Comic Sans MS", cursive;   /* only for "Alen George" in the sun */
   --ease: cubic-bezier(.22, .61, .36, 1);
   --clip: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
   --pad-x: clamp(16px, 4vw, 40px);
@@ -103,9 +105,9 @@ button { font: inherit; }
 @media (max-width: 700px) and (orientation: portrait) { .sun { width: 80vw; } }
 .sun h1 {
   margin: 0; transform: translateY(-14%);
-  font: 400 48px/56px var(--hand);
-  
-  letter-spacing: 0; text-align: center; color: #3a1210;
+  font: 400 clamp(44px, min(11.5vw, 12.5vh), 136px)/.9 var(--name);   /* his name keeps the round-hand lettering */
+  font-size: clamp(44px, min(11.5vw, 12.5svh), 136px);
+  letter-spacing: .01em; text-align: center; color: #3a1210;
   text-shadow: 3px 3px 0 rgba(255, 233, 176, .45);
 }
 .sun h1.lettered { text-shadow: none; }
@@ -761,9 +763,6 @@ b, strong, h1, h2, h3, th, button { font-weight: 400; }
 @media (max-width: 559px) { .say, .contact .quip { font-size: 16px; line-height: 24px; } }
 h3.hand-s, .flaggame .q, .info h3 { font-size: 24px; line-height: 32px; }
 @media (min-width: 700px) { h2 { font-size: 48px; line-height: 56px; } }
-@media (min-width: 700px) { .sun h1 { font-size: 64px; line-height: 72px; } }
-@media (min-width: 1100px) { .sun h1 { font-size: 80px; line-height: 88px; } }
-@media (min-width: 1600px) { .sun h1 { font-size: 96px; line-height: 104px; } }
 @media (min-width: 700px) { .mail a { font-size: 48px; line-height: 56px; } }
 @media (max-width: 360px) { .mail a { font-size: 24px; line-height: 32px; overflow-wrap: normal; } }
 .view p, .info .intro, .clip .cap, .intro, .skills li, .skills .sk span { font-size: 16px; line-height: 24px; }
@@ -841,3 +840,19 @@ html.still #hello.open .quip, html.still #hello.open .mail, html.still #hello.op
 .skills .sk { align-items: center; }
 @media (max-width: 859px) { .skills .sk { align-items: flex-start; } }
 #about .say { margin-top: 12px; }
+
+/* round 12: the languages he builds with, a quiet row above the night shore in every room */
+.builtwith { list-style: none; margin: 56px auto 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; max-width: 420px; }
+.builtwith li { display: grid; place-items: center; }
+.builtwith canvas { width: 40px !important; height: 40px !important; image-rendering: pixelated; image-rendering: crisp-edges; display: block;
+  animation: hop 4.8s cubic-bezier(.45,.05,.35,1) infinite; }
+.builtwith li:nth-child(2) canvas { animation-delay: .4s; } .builtwith li:nth-child(3) canvas { animation-delay: .8s; }
+.builtwith li:nth-child(4) canvas { animation-delay: 1.2s; } .builtwith li:nth-child(5) canvas { animation-delay: 1.6s; }
+.builtwith li:nth-child(6) canvas { animation-delay: 2s; }
+.builtwith + .shorefoot { margin-top: 24px; }
+.room.open .builtwith li { animation: popin .4s var(--out) both; }
+.room.open .builtwith li:nth-child(2) { animation-delay: .05s; } .room.open .builtwith li:nth-child(3) { animation-delay: .1s; }
+.room.open .builtwith li:nth-child(4) { animation-delay: .15s; } .room.open .builtwith li:nth-child(5) { animation-delay: .2s; }
+.room.open .builtwith li:nth-child(6) { animation-delay: .25s; }
+html.still .builtwith canvas, html.still .builtwith li { animation: none !important; }
+@media print { .builtwith { display: none; } }
