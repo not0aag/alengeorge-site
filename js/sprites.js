@@ -1280,143 +1280,45 @@ window.Sprites = (() => {
     }
   };
 
-  /* fx-06: the portrait beside "Hey, I'm Alen.": head and shoulders in a little window on a sunset beach, turned a
-     little toward the text: full wavy hair with a fringe over the forehead and sides over the ears, thick level
-     brows, bright eyes glancing toward the text, a small closed smile under the thin split moustache, goatee and
-     jaw stubble, a gold hoop under each lobe, the black varsity jacket with its cream-striped rib collar.
-     0-3 idle (a wisp sways, a hoop glints, the brows lift once); 4-7 the same, waving an open hand with a slightly wider smile, and one blink. */
+  /* fx-06: the portrait beside "Hey, I'm Alen.": his own pixel portrait (he made the picture; cut out here and set in a
+     little window on the sunset sky): messy wavy hair, thick brows, the thin split moustache and goatee, gold hoops,
+     a black ribbed sweater. 0-3 idle (a hoop glints, a star twinkles); 4-7 hello: brows up, then one blink. */
   D['fx06-hey'] = {
-    s: [56, 56], n: 8, o: { edge: false },
+    s: [100, 100], n: 8, o: { edge: false },
     draw() {},
     post(c, t, f) {
-      const ph = f & 3, wave = f > 3;
+      const ph = f & 3;
       const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
-      const K = { m: '#8c4060', H: '#1e0e14', h: '#2b1514', g: '#3e2c30', r: '#4a241d', D: '#6a3328', d: '#8a4a2e', s: '#b8693a', l: '#d9a066', L: '#ffcf8a',
-        w: '#c9b7a6', o: '#e8c060', O: '#b88a34', G: '#ffe9b0', j: '#2e2a40', J: '#4a4a66', c: '#e9e1d4', C: '#fff4e6', p: '#d96a5e', q: '#b85a66' };
-      const P = (x, y, k) => t.px(x, y, K[k]);
+      const K = {A:'#fcad3e',B:'#fca935',C:'#fd9a4a',D:'#fc994a',E:'#fc984a',F:'#fc9948',G:'#f8a43b',H:'#fb9548',I:'#eb7a40',J:'#de6f3d',K:'#d05a3a',L:'#894230',M:'#5d2d2c',N:'#45252a',O:'#3c222b',P:'#2e1c26',Q:'#2d1c26',R:'#311921',S:'#2d1b25',T:'#2c1a24',U:'#29161f',V:'#241119',W:'#210f17',X:'#1c0c15',Y:'#190a12',Z:'#180911',a:'#13070d'};
+      // run-length rows of the 96x96 picture: a count before a letter repeats it; '.' is sky
+      const paint = (s, y0) => {
+        let x = 0, y = y0, n = '';
+        for (const ch of s) {
+          if (ch >= '0' && ch <= '9') { n += ch; continue; }
+          for (let k = +n || 1; k > 0; k--) {
+            if (ch !== '.' && x >= 1 && x <= 94 && y >= 1 && y <= 94) R(x + 1, y + 1, 1, 1, K[ch]);
+            if (++x === 96) { x = 0; y++; }
+          }
+          n = '';
+        }
+      };
       // the window: hard shadow, ink edge, gold rim (lit top and left)
-      R(2, 54, 54, 2, '#1e0e14'); R(54, 2, 2, 54, '#1e0e14');
-      R(0, 0, 54, 54, '#3a1c1f'); R(1, 1, 52, 52, '#d9a066'); R(2, 52, 51, 1, '#b8693a'); R(52, 2, 1, 51, '#b8693a');
-      // sky in bands, a checker row where two bands meet
-      const SKY = [[2, '#2a1838'], [9, '#3a2147'], [15, '#4b2a52'], [21, '#6e3554'], [26, '#8c4060'], [30, '#b85a66']];
+      R(2, 98, 98, 2, '#1e0e14'); R(98, 2, 2, 98, '#1e0e14');
+      R(0, 0, 98, 98, '#3a1c1f'); R(1, 1, 96, 96, '#d9a066'); R(2, 96, 95, 1, '#b8693a'); R(96, 2, 1, 95, '#b8693a');
+      // sunset sky in bands, a checker row where two bands meet
+      const SKY = [[2, '#2a1838'], [16, '#3a2147'], [28, '#4b2a52'], [40, '#6e3554'], [52, '#8c4060'], [63, '#b85a66'], [73, '#d96a5e'], [83, '#e98a6a']];
       SKY.forEach(([y, col], i) => {
-        const y1 = i < SKY.length - 1 ? SKY[i + 1][0] : 35; R(2, y, 50, y1 - y, col);
-        if (i) for (let x = 2 + (y & 1); x < 52; x += 2) t.px(x, y, SKY[i - 1][1]);
+        const y1 = i < SKY.length - 1 ? SKY[i + 1][0] : 96; R(2, y, 94, y1 - y, col);
+        if (i) for (let x = 2 + (y & 1); x < 96; x += 2) t.px(x, y, SKY[i - 1][1]);
       });
-      t.pxs([6, 5, 44, 13, 49, 4, 8, 12, 40, 3], '#e98a6a');
-      twinkle(t, 46, 8, 0, '#ffe9b0', ph === 1 || ph === 2 ? '#e98a6a' : '#3a2147');
-      // the sun, half under the sea at the left, and its path on the water
-      for (let y = 24; y < 35; y++) for (let x = 2; x < 20; x++) {
-        const d = Math.hypot(x + .5 - 9, y + .5 - 35);
-        if (d < 9.5) t.px(x, y, d < 6.5 ? '#ffe9b0' : d < 8 ? '#ffcf8a' : '#f2b06b');
-      }
-      R(2, 35, 50, 17, '#6e3554'); R(2, 35, 50, 1, '#b85a66'); R(2, 38, 50, 14, '#4b2a52');
-      [[36, 4, 10], [38, 6, 6], [40, 7, 4]].forEach(([y, x, w], i) => { const o = (ph + i) & 1; R(x + o, y, w - 1, 1, i ? '#ffcf8a' : '#ffe9b0'); t.px(x + w + o, y, '#f2b06b'); });
-
-      // ---- shoulders: the black jacket, lit along the left shoulder
-      const JK = { 38: [16, 36], 39: [12, 40], 40: [9, 43], 41: [7, 45], 42: [5, 47], 43: [4, 48], 44: [3, 49] };
-      for (let y = 38; y < 52; y++) {
-        const [a, b] = JK[y] || [2, 51];
-        R(a, y, b - a + 1, 1, K.j); P(a, y, 'H'); if (b < 51) P(b, y, 'H');
-      }
-      t.pxs([13, 39, 14, 39, 15, 39, 10, 40, 11, 40, 12, 40, 8, 41, 9, 41, 6, 42, 7, 42, 5, 43, 4, 44], K.J);
-      t.pxs([9, 46, 10, 47, 11, 48], K.J);                       // a crease down the near arm
-      for (let y = 42; y < 52; y++) R(42 - Math.min(3, y - 42), y, 51 - 42 + Math.min(3, y - 42), 1, K.H);  // the far side in shade
-      // neck, in the shadow of the jaw
-      R(23, 30, 7, 9, K.s); R(23, 30, 7, 2, K.d); R(27, 30, 3, 9, K.d); P(29, 32, 'D'); R(29, 33, 1, 6, K.D);
-      // the ribbed collar: black rib with two cream stripes, standing round the neck, then down into a V over the
-      // dark shirt and the zip; stripes lit on the left, plain cream on the shaded right
-      const CL = [16, 16, 16, 16, 16, 17, 17, 17, 18, 18, 19, 20];
-      R(17, 32, 4, 1, K.H); R(32, 32, 4, 1, K.H);
-      CL.forEach((x, k) => {
-        const y = 33 + k, xr = 52 - x - 6;
-        if (y > 38) { R(x + 7, y, xr - x - 7, 1, '#1c1736'); R(x + 8, y, xr - x - 9, 1, '#26285e'); }   // the dark shirt in the V
-        t.map(x, y, [k < 3 ? 'HCHHCHH' : 'HcHHcHH'], K);
-        t.map(xr, y, ['HHcHHcH'], K);
-      });
-      for (let y = 44; y < 52; y++) t.px(26, y, y & 1 ? '#7a7a96' : '#4a4a66');   // the zip
-
-      // HEAD: hair, face, ears (built by tools/head.js)
-      t.map(8, 1, [
-        '',
-        '........HH...HHH.......HHH',
-        '.......HhhH.HhghH.....HhghH',
-        '......HhggHHhgghHH..HHgghhHH',
-        '.....HhgghhHgghhhhHHgghhhhHHH',
-        '....HhgghhHgghhhhHgghhhhHhhhH',
-        '....HhghhhHghhhhhHghhhhhHghhhH',
-        '....HghhhHhhhhhhHhhhhhhHghhhhhHH',
-        '...HHhhhHhgghhhHhgghhhHhgghHhhHH',
-        '...H.HhHgghhhhHgghhhhhHgghhhHgH',
-        '....HhHhhhhhhHhhhhhhHhhhhhhHhgH',
-        '....HhhhhhhhHhhhhhhHhhhhhhhHhgH',
-        '....HhghhhhhHhghhhhHDdssssddHhH',
-        '....HhhHdHhHdHhhHdssllssssdDHhH',
-        '.....HhHdsssHHHHHsssHHHHHsdDHhH',
-        '.....HHHdhHHHHHssssdsssHHHhDHhH',
-        '.....DsdsssssssdsssdssssssdDHH',
-        '.....DldsDHHHHHdsssddHHHHHdDdD',
-        '.....DsDsdwHHDdssssddwHHDddDdD',
-        '.....DsdllssddssssldsssddsdDdD',
-        '......DslllsssssssldssssssdDDD',
-        '......DdslllsssssdlsdsssssdD',
-        '........DslllsssdsllsdssssdD',
-        '........DsllsssdslLlsDsssddD',
-        '.........DslsssdDdddDdsssdD',
-        '.........DssshHHHHdHHHHhsdD',
-        '.........DsshsDmmmmmmmDhsdD',
-        '..........rslssdqqqqqdssdr',
-        '..........rslsssddrddsssdr',
-        '...........rslssssrsssddr',
-        '............rslssshssddr',
-        '.............rdsdrhrddr',
-        '..............DdrrrrdD',
-        '...............dDDDDdD'
-      ], K);
-      // the expression, painted over the head: level brows with a soft arch, open eyes glancing toward the text
-      // (a warm catch-light in each), and a small closed smile with the moustache ends lifted
-      const up = f === 2;                                   // a quick friendly brow raise on one idle frame
-      t.map(16, 15, [
-        'dssHHHHssssssHHHHsdD',
-        'dhHHHHHHsssdHHHHHHhD',
-        'sssssssdsssdssssssdD',
-        'sDHHHHhdsssddhHHHHdD',
-        'sdHGHwdssssddhGHwHdD',
-        'lldhrdssssldsdhrdsdD'
-      ], K);
-      if (up) {
-        t.pxs([19, 14, 20, 14, 21, 14, 22, 14, 29, 14, 30, 14, 31, 14, 32, 14, 17, 15, 18, 15, 23, 15, 28, 15, 33, 15], K.H);
-        t.r(17, 16, 7, 1, K.s); t.r(28, 16, 6, 1, K.s); P(17, 16, 'd');
-      }
-      if (f === 6) {                                       // the blink, mid-wave
-        t.map(17, 18, ['ssssss', 'dHHHHh', 'lssdss'], K);
-        t.map(28, 18, ['dsssss', 'dHHHHH', 'ssddsd'], K);
-      }
-      // the smile: corners tucked up beside the moustache ends; a touch wider while he waves
-      t.map(18, 25, [
-        'sllhsdDdddDdshsdD',
-        'ssssHHHHdHHHHssdD',
-        'ssssdmmmmmmmdssdD'
-      ], K);
-      if (wave) { t.pxs([21, 25, 31, 25], K.s); t.pxs([20, 25, 32, 25], K.h); t.pxs([21, 26, 31, 26], K.D); }
-      // a stray wisp on top that sways
-      const sw = [0, 1, 1, 0][ph]; P(27 + sw, 3, 'H'); P(28 + sw, 2, 'H');
-      // gold hoops: hollow rings below both lobes, a glint walking round the near one
-      const ring = (x, y) => { t.pxs([x + 1, y, x, y + 1], K.o); t.pxs([x + 2, y + 1, x + 1, y + 2], K.O); t.pxs([x, y, x + 2, y, x, y + 2, x + 2, y + 2], '#7a5224'); };
-      ring(13, 23); ring(36, 22);
-      P(...[[14, 23], [15, 24], [14, 25], [13, 24]][ph], 'G');
-
-      if (wave) {   // his left hand up by his shoulder, an open palm pivoting at the wrist; arm and cuff stay put
-        const A = [0, 1, 0, -1][ph];
-        t.map(42, 31, ['HJjjjjH', 'HJjjjjjH', 'HJjjjjjH', 'HJjjjjjH', 'HjJjjjjH', 'HjJjjjjjH', 'HjjjjjjjH', 'HjjjjjjjH', 'HjjjjjjjH', 'HjjjjjjjH', 'HjjjjjjjH'], K);
-        t.map(42, 28, ['HCCcccH', 'HHHHHHH', 'HcccccH'], K);
-        t.map(40 + A, 18, ['.....l.l..', '...l.s.s.d', '...sDsDsDd', '...sDsDsDd', '...ssssssD',
-          '..lssssssD', 'll.sssssdD', '.llssssdD.', '..lsssdD..', '...lssdD..'], K);   // fingers and palm as one piece
-      }
-      // cut the corners into steps
-      for (const [x, y] of [[0, 0], [53, 0], [0, 53], [53, 53]]) t.cut(x, y);
-      for (const [x, y] of [[1, 1], [52, 1], [1, 52], [52, 52]]) t.px(x, y, '#3a1c1f');
-      t.cut(2, 54); t.cut(55, 2); t.cut(55, 55); t.cut(54, 55);
+      t.pxs([8, 9, 14, 24, 86, 12, 80, 30, 90, 6, 20, 36], '#e98a6a');
+      twinkle(t, 84, 20, 0, '#ffe9b0', ph === 1 || ph === 2 ? '#e98a6a' : '#3a2147');
+      paint('137.VX10.ZZ3YX77.XYL7.XXY3.WORZ74.XVK4.WXWXV7.YNMXX71.WNY3.XZXYYZYZX6.XMMNXR68.aMMY.LZ4M3N4ZYZW..YMMZW68.ZNMRYW3L7MRUVUXY.YMMZX64.4MZYRUWNMMLLMMNNRURVWRVZ.ZMMZX63.M6ZXVVRNLL3M6NVVRVaYNRYY3.YXXK56.YON8M3LMMVVWYYWNNRUVVZNUZXKWWRWWVXL53.MaR3UN7MLMX5YZYZORXVZRVYZXRV4.RU53.MYZZU3MNROMMLVXV5MN3YUUXZUYZRRXXZa3.PZ47.3XWYZZY4MURN3MVWL8MOZYVXYU3ZXWWVYY3.X46.K.JYUVWLLMM3UOMMUXVLLMLR4ZMMOZYVWYZN4MLMNYX.Y47.NaXLNLLMM5UVXULLMLLX6ZRMRZWYXN7MOOX.Z46.UZLLNLLOM4UXZV4MLLYW3VWZZYMNYZYONRYXYRN3MTaY44.LLaRLMNLLXNUUV3UR4MLXWR4UZYZVMZYURUYZYXWONMMOZXRLL41.ZYXLLURLLZXUUZU3M3NMUM3N4UXZXMMYUXZUONNMWZNMMUWYXXZ39.XLLMOVULLMZUUN3M5NLMMXZYZZYVUZZNMZYZ4UR4MWMMXNMMPX38.YLLNONLLUMMZX3NONNOMLLUZRNOOVVZYVYNNZYV5MN4MXUNXX..XY37.X7NONMMZZYYXVVMMLVRNNOOXZYXZVXNVZOMMR3X4MVWXXOOX..X35.KXM5NONNYMM3XZYWOMNNWMMNOYZZYZYVVOZONNX4Z4MV4WNX38.MY3NVNNLMNXX3NOYYZZYXNMLMNMZZY3ZXRWYNN3ZY3ZMMNNWMMXTX36.YZXNNVYNNLMLXVM3NYVVYYOMMRLMM3ZWUVZURZZU3Z3V3ZMM3NMMXUVK34.YMNZWXNNXMMZVU3MZVWZW3MVVMMWZWR3KLRUUVXYWUZZYVYZMMY3NMMUOY34.ZMLMRNNRLMNYVV3MZWaXNMMWVXMMYLKJJHDHIKKIIJKLVRYYWNMNXNNRMMZVPRX32.LNMLMNNZMMNZVVNMLaaZUNNWVWYNMYKJJCCDCCDFCCFJJ3KZYMMOZNNMNMWXWOY33.WZVNNWY3NZ3V4M3UZVVXRNRaJJHDEECD5CDJJKLaXMMZYNNMWRNYaAZ35.ZZYZYRNNVYYVNNMLML3VZYRRY3JHDFH4JD3CIJJXXMMNZZNNMXXNNWBX34.ZZRZZVY4NYZVNNUMOOVZZKRW3JECEFFECDDHEDCCJXZNNMZZNNOZNWUNNL34.YWNWZVVXZR3NZYV3NOUZKKWXLJJEDEH3JHDC4DCIZWNNZZVNNZYPNXNNL34.ZNRZOOVYVYZYZZYYVNOUYZLWZ3JEDC3DEEH4JEDDIZXNUZYNNUZZRMYWNL34.YMZNNOYUUV3ZVZZYZYaJJRRJJHDCCFHEHED4ECEDFJaVRUZWNNZZWNN.VPL34.XMZNUZNNV3ZVZaK5JICFFCCLJMLNKNFCCDECFCCHJJaUVZLNZZWPNU.WWL35.YVYYWNNZZYVWaJKCEFM6NLNMLNLOL4CDMCLCF3JZVaLXZVWNNX.WZ36.ZYVWNNZZ3VZZIDHLNONVUV3RMNMNRNJ4CIMLNLHC3JYZZXXUVNNZ40.XWVXaZVWVVZJFHKNN3HLZX3ZYMK4JCCDMLRLONMH3JLZYZVORMNM39.ZZYVZ4VYKEFFMHHJ4LMM6LJJEEDHJKMUN5RNJKZZYV4NU40.YVaZZVVYJ3D3JLJ4HJK5LKJEDHJKLLZYZYXWURKKZZYYMNWW41.3ZWZWUYECDEJJLV7aKK3LJDCEJKLL3MRWWVUROKZYWXYX42.ZY4HZVXHDDEJYaNDRZaWJNa4KHCCE5LIIJLL3JRKYZVOXY42.XHHLHHKYKFDCCJJLKKYNNRCCDYHKJHECC3LK4aIJLKJLKZYOW.Y42.ZHKLLDHXJE4DJ3K5JKKI3JHDCELKL7aMMKKZYWOX44.YHKJKMEZEEDDCDDIJKK3JKJJKJ4HCCDKKCRaRaDaaLKJZZOZ45.ZHKEKLLXE3D3CDDE7JHE4HCCHK3JMNCCKaaLJZUUW45.ZHJJKKCUDDCD5C4DCDCDC5HDDH3JK3JKLLKJNZYX47.YHJKKCL6D13C3HDCCHJJHH6KJJNYIX47.YHIKKHJD3C4D10C4HDCDHJ6HEFFEJNYJZ47.XHHEKKJDCCDDEDD10C4H3CEKHEHEHF4DJaLKZ48.XHKEEJD3CDDCDD4CD4CKHDDCCDHK4DCD4CJYKJY49.KBEHJCC4D9CDDKCDD3CDEKKD6CDFJZKIY48.YCLHIRE3D9CDC3DE3HDEDHIKD4CDDHJJMJY49.XBaaYZD5CDD6C3DJ3aJHHIKJL5CDCJJXJJX50.LBIZYI3C4D3CDCCDEDK3JLKKaaLJ6CIJJVJX52.XaXYKDC3DCD7CDCEE3JLMLJJ6CD3JWIa54.ZVZCDC3D6CDCDHM4LKMJJ6CD3JLILCY54.YYCCD7CKLHMLNL3NMMONJ6CD3JaXZAZ54.ZZJDDCD3CDHLLNNM3LHHMMLNNL4CDI3JZBBGZ55.ZYI4D3CNMMLIHEHKKJEHHKNMMLECE3JKXLLW56.YKYE3DCCDIMLaMKL8KJNOLLHI3JW60.ZIVIEDDCCFEEHEJKKLML5KJINMNI3JVV60.ZHKXHECCDFDFEEHJ7IJLNaLM4JLY61.ZEHKZJEDCDF3DEE8IKKJJK4JLX61.ZFFJJWCDCFD3CDJLK5I9JRV62.ZFFEJLYCEFDDCCDCJNUXXYRL7JRL63.ZFDEEJRLJFFD5CJLMRM8JMV63.XXF3DJJXJJ3FCCDDFD10JNZ62.3YLEDDEEJJYKJ4FD6FC5JKYL59.XZaUXZI3EDEEJJZMK3FCFFDDECFE3JYXaL58.KXTSVZXH5EDEJJXWMKEKCLEKKEHHJKXMKY3Z55.ZYOSWYZaDEEFFEDD3JXYNNLMKMKMJMLMY3KZYWWYZW51.ZUOTTZZNMED3E3DE3JLYZONMNNMNMXW4KXZXUOVW3Z45.LYZONNTWZZKKDD4EDCCE3JKKZZYZZYZZ3K3JNYYXW3OYZYYL40.ZXaYZNOWWTXZKJJ3E4DEE4J11K4JMMWZ5UYXWaZZ36.RNYXUYZWW3STYYJJ6EDDEH4J9K5JLKNXXTTOOZUOUZXaYZ32.WXYPNNZYX3SWWYZLI5E4DEI5J6K6J3KVZ3WPVY4OZZYVWW27.YYXO4NUXZPSWWUTYMHEEDEDDCD3E5J5K7J3KMZUVVWWZON5OYZZXYW21.NRNZZ5NPSVZWVWTSTYZLCEE4DEDEE7J3K7J3KMZUTSTTY3S4N3OZZY3R17.X3Z5NTPTOPYZ3SWWTYXC3E5DEDE17JKKMZ3WVPYQPQ3SNON4O3Z15.YXZO6NT3SONYZQTWWSSTZYE5DC3DE18JKMYTTSWWZ3SQQPSSN7OZYZ11.MYZ6NP4SPONPZYVTSSTWUYYFEDD4CDC10JH7JKXZVTSSTYS9P8OXY10.Z5NO4SQQ3PNOYYTTSSWTSTZYDE5DEDI8JHH7JKZT3WTTY11P8OXYX6.ZY6NPSQPSQ3PQNNOXYTUWTQTXTYXKEDCD4E6JI3H7JXY4TWZY10PQONPS6OX5.Y5NSTS11P3OXYXSTTWTTSYYIIDD4EI5J3H4J3EYYSWTTSUY11PQSNQPSN5OZX3.YNNU6SQS9PNPSZYSSWWSSWUTYYL3CEDE4J4HJJ3EHXZUTTWVSZVS11PQNPQPPNYW3OWX..3NZWTTSSPPQOPS5PQNQPSZZWVTTWWTSWTXYYHDEEH3J3EHEEDEVZZSWTSTVYYTSS10PQSS3PNZYP3OYX.3NTZWTSSPPSOOSQQPSSQNTVVTZYTPSXTTSWTTYYXYXXH3JH4EHXWaXXTTWTTUZX3SPS8P3S4PZZP3OUZ.NNOTVXTPSPPQ3S6POPWWQVZWVWUTTVUTQUTVYZZV3L5KWYZWTVTTWWUYXT3STVV13PSYYP4OXMNNTSTZWSSPP3SQ7POWWTTSYZYSTTWTSSVSSVVTY3ZY5ZSSWSQUSTXYZTSSQPTVV12PQXYVP5OZN5TYUSS4PS8P3WPSTWZYTWTSTWTSTVUSWU3TXTWTVPTWSTWTWZXUPQ3PTVX5PS6PQZXTS5OZT3STTYYTPPSX10P3W4STYZYTSTWTTSWUTWUTSTWSXPTWPTWTXZZWTSS3PQTWY4PQQ6PSYXTSOYUNOYTWW3STYZSSQXS7PSP3WSPP3STYYZYWTSTVPPWUPSSXSVTTWPSWXYZUSQS3PSSTWWQ9PSQPYYTSTYPNOOTWWSQSPYYSSPYXSPSS4PS4WPPSSQSSQ5YWVPSXUSPPWS3W5YTSSQSS3PQSTWWS10PSPZXSSUYPONNSTWVPPSYYVSSTXUSQS3PS5WPSSQPSQSTST7YX3W3X6YSPQQ4PSPPT3WSS3PQV6PZWSSXXPPOOSSWWPPSSXYSSQXXPSQ3PS3WVW3PQS3QSSQQSQWYYZ4YZYYSSQ4S8PQSU3WSQSPPSW6PYWPVYUPSONTSSWWSPPXY3SYXS5PS5W3SPSPQ8SQ6SPSPS3PSPQ9PSU3WSPPSSTW5PWYWSXYTSPON', 0);
+      if (f === 4 || f === 5) paint('18.YMZNNOYUUV3ZVZZYZYaJJRRJJHDCCFHEHEDCDECFCCHJJaUVZWNNZZWNN.VPL34.XMZNUZNNV3ZVZaKCEFM6NLNMLNLOLF3CDMCLCF3JZVaLNZZWPNU.WWL35.YVYYWNNZZYVWaJDHLNONVUV3RMNMNRNJ4CIMLNLHC3JYZLXZVWNNX.WZ36.ZYVWNNZZ3VZZIHKNN3HLZX3ZYMK3J3CDMLRLONMH3JLZXXUVNNZ40.XWVXaZVWVVZJFFMHHJ4LMM6L3JCDHJKMUN5RNJZYZVORMNM39.ZZYVZ4VYKEFD3JLJ4HJK5LKJEEHJKLLZYZYXWURKKZZYV4NU40.YVaZZVVYJ3D3JLJ4HJK5LKJEDHJKLLZYZYXWURKKZZYYMNWW19.', 32);
+      if (f === 6) paint('22.YVaZZVVYJ3D3JLJ4HJK5LKJEDHJKLLZYZYXWURKKZZYYMNWW41.3ZWZWUYECDE3JLJ4HJK5LJDCEJKLL3MRWWVUROKZYWXYX42.ZY4HZVXHDDE3JLJ4HJKLL3KHCCE5LIIJLL3JRKYZVOXY42.XHHLHHKYKFDCCJJ10aLHKJHECC5LIIJLL3JLKZYOW.Y42.ZHKLLDHXJE4DJ3K5JKKI3JHDCELK3LIIJLL3JKZYWOX44.YHKJKMEZEEDDCDDIJKK3JKJJKJ4HCCDKKL8aJJZZOZ45.ZHKEKLLXE3D3CDDE7JHE4HCCHK3JMNCCKaaLJZUUW24.', 38);
+      // a glint runs down the left hoop, then winks on the right one
+      if (f < 4) { const g = [[25, 51], [25, 53], [26, 54], [69, 57]][ph]; t.px(g[0], g[1], '#ffe9b0'); }
+      t.cut(0, 0); t.cut(97, 0); t.cut(0, 97);
     }
   };
 

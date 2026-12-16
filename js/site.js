@@ -1585,7 +1585,7 @@
     const room = document.getElementById('about'), cv = room && room.querySelector('.fx06-hey');
     const calm = () => document.documentElement.classList.contains('still') || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (cv && has('fx06-hey')) {
-      const WAVE = [4, 5, 6, 7, 4, 5, 6, 7];
+      const WAVE = [4, 5, 5, 5, 6, 7, 7];   // hello: brows up, hold, one blink, back
       let f = 0, seq = [], acc = 0, last = 0, raf = 0;
       const loop = (now) => {
         raf = 0;
@@ -1602,7 +1602,7 @@
       const wave = (delay) => { if (calm() || seq.length) return; seq = WAVE.slice(); acc = 170 - delay; run(); };
       new MutationObserver(() => {
         if (!room.classList.contains('open')) return;
-        if (calm()) { paint(cv, 'fx06-hey', 4); return; }   // still: he stays with a hand up, saying hello
+        if (calm()) { paint(cv, 'fx06-hey', 4); return; }   // still: brows up, saying hello
         wave(560);
       }).observe(room, { attributes: true, attributeFilter: ['class'] });
       cv.addEventListener('pointerdown', () => wave(0));
