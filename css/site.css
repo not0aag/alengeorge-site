@@ -770,7 +770,6 @@ h3.hand-s, .flaggame .q, .info h3 { font-size: 24px; line-height: 32px; }
 
 /* resume: a pixel scroll that unrolls (8 hard steps), and rolls back up faster */
 .links.social .btn.resume { background: #ffe9b0; color: var(--ink); box-shadow: inset 0 -4px 0 #d9a066; }
-.where { text-align: center; color: var(--muted); font-size: 16px; line-height: 24px; margin: -32px 0 32px; }
 .scrollview { width: min(92vw, 760px); max-height: 94vh; padding: 0; border: 0; background: none; color: var(--ink); overflow: visible; }
 .scrollview::backdrop { background: rgb(15 19 40 / .8); }
 .scrollview[open] { display: flex; flex-direction: column; }
@@ -823,8 +822,7 @@ html.still .scrollview *, html.still .scrollview.rolling .paper { animation: non
 #hello.open .quip { animation: rise .34s var(--out) .12s both; }
 #hello.open .mail { animation: rise .34s var(--out) .16s both; }
 #hello.open .links.social { animation: rise .34s var(--out) .2s both; }
-#hello.open .where { animation: rise .34s var(--out) .23s both; }
-html.still #hello.open .quip, html.still #hello.open .mail, html.still #hello.open .links.social, html.still #hello.open .where { animation: none; }
+html.still #hello.open .quip, html.still #hello.open .mail, html.still #hello.open .links.social { animation: none; }
 /* printing the page gives a plain, readable sheet */
 @media print {
   .bar, .hero, .shorefoot, .back, .stars, .sky, .dissolve, .deck, .strip, .flaggame, .bookgame, canvas, video, .scrollview { display: none !important; }
