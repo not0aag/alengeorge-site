@@ -971,8 +971,8 @@ html.still .deck.fx5 .nav.fx5go::before { animation: none; }
 /* fx-06: About, top half. His portrait window beside the heading, the intro as a dialogue box that points up at him,
    skills and languages that idle in 2 px steps (no rotation), get excited on hover or tap, and arrive in steps. */
 #about .wrap.narrow { position: relative; }
-#about .fx06-hey { position: absolute; top: 0; right: 0; width: 112px; height: 96px; z-index: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-#about #about-h { margin-right: 128px; min-height: 90px; display: flex; align-items: flex-end; }
+#about .fx06-hey { position: absolute; top: 0; right: 0; width: 112px; height: 112px; z-index: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#about #about-h { margin-right: 128px; min-height: 106px; display: flex; align-items: flex-end; }
 /* the dialogue box: notched corners in 2 px steps, ink edge, gold rim, a darker band along the bottom */
 #about .say { position: relative; isolation: isolate; max-width: none; margin: 14px 0 44px; padding: 20px 24px 26px; color: var(--text); }
 #about .say::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #2a1838;

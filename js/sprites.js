@@ -1280,69 +1280,120 @@ window.Sprites = (() => {
     }
   };
 
-  /* fx-06: the portrait beside "Hey, I'm Alen.": a little window on the beach at sunset, him on the sand with a laptop
-     and a steaming cup. Frames 0-3 idle (steam rises, glints re-roll, one blink); 4-7 the same with a hand up, waving. */
+  /* fx-06: the portrait beside "Hey, I'm Alen.": head and shoulders in a little window on a sunset beach, turned a
+     little toward the text: full wavy hair with a fringe over the forehead and sides over the ears, thick brows,
+     heavy lids, thin split moustache, goatee and jaw stubble, a gold hoop under each lobe, the black varsity jacket
+     with its cream-striped rib collar. 0-3 idle (a wisp sways, a hoop glints, the lids droop once); 4-7 the same,
+     waving an open hand, with one blink. */
   D['fx06-hey'] = {
-    s: [56, 48], n: 8, o: { edge: false },
+    s: [56, 56], n: 8, o: { edge: false },
     draw() {},
     post(c, t, f) {
       const ph = f & 3, wave = f > 3;
       const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
-      // the window: hard shadow, ink edge, gold rim (lit top and left), stepped corners
-      R(2, 46, 54, 2, '#1e0e14'); R(54, 2, 2, 46, '#1e0e14');
-      R(0, 0, 54, 46, '#3a1c1f'); R(1, 1, 52, 44, '#d9a066'); R(2, 44, 51, 1, '#b8693a'); R(52, 2, 1, 43, '#b8693a');
+      const K = { m: '#8c4060', H: '#1e0e14', h: '#2b1514', g: '#3e2c30', r: '#4a241d', D: '#6a3328', d: '#8a4a2e', s: '#b8693a', l: '#d9a066', L: '#ffcf8a',
+        w: '#c9b7a6', o: '#e8c060', O: '#b88a34', G: '#ffe9b0', j: '#2e2a40', J: '#4a4a66', c: '#e9e1d4', C: '#fff4e6', p: '#d96a5e', q: '#b85a66' };
+      const P = (x, y, k) => t.px(x, y, K[k]);
+      // the window: hard shadow, ink edge, gold rim (lit top and left)
+      R(2, 54, 54, 2, '#1e0e14'); R(54, 2, 2, 54, '#1e0e14');
+      R(0, 0, 54, 54, '#3a1c1f'); R(1, 1, 52, 52, '#d9a066'); R(2, 52, 51, 1, '#b8693a'); R(52, 2, 1, 51, '#b8693a');
       // sky in bands, a checker row where two bands meet
-      const SKY = [[2, '#2a1838'], [8, '#3a2147'], [13, '#4b2a52'], [18, '#6e3554'], [22, '#8c4060'], [25, '#b85a66']];
+      const SKY = [[2, '#2a1838'], [9, '#3a2147'], [15, '#4b2a52'], [21, '#6e3554'], [26, '#8c4060'], [30, '#b85a66']];
       SKY.forEach(([y, col], i) => {
-        const y1 = i < SKY.length - 1 ? SKY[i + 1][0] : 28; R(2, y, 50, y1 - y, col);
+        const y1 = i < SKY.length - 1 ? SKY[i + 1][0] : 35; R(2, y, 50, y1 - y, col);
         if (i) for (let x = 2 + (y & 1); x < 52; x += 2) t.px(x, y, SKY[i - 1][1]);
       });
-      t.pxs([31, 5, 47, 11, 22, 8], '#e98a6a');
-      twinkle(t, 42, 6, 0, '#ffe9b0', ph === 1 || ph === 2 ? '#e98a6a' : '#3a2147');
-      // the sun, half under the sea, upper left of the scene
-      for (let y = 18; y < 28; y++) for (let x = 6; x < 28; x++) {
-        const d = Math.hypot(x + .5 - 16, y + .5 - 28);
-        if (d < 9) t.px(x, y, d < 6 ? '#ffe9b0' : d < 7.6 ? '#ffcf8a' : '#f2b06b');
+      t.pxs([6, 5, 44, 13, 49, 4, 8, 12, 40, 3], '#e98a6a');
+      twinkle(t, 46, 8, 0, '#ffe9b0', ph === 1 || ph === 2 ? '#e98a6a' : '#3a2147');
+      // the sun, half under the sea at the left, and its path on the water
+      for (let y = 24; y < 35; y++) for (let x = 2; x < 20; x++) {
+        const d = Math.hypot(x + .5 - 9, y + .5 - 35);
+        if (d < 9.5) t.px(x, y, d < 6.5 ? '#ffe9b0' : d < 8 ? '#ffcf8a' : '#f2b06b');
       }
-      // sea: a light row at the horizon, then plum, with the sun's path broken into short strokes
-      R(2, 28, 50, 6, '#6e3554'); R(2, 28, 50, 1, '#b85a66'); R(2, 31, 50, 3, '#4b2a52');
-      let s = 7 + ph * 13;
-      const rnd = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-      for (let y = 29; y < 34; y++) {
-        const half = 7 - (y - 29) * .5, n = 2 + (rnd() * 2 | 0);
-        for (let k = 0; k < n; k++) {
-          const x = Math.round(16 - half + rnd() * half * 2), w = 1 + (rnd() * 3 | 0);
-          R(x, y, Math.min(w, 52 - x), 1, y < 31 && k === 0 ? '#ffe9b0' : '#ffcf8a');
-        }
+      R(2, 35, 50, 17, '#6e3554'); R(2, 35, 50, 1, '#b85a66'); R(2, 38, 50, 14, '#4b2a52');
+      [[36, 4, 10], [38, 6, 6], [40, 7, 4]].forEach(([y, x, w], i) => { const o = (ph + i) & 1; R(x + o, y, w - 1, 1, i ? '#ffcf8a' : '#ffe9b0'); t.px(x + w + o, y, '#f2b06b'); });
+
+      // ---- shoulders: the black jacket, lit along the left shoulder
+      const JK = { 38: [16, 36], 39: [12, 40], 40: [9, 43], 41: [7, 45], 42: [5, 47], 43: [4, 48], 44: [3, 49] };
+      for (let y = 38; y < 52; y++) {
+        const [a, b] = JK[y] || [2, 51];
+        R(a, y, b - a + 1, 1, K.j); P(a, y, 'H'); if (b < 51) P(b, y, 'H');
       }
-      // the shore: foam that slides a pixel each frame, then sand, darker toward the front
-      R(2, 34, 50, 10, '#b8693a'); R(2, 40, 50, 4, '#8a4a2e');
-      for (let x = 2; x < 52; x++) if (((x + ph) % 7) < 4) t.px(x, 34, '#ffe9b0'); else t.px(x, 34, '#e98a6a');
-      t.pxs([6, 37, 13, 39, 19, 36, 47, 37, 50, 41, 9, 42, 28, 43], '#d9a066');
-      t.pxs([4, 41, 15, 42, 49, 39], '#6a3328');
-      // the cup, a shadow to the right, steam curling up in four steps
-      t.map(22, 37, ['wwwwc.', 'wwwvhh', 'wwwv.h', 'wwwvhh', '.vvv..', 'oooooo'], { w: '#fff4e6', v: '#e9e1d4', c: '#c9b7a6', h: '#c9b7a6', o: '#6a3328' });
-      t.px(23, 37, '#8a4a2e'); t.px(24, 37, '#6a3328');
-      const ST = [[[0, 0], [1, -1], [1, -2], [0, -3], [0, -4]], [[1, 0], [0, -1], [0, -2], [1, -3], [2, -4]], [[1, 0], [1, -1], [0, -2], [0, -3], [1, -4]], [[0, 0], [0, -1], [1, -2], [2, -3], [1, -4]]][ph];
-      ST.forEach(([dx, dy], i) => t.px(23 + dx, 35 + dy, i < 2 ? '#e9e1d4' : i < 4 ? '#c9b7a6' : '#8a7068'));
-      // him: crossed legs, the laptop lid (a little sun sticker on it), shirt, face, hair
-      t.map(29, 38, ['..bbbbbbbbbbb..', '.bBBBBBBBBBBBnb.', 'bBBBBBBBBBBBBBnn', '.nnnnnn.nnnnnnn.'], { b: '#4a68b0', B: '#2f3f86', n: '#26285e' });
-      t.map(31, 26, ['...tTTTTTd...', '.tTTTTTTTTTd.', 'tTTTTTTTTTTdd', 'tTTTTTTTTTTdd', 'tTTTTTTTTTTdd'], { t: '#5fb8a0', T: '#2f8a84', d: '#1f5a62' });
-      t.map(31, 31, ['LLLLLLLLLLLg.', 'LlllllllllLg', 'Llllaallllgg', 'Llllaallllgg', 'Lllllllllllgg', 'Lllllllllllgg', 'gggggggggggggg'],
-        { L: '#e9e1d4', l: '#b4b0c8', g: '#7a7a96', a: '#ffab3f' });
-      t.map(31, 30, ['s............', ''], { s: '#b8693a' });
-      const eye = ph === 2 && !wave ? 'd' : 'e';
-      t.map(34, 17, ['..HHHH..', '.HHhhHH.', 'HHhHHHHH', 'HlssssdH', 'Hl' + eye + 's' + eye + 'sd.', 'Hlssssd.', '.lsmmsd.', '..sssd..', '...sd...'],
-        { H: '#2b1514', h: '#4a241d', l: '#d9a066', s: '#b8693a', d: '#8a4a2e', e: '#2b1514', m: '#8a4a2e' });
-      if (wave) {   // the right arm up, the hand tipping one way then the other
-        const A = f & 1;
-        t.map(43, 17, A ? ['..lss', '.lsss', '.sss.', '.sd..', 'sd...', 'TT...', 'Td...', 'T....'] : ['.lss.', 'lsss.', 'sssd.', 'sd...', 'sd...', 'TT...', 'Td...', 'T....'],
-          { s: '#b8693a', l: '#d9a066', d: '#8a4a2e', T: '#2f8a84' });
+      t.pxs([13, 39, 14, 39, 15, 39, 10, 40, 11, 40, 12, 40, 8, 41, 9, 41, 6, 42, 7, 42, 5, 43, 4, 44], K.J);
+      t.pxs([9, 46, 10, 47, 11, 48], K.J);                       // a crease down the near arm
+      for (let y = 42; y < 52; y++) R(42 - Math.min(3, y - 42), y, 51 - 42 + Math.min(3, y - 42), 1, K.H);  // the far side in shade
+      // neck, in the shadow of the jaw
+      R(23, 30, 7, 9, K.s); R(23, 30, 7, 2, K.d); R(27, 30, 3, 9, K.d); P(29, 32, 'D'); R(29, 33, 1, 6, K.D);
+      // the ribbed collar: black rib with two cream stripes, standing round the neck, then down into a V over the
+      // dark shirt and the zip; stripes lit on the left, plain cream on the shaded right
+      const CL = [16, 16, 16, 16, 16, 17, 17, 17, 18, 18, 19, 20];
+      R(17, 32, 4, 1, K.H); R(32, 32, 4, 1, K.H);
+      CL.forEach((x, k) => {
+        const y = 33 + k, xr = 52 - x - 6;
+        if (y > 38) { R(x + 7, y, xr - x - 7, 1, '#1c1736'); R(x + 8, y, xr - x - 9, 1, '#26285e'); }   // the dark shirt in the V
+        t.map(x, y, [k < 3 ? 'HCHHCHH' : 'HcHHcHH'], K);
+        t.map(xr, y, ['HHcHHcH'], K);
+      });
+      for (let y = 44; y < 52; y++) t.px(26, y, y & 1 ? '#7a7a96' : '#4a4a66');   // the zip
+
+      // HEAD: hair, face, ears (built by tools/head.js)
+      t.map(8, 1, [
+        '',
+        '........HH...HHH.......HHH',
+        '.......HhhH.HhghH.....HhghH',
+        '......HhggHHhgghHH..HHgghhHH',
+        '.....HhgghhHgghhhhHHgghhhhHHH',
+        '....HhgghhHgghhhhHgghhhhHhhhH',
+        '....HhghhhHghhhhhHghhhhhHghhhH',
+        '....HghhhHhhhhhhHhhhhhhHghhhhhHH',
+        '...HHhhhHhgghhhHhgghhhHhgghHhhHH',
+        '...H.HhHgghhhhHgghhhhhHgghhhHgH',
+        '....HhHhhhhhhHhhhhhhHhhhhhhHhgH',
+        '....HhhhhhhhHhhhhhhHhhhhhhhHhgH',
+        '....HhghhhhhHhghhhhHDdssssddHhH',
+        '....HhhHdHhHdHhhHdssllssssdDHhH',
+        '.....HhHdsssHHHHHsssHHHHHsdDHhH',
+        '.....HHHdhHHHHHssssdsssHHHhDHhH',
+        '.....DsdsssssssdsssdssssssdDHH',
+        '.....DldsDHHHHHdsssddHHHHHdDdD',
+        '.....DsDsdwHHDdssssddwHHDddDdD',
+        '.....DsdllssddssssldsssddsdDdD',
+        '......DslllsssssssldssssssdDDD',
+        '......DdslllsssssdlsdsssssdD',
+        '........DslllsssdsllsdssssdD',
+        '........DsllsssdslLlsDsssddD',
+        '.........DslsssdDdddDdsssdD',
+        '.........DssshHHHHdHHHHhsdD',
+        '.........DsshsDmmmmmmmDhsdD',
+        '..........rslssdqqqqqdssdr',
+        '..........rslsssddrddsssdr',
+        '...........rslssssrsssddr',
+        '............rslssshssddr',
+        '.............rdsdrhrddr',
+        '..............DdrrrrdD',
+        '...............dDDDDdD'
+      ], K);
+      // eyes: on one idle frame the lids droop over the whites; a full blink only mid-wave
+      if (f === 2) t.pxs([18, 19, 29, 19], K.D);
+      if (f === 6) { t.r(18, 18, 5, 1, K.d); t.r(29, 18, 5, 1, K.d); t.r(18, 19, 5, 1, K.H); t.r(29, 19, 5, 1, K.H); }
+      // a stray wisp on top that sways
+      const sw = [0, 1, 1, 0][ph]; P(27 + sw, 3, 'H'); P(28 + sw, 2, 'H');
+      // gold hoops: hollow rings below both lobes, a glint walking round the near one
+      const ring = (x, y) => { t.pxs([x + 1, y, x, y + 1], K.o); t.pxs([x + 2, y + 1, x + 1, y + 2], K.O); t.pxs([x, y, x + 2, y, x, y + 2, x + 2, y + 2], '#7a5224'); };
+      ring(13, 23); ring(36, 22);
+      P(...[[14, 23], [15, 24], [14, 25], [13, 24]][ph], 'G');
+
+      if (wave) {   // his left hand up by his shoulder, an open palm pivoting at the wrist; arm and cuff stay put
+        const A = [0, 1, 0, -1][ph];
+        t.map(42, 31, ['HJjjjjH', 'HJjjjjjH', 'HJjjjjjH', 'HJjjjjjH', 'HjJjjjjH', 'HjJjjjjjH', 'HjjjjjjjH', 'HjjjjjjjH', 'HjjjjjjjH', 'HjjjjjjjH', 'HjjjjjjjH'], K);
+        t.map(42, 28, ['HCCcccH', 'HHHHHHH', 'HcccccH'], K);
+        t.map(40 + A, 18, ['.....l.l..', '...l.s.s.d', '...sDsDsDd', '...sDsDsDd', '...ssssssD',
+          '..lssssssD', 'll.sssssdD', '.llssssdD.', '..lsssdD..', '...lssdD..'], K);   // fingers and palm as one piece
       }
       // cut the corners into steps
-      for (const [x, y] of [[0, 0], [53, 0], [0, 45], [53, 45]]) t.cut(x, y);
-      for (const [x, y] of [[1, 1], [52, 1], [1, 44], [52, 44]]) t.px(x, y, '#3a1c1f');
-      t.cut(2, 46); t.cut(55, 2); t.cut(55, 47); t.cut(54, 47);
+      for (const [x, y] of [[0, 0], [53, 0], [0, 53], [53, 53]]) t.cut(x, y);
+      for (const [x, y] of [[1, 1], [52, 1], [1, 52], [52, 52]]) t.px(x, y, '#3a1c1f');
+      t.cut(2, 54); t.cut(55, 2); t.cut(55, 55); t.cut(54, 55);
     }
   };
 
