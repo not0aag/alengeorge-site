@@ -1048,7 +1048,7 @@
   if (lowerBtn) lowerBtn.addEventListener('click', () => { if (window.haptic) window.haptic(15); lowerNet(); });
 
   /* ---------- sound: a recorded-style loop of the beach ---------- */
-  // A real recording of waves on a beach with gulls overhead, looped seamlessly (audio/sea.*; see audio/CREDITS.txt).
+  // A real recording of waves on a beach with gulls overhead, looped seamlessly (audio/shore.*; see audio/CREDITS.txt).
   // It plays through an <audio> element, not Web Audio, because iPhones keep media playing when the
   // ring switch is on silent, and Web Audio goes quiet there. Nothing downloads until the first tap.
   let audio = null, fadeRaf = 0;
@@ -1056,10 +1056,10 @@
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     const a = new Audio();
     const opus = a.canPlayType('audio/webm; codecs="opus"') === 'probably';
-    a.src = opus ? 'audio/sea.webm' : 'audio/sea.m4a';
+    a.src = opus ? 'audio/shore.webm' : 'audio/shore.m4a';
     a.loop = true; a.preload = 'auto'; a.setAttribute('playsinline', '');
     try { a.volume = 0; } catch (e) {}
-    a.addEventListener('playing', () => unhook());
+    a.addEventListener('playing', () => { unhook(); sbtn.classList.remove('waiting'); });
     return a;
   }
   // a gentle fade where the browser lets us set the level (iPhones don't, and the loop starts quietly anyway)
@@ -1098,12 +1098,13 @@
     else if (audio) fadeTo(0, 350, () => { if (!wantOn) audio.pause(); });
   };
   showState();
+  if (wantOn) sbtn.classList.add('waiting');   // the note glows softly until the waves start, a hint with no words
   // Only some events may start media (a touch's end, a click, a key), so keep listening until it plays.
   const UNLOCK = ['pointerup', 'touchend', 'click', 'keydown'];
   const unhook = () => UNLOCK.forEach((ev) => removeEventListener(ev, first, true));
   function first(e) {
     if (e.target && e.target.closest && e.target.closest('#sound')) return;   // the switch handles itself
-    if (!wantOn) { unhook(); return; }
+    if (!wantOn) { unhook(); sbtn.classList.remove('waiting'); return; }
     if (audio && !audio.paused) { unhook(); return; }
     play();
   }
@@ -1113,6 +1114,7 @@
     if (wantOn && (!audio || audio.paused)) { play(); return; }
     wantOn = !wantOn;
     try { localStorage.setItem('waves', wantOn ? 'on' : 'off'); } catch (e) {}
+    if (!wantOn) sbtn.classList.remove('waiting');
     showState(); apply();
   });
 
