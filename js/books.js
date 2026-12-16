@@ -36,7 +36,7 @@
       '<figcaption class="bk-credit" hidden></figcaption></figure>' +
       '<div class="bk-opts" role="group" aria-label="Pick the book"></div>' +
       '<p class="bk-res" role="status" aria-live="polite"></p>' +
-      '<div class="bk-row"><button class="btn bk-again" type="button" hidden>Read it again</button></div>';
+      '<div class="bk-row"><button class="btn main bk-again" type="button" hidden>Read it again</button></div>';
     const typed = el.querySelector('.bk-typed'), page = el.querySelector('.bk-page'), credit = el.querySelector('.bk-credit');
     const opts = el.querySelector('.bk-opts'), res = el.querySelector('.bk-res'), again = el.querySelector('.bk-again');
     let timer = 0, done = false;
