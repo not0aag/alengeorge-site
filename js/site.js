@@ -5,7 +5,7 @@
   const still = document.documentElement.classList.contains('still');
   const reduced = still;
   const $ = (s) => document.querySelector(s);
-  try { console.log('%cHi there, curious one.%c\nYou found the back room. Every pixel here was drawn for this beach. Say hi: hello@alengeorge.me', 'font: 16px Galmuri7, monospace; color: #ff8a2a', 'font: 13px monospace; color: inherit'); } catch (_) {}
+  try { console.log('%cHi there, curious one.%c\nYou found the back room. Every pixel here was drawn for this beach. Say hi: contact@alengeorge.me', 'font: 16px Galmuri7, monospace; color: #ff8a2a', 'font: 13px monospace; color: inherit'); } catch (_) {}
   const GH = 'https://github.com/not0aag/';
   const NEWTAB = '<span class="sr"> (opens in new tab)</span>';
   const S = 2;                     // every sprite at 2 CSS px per art pixel, like the beach
@@ -770,7 +770,7 @@
   function fillSheet() {
     $('#cvBar').classList.toggle('nopdf', hasPdf === false);
     if (hasPdf === false) {
-      cvSheet.innerHTML = '<div class="cvsoon"><canvas data-sprite="scroll" data-anim="0" aria-hidden="true"></canvas><p class="t">Fresh copy on the way</p><p>I\'m polishing my resume right now. Send me a note and I\'ll mail it to you the same day.</p><p><a class="btn main" href="mailto:hello@alengeorge.me?subject=Resume">Ask for my resume</a></p></div>';
+      cvSheet.innerHTML = '<div class="cvsoon"><canvas data-sprite="scroll" data-anim="0" aria-hidden="true"></canvas><p class="t">Fresh copy on the way</p><p>I\'m polishing my resume right now. Send me a note and I\'ll mail it to you the same day.</p><p><a class="btn main" href="mailto:contact@alengeorge.me?subject=Resume">Ask for my resume</a></p></div>';
       if (window.Sprites) cvSheet.querySelectorAll('canvas[data-sprite]').forEach((c) => { try { Sprites.paint(c, c.dataset.sprite, 3, 0); } catch (_) {} });
     } else if (inlinePdf()) {
       if (!cvSheet.querySelector('iframe')) cvSheet.innerHTML = `<iframe src="${PDF}#view=FitH&toolbar=0" title="Alen George's resume (PDF)"></iframe>`;
@@ -822,7 +822,7 @@
       setTimeout(() => { copy.textContent = 'Copy'; copied.textContent = ''; }, 2200);
       try { copy.dispatchEvent(new CustomEvent('fx-copied', { detail: ok })); } catch (_) {}   /* fx-08: the stamp and the confetti listen for this */
     };
-    try { navigator.clipboard.writeText('hello@alengeorge.me').then(() => done(true), () => done(false)); } catch (e) { done(false); }
+    try { navigator.clipboard.writeText('contact@alengeorge.me').then(() => done(true), () => done(false)); } catch (e) { done(false); }
   });
 
   /* ---------- pause motion: remembered, and applied before anything moves ---------- */
