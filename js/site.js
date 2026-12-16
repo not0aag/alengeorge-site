@@ -1693,37 +1693,172 @@
     build5(); wake5();
   })();
 
-  /* fx-06: About, top half. The portrait beside "Hey, I'm Alen." idles while the room is open (steam, glints, a blink)
-     and waves as the room opens or when it is tapped; a skill's frames run faster while it is hovered, focused or tapped,
+  /* fx-06b: About, top right. A patch of wet sand under the dusk sea. Draw in it with a finger or the mouse; a moment
+     after you stop, a wave rolls in, washes it smooth and leaves a small shell behind. While nobody draws, an unseen
+     finger writes a little something (hi, a heart, a smile, a fish) so the patch shows what it is for. One art pixel
+     is 2 CSS px; rAF only while About is open and the tab is visible; still mode keeps the sand still and clears without a wave. */
+  (() => {
+    const room = document.getElementById('about'), cv = room && room.querySelector('canvas.sand');
+    if (!cv || !cv.getContext) return;
+    const x = cv.getContext('2d');
+    const still = () => document.documentElement.classList.contains('still') || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const PX = 2;
+    const SEA = ['#4a2550', '#43234b', '#3c2146', '#351f41', '#2f1c3c'];
+    let W = 0, H = 0, shore = 0, groove = null, grain = null, wet = null, shells = [], raf = 0, last = 0;
+    let wave = null, washAt = 0, drawing = false, lastP = null, user = false, auto = null, nextAuto = 0, shapeI = 0, dirty = true;
+    const h2 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+    function size() {
+      const w = Math.max(40, Math.round(cv.clientWidth / PX)), h = Math.max(40, Math.round(cv.clientHeight / PX));
+      if (w === W && h === H) return;
+      W = w; H = h; cv.width = W; cv.height = H;
+      shore = Math.max(8, Math.round(H * .2));
+      groove = new Uint8Array(W * H); wet = new Float32Array(H); grain = new Uint8Array(W * H);
+      for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) { const r = h2(xx, yy); grain[yy * W + xx] = r < .07 ? 1 : r > .94 ? 2 : 0; }
+      shells = []; auto = null; nextAuto = performance.now() + 500; dirty = true;
+    }
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+    const SAND0 = hex('#a8684a'), SAND1 = hex('#c98b5f'), DARK = hex('#8e5439');
+    const rgb = (a) => `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`;
+    const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+    const px = (xx, yy, c, w = 1, h = 1) => { x.fillStyle = c; x.fillRect(xx, yy, w, h); };
+    const inSand = (xx, yy) => xx >= 3 && xx < W - 3 && yy >= shore + 3 && yy < H - 3;
+    function carve(xx, yy) { xx |= 0; yy |= 0; for (const d of [0, 1]) if (inSand(xx + d, yy)) { groove[yy * W + xx + d] = 1; dirty = true; } }   // a finger is two pixels wide
+    function line(a, b) {
+      let x0 = Math.round(a[0]), y0 = Math.round(a[1]); const x1 = Math.round(b[0]), y1 = Math.round(b[1]);
+      const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+      for (let k = 0; k < 400; k++) { carve(x0, y0); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+    }
+    /* little things the unseen finger writes, in a unit box (strokes of points) */
+    const arc = (cx, cy, rx, ry, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; });
+    const SHAPES = [
+      { w: .62, s: [[[0, 0], [0, 1]], [[0, .62], ...arc(.17, .66, .17, .16, Math.PI, Math.PI * 2, 6), [.34, 1]], [[.56, .42], [.56, 1]], [[.56, .18], [.57, .2]]] },
+      { w: 1.1, s: [[[.55, .32], ...arc(.32, .3, .23, .22, 0, -Math.PI, 8), [.1, .45], [.55, 1]], [[.55, .32], ...arc(.78, .3, .23, .22, Math.PI, Math.PI * 2, 8), [1, .45], [.55, 1]]] },
+      { w: 1, s: [arc(.5, .5, .5, .5, 0, Math.PI * 2, 18), [[.33, .35], [.34, .37]], [[.66, .35], [.67, .37]], arc(.5, .52, .27, .24, .3, Math.PI - .3, 7)] },
+      { w: 1.5, s: [[[.05, .5], ...arc(.45, .5, .4, .34, Math.PI, Math.PI * 2, 7), ...arc(.45, .5, .4, .34, 0, Math.PI, 7)], [[.82, .3], [1, .18], [1, .82], [.82, .7]], [[.22, .42], [.23, .44]]] },
+    ];
+    function startAuto(now) {
+      const sh = SHAPES[shapeI++ % SHAPES.length], sh_h = Math.min(H - shore - 10, Math.round((H - shore) * .5)), sh_w = sh.w * sh_h;
+      const ox = Math.round(3 + (W - 6 - sh_w) * (.3 + .4 * h2(shapeI, 3))), oy = Math.round(shore + 3 + (H - shore - 6 - sh_h) * .5);
+      const segs = []; let len = 0;
+      for (const st of sh.s) for (let i = 0; i < st.length; i++) {
+        const p = [ox + st[i][0] * sh_w, oy + st[i][1] * sh_h];
+        if (i) { const q = segs[segs.length - 1].b; const l = Math.hypot(p[0] - q[0], p[1] - q[1]); segs.push({ a: q, b: p, l, from: len }); len += l; }
+        else segs.push({ a: p, b: p, l: 0, from: len, jump: true });
+      }
+      auto = { segs, len, done: 0, t0: now };
+    }
+    function stepAuto(now) {
+      const want = Math.min(auto.len, (now - auto.t0) * .06 * Math.max(1, H / 70));
+      for (const s of auto.segs) {
+        if (s.from > want) break;
+        const t = s.l ? Math.min(1, (want - s.from) / s.l) : 1;
+        line(s.a, [lerp(s.a[0], s.b[0], t), lerp(s.a[1], s.b[1], t)]);
+      }
+      if (want >= auto.len) { auto = null; washAt = now + 2200; }
+    }
+    function startWave(now) {
+      if (still()) { groove.fill(0); dropShell(); dirty = true; return; }
+      wave = { t0: now, reach: H - 3 };
+    }
+    function dropShell() {
+      if (shells.length > 2) shells.shift();
+      const k = shells.length + Math.floor(h2(performance.now() % 997, 7) * 9);
+      shells.push({ x: Math.round(8 + (W - 18) * h2(k, 1)), y: Math.round(shore + 8 + (H - shore - 16) * h2(k, 2)), kind: k % 3 });
+    }
+    const SHELL = [
+      ['.www.', 'wpwpw', 'wpwpw', '.ddd.'],
+      ['..o..', '.ooo.', 'ooooo', '.o.o.'],
+      ['.cc..', 'cwwc.', '.cwcc', '..dd.'],
+    ];
+    const SC = { w: '#f4dcc8', p: '#e8a39a', d: '#b8705a', o: '#f0a050', c: '#e9d2b8' };
+    function render(now) {
+      x.clearRect(0, 0, W, H);
+      /* sea, with a soft lap at the shore line */
+      const lap = still() ? 0 : Math.round(Math.sin(now / 900) * 1.2);
+      const edge = shore + lap;
+      for (let yy = 0; yy < edge; yy++) px(0, yy, SEA[Math.min(SEA.length - 1, Math.floor(yy / Math.max(1, edge / SEA.length)))], W, 1);
+      if (!still()) for (let k = 0; k < W / 9; k++) { const gx = Math.floor(h2(k, 9) * W), gy = Math.floor(h2(k, 4) * (edge - 2)); if (((now / 260 + k * 3) | 0) % 5 === 0) px(gx, gy, '#c8708a'); }
+      /* sand: darker and wetter near the water, a little grain */
+      for (let yy = edge; yy < H; yy++) {
+        const t = Math.min(1, (yy - edge) / Math.max(1, H - edge) * 1.4);
+        let c = mix(SAND0, SAND1, t);
+        if (wet[yy] > 0) c = mix(c, DARK, Math.min(1, wet[yy]));
+        px(0, yy, rgb(c), W, 1);
+        for (let xx = 0; xx < W; xx++) { const g = grain[yy * W + xx]; if (g) px(xx, yy, g === 1 ? rgb(mix(c, DARK, .45)) : rgb(mix(c, [240, 196, 150], .35))); }
+      }
+      /* foam where water meets sand */
+      for (let xx = 0; xx < W; xx++) { const fy = edge + (h2(xx >> 1, 5) > .6 ? 1 : 0); px(xx, fy - 1, '#d9b8c0'); if ((xx + (now / 400 | 0)) % 3) px(xx, fy, '#f3e2d6'); }
+      /* shells left by earlier waves */
+      for (const s of shells) { px(s.x + 1, s.y + 4, '#8e5439', 4, 1); SHELL[s.kind].forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') px(s.x + i, s.y + j, SC[r[i]]); }); }
+      /* the writing: a groove with a dark floor, shadow above and a lit lip below */
+      for (let yy = shore; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
+        if (!groove[yy * W + xx]) continue;
+        px(xx, yy, '#6a3a2a');
+        if (!groove[(yy - 1) * W + xx]) px(xx, yy - 1, '#8a5238');
+        if (yy + 1 < H && !groove[(yy + 1) * W + xx]) px(xx, yy + 1, '#e9b88e');
+      }
+      /* the wave: water runs up the sand, foam at its front, then slides back */
+      if (wave) {
+        const T = now - wave.t0, IN = 900, OUT = 1100;
+        const f = T < IN ? 1 - Math.pow(1 - T / IN, 2) : Math.max(0, 1 - (T - IN) / OUT);
+        const front = Math.round(shore + (wave.reach - shore) * f);
+        for (let xx = 0; xx < W; xx++) {
+          const fy = front + Math.round(Math.sin(xx * .35 + T / 120) * 1.5);
+          if (fy > shore) {
+            x.globalAlpha = .5; px(xx, shore, '#55346a', 1, Math.max(0, fy - shore - 2)); x.globalAlpha = 1;   // see-through water
+            for (let yy = shore; yy < fy - 3; yy += 2) if (h2(xx, yy + (T / 90 | 0)) > .975) px(xx, yy, '#c89ab4');
+            if (fy - 4 > shore) px(xx, fy - 4, '#9a6a90');
+            px(xx, fy - 2, '#d9b8c0'); px(xx, fy - 1, '#f6e8dc');
+            if (T < IN) for (let yy = shore; yy < Math.min(H, fy); yy++) groove[yy * W + xx] = 0;
+          }
+        }
+        if (T < IN) for (let yy = shore; yy < Math.min(H, front); yy++) wet[yy] = 1;
+        if (T >= IN + OUT) { wave = null; dropShell(); nextAuto = now + (user ? 7000 : 2600); }
+      }
+      /* the frame: ink, gold rim, ink */
+      x.fillStyle = '#1e0e14'; x.fillRect(0, 0, W, 1); x.fillRect(0, H - 1, W, 1); x.fillRect(0, 0, 1, H); x.fillRect(W - 1, 0, 1, H);
+      x.fillStyle = '#d9a066'; x.fillRect(1, 1, W - 2, 1); x.fillRect(1, H - 2, W - 2, 1); x.fillRect(1, 1, 1, H - 2); x.fillRect(W - 2, 1, 1, H - 2);
+      x.fillStyle = '#3a1c1f'; x.fillRect(2, 2, W - 4, 1); x.fillRect(2, 2, 1, H - 4);
+      x.clearRect(0, 0, 1, 1); x.clearRect(W - 1, 0, 1, 1); x.clearRect(0, H - 1, 1, 1); x.clearRect(W - 1, H - 1, 1, 1);
+      dirty = false;
+    }
+    function tick(now) {
+      raf = 0;
+      if (!room.classList.contains('open') || document.hidden) return;
+      size();
+      const dt = Math.min(100, now - last); last = now;
+      for (let yy = 0; yy < H; yy++) if (wet[yy] > 0 && !(wave)) wet[yy] = Math.max(0, wet[yy] - dt / 2600);
+      if (!still()) {
+        if (auto) stepAuto(now);
+        else if (!wave && !drawing && washAt && now >= washAt) { washAt = 0; startWave(now); }
+        else if (!wave && !drawing && !washAt && nextAuto && now >= nextAuto && !groove.some((v) => v)) { nextAuto = 0; startAuto(now); }
+      } else if (washAt && now >= washAt && !drawing) { washAt = 0; startWave(now); }
+      if (still() && !drawing && !washAt && !dirty) return;   // still: draw only when something changed
+      render(now);
+      raf = requestAnimationFrame(tick);
+    }
+    const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+    cv.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      e.preventDefault(); drawing = true; user = true; auto = null; washAt = 0; nextAuto = 0;
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      lastP = at(e); carve(lastP[0], lastP[1]); run();
+    });
+    cv.addEventListener('pointermove', (e) => { if (!drawing) return; const p = at(e); line(lastP, p); lastP = p; });
+    const up = () => { if (!drawing) return; drawing = false; washAt = performance.now() + 2400; run(); };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+    new MutationObserver(() => { if (room.classList.contains('open')) { size(); if (still() && !groove.some((v) => v)) { startAuto(0); auto.t0 = -1e9; stepAuto(0); washAt = 0; } run(); } })
+      .observe(room, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && room.classList.contains('open')) run(); });
+    window.addEventListener('resize', () => { if (room.classList.contains('open')) { size(); run(); } });
+  })();
+
+  /* fx-06: About, top half. A skill's frames run faster while it is hovered, focused or tapped,
      and a tap gives skills and languages the same hop the mouse gets. rAF only; nothing runs in still mode. */
   (() => {
-    const room = document.getElementById('about'), cv = room && room.querySelector('.fx06-hey');
-    const calm = () => document.documentElement.classList.contains('still') || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (cv && has('fx06-hey')) {
-      const WAVE = [4, 5, 5, 5, 6, 7, 7];   // hello: brows up, hold, one blink, back
-      let f = 0, seq = [], acc = 0, last = 0, raf = 0;
-      const loop = (now) => {
-        raf = 0;
-        if (!room.classList.contains('open') || document.hidden || calm()) return;
-        acc += Math.min(now - last, 100); last = now;
-        if (acc >= (seq.length ? 170 : 440)) {
-          acc = 0;
-          if (seq.length) { const k = seq.shift(); paint(cv, 'fx06-hey', k); f = k & 3; }
-          else { f = (f + 1) & 3; paint(cv, 'fx06-hey', f); }
-        }
-        raf = requestAnimationFrame(loop);
-      };
-      const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } };
-      const wave = (delay) => { if (calm() || seq.length) return; seq = WAVE.slice(); acc = 170 - delay; run(); };
-      new MutationObserver(() => {
-        if (!room.classList.contains('open')) return;
-        if (calm()) { paint(cv, 'fx06-hey', 4); return; }   // still: brows up, saying hello
-        wave(560);
-      }).observe(room, { attributes: true, attributeFilter: ['class'] });
-      cv.addEventListener('pointerdown', () => wave(0));
-      cv.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') wave(0); });
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && room.classList.contains('open')) run(); });
-    }
+    const room = document.getElementById('about');
     if (!room) return;
     const quick = (li, on) => {
       const c = li.querySelector('canvas[data-anim]'), a = c && anims.get(c);

@@ -971,9 +971,9 @@ html.still .deck.fx5 .nav.fx5go::before { animation: none; }
 /* fx-06: About, top half. His portrait window beside the heading, the intro as a dialogue box that points up at him,
    skills and languages that idle in 2 px steps (no rotation), get excited on hover or tap, and arrive in steps. */
 #about .wrap.narrow { position: relative; }
-#about .fx06-hey { position: absolute; top: 0; right: 0; width: 200px; height: 200px; z-index: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-#about #about-h { margin-right: 216px; min-height: 194px; display: flex; align-items: flex-end; }
-@media (max-width: 559px) { #about .fx06-hey { width: 100px !important; height: 100px !important; } #about #about-h { margin-right: 112px; min-height: 94px; } }
+#about .sand { position: absolute; top: 0; right: 0; width: 240px; height: 200px; z-index: 1; cursor: crosshair; touch-action: none; image-rendering: pixelated; image-rendering: crisp-edges; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+#about #about-h { margin-right: 256px; min-height: 194px; display: flex; align-items: flex-end; }
+@media (max-width: 559px) { #about .sand { position: relative; display: block; width: 100%; height: 140px; margin: 0 0 6px; } #about #about-h { margin-right: 0; min-height: 0; } }
 /* the dialogue box: notched corners in 2 px steps, ink edge, gold rim, a darker band along the bottom */
 #about .say { position: relative; isolation: isolate; max-width: none; margin: 14px 0 44px; padding: 20px 24px 26px; color: var(--text); }
 #about .say::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #2a1838;
@@ -989,6 +989,7 @@ html.still .deck.fx5 .nav.fx5go::before { animation: none; }
     0 10px #1e0e14, 2px 10px #d9a066, 4px 10px #2a1838, 6px 10px #2a1838, 8px 10px #2a1838, 10px 10px #2a1838, 12px 10px #2a1838, 14px 10px #d9a066, 16px 10px #1e0e14,
     0 12px #d9a066, 2px 12px #d9a066, 4px 12px #2a1838, 6px 12px #2a1838, 8px 12px #2a1838, 10px 12px #2a1838, 12px 12px #2a1838, 14px 12px #d9a066, 16px 12px #d9a066; }
 @media (max-width: 559px) { #about .say { padding: 14px 16px 20px; margin-bottom: 36px; } }
+#about .say::after { display: none; }
 
 /* the room opening: the window wipes up, the box unfolds from the pointer, the words ink in, all in steps */
 @keyframes fx06-win { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -996,7 +997,7 @@ html.still .deck.fx5 .nav.fx5go::before { animation: none; }
 @keyframes fx06-pop { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fx06-ink { from { color: transparent; } to { color: var(--text); } }
 @keyframes fx06-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-#about.open .fx06-hey { animation: fx06-win .36s steps(6, end) .1s both; }
+#about.open .sand { animation: fx06-win .36s steps(6, end) .1s both; }
 #about.open .say { animation: fx06-ink .3s steps(3, end) .5s both; }
 #about.open .say::before { animation: fx06-unfold .24s steps(4, end) .28s both; }
 #about.open .say::after { animation: fx06-pop .08s steps(1, end) .24s both; }
@@ -1041,11 +1042,11 @@ html.still .deck.fx5 .nav.fx5go::before { animation: none; }
 /* still: the window, the box and every sprite rest in place (html.still already stops all animation) */
 html.still #about .say { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
-  #about .fx06-hey, #about .say, #about .say::before, #about .say::after, .skills li canvas, .langs li canvas, .langs li::before, .langs li::after, .skills li::after,
+  #about .sand, #about .say, #about .say::before, #about .say::after, .skills li canvas, .langs li canvas, .langs li::before, .langs li::after, .skills li::after,
   #about.open .skills li.rv.in, #about.open .langs li.rv.in { animation: none !important; }
   #about .rv { opacity: 1; }
 }
-@media print { #about .fx06-hey, #about .say::after { display: none; } #about .say::before { display: none; } }
+@media print { #about .sand, #about .say::after { display: none; } #about .say::before { display: none; } }
 /* fx-07: Off the clock. Each hobby picture's own act on point or tap (drawn by the overlay in js/site.js),
    and the flag's hop, shake and confetti. Moves are stepped and in whole pixels; all of it stops in still mode. */
 .things.fx7 li, .things.fx7 .geobtn { position: relative; }
