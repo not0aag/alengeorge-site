@@ -58,6 +58,7 @@ button { font: inherit; }
 }
 .bar.solid .home, .bar .home:focus-visible { opacity: 1; transform: none; }
 .bar .home .mono { display: none; }
+.bar .home, .bar nav a { white-space: nowrap; }
 /* the sound and motion switches come first for keyboards and screen readers, last on screen */
 .bar nav { order: 1; } .bar .sound { order: 2; } .bar .motion { order: 3; }
 .bar nav { display: flex; gap: 2px; }
@@ -80,7 +81,7 @@ button { font: inherit; }
 .motion[aria-pressed="true"] .mi::after { display: none; }
 .motion[aria-pressed="true"] .mi::before { left: 8px; width: 14px; clip-path: polygon(0 0, 4px 0, 4px 2px, 8px 2px, 8px 4px, 12px 4px, 12px 6px, 14px 6px, 14px 10px, 12px 10px, 12px 12px, 8px 12px, 8px 14px, 4px 14px, 4px 16px, 0 16px); }
 @media (max-width: 640px) { .bar nav a { padding: 10px 8px; font-size: 16px; } .sound, .motion { padding: 8px; } }
-@media (max-width: 480px) {
+@media (max-width: 560px) {   /* Jersey 10 sets a little wider, so the bar goes to initials sooner */
   .bar { gap: 4px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
   .bar nav a { padding: 10px 6px; font-size: 16px; }
   .sound, .motion { padding: 6px; }
