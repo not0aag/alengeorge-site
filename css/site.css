@@ -1,6 +1,6 @@
 /* fonts, self-hosted (latin subsets; SIL Open Font License, see fonts/OFL.txt) */
 @font-face { font-family: "Patrick Hand"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/patrick-hand-latin.woff2) format("woff2"); }
-@font-face { font-family: "Jersey 10"; font-style: normal; font-weight: 400; font-display: swap; size-adjust: 175%; src: url(../fonts/jersey10-latin.woff2) format("woff2"); }
+@font-face { font-family: "Jersey 10"; font-style: normal; font-weight: 400; font-display: swap; size-adjust: 160%; src: url(../fonts/jersey10-latin.woff2) format("woff2"); }
 @font-face { font-family: "Jersey 10 Raw"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/jersey10-latin.woff2) format("woff2"); }   /* the same file at its own size, for pixel-exact lettering drawn on canvas (js/sprites.js) */   /* Jersey 10 draws small for its size; 175% puts each of its pixels on whole CSS pixels at our 8px-grid sizes */
 :root {
   color-scheme: dark;
@@ -1196,3 +1196,9 @@ a { text-decoration-thickness: 2px; text-decoration-skip-ink: none; }
   image-rendering: pixelated; image-rendering: crisp-edges; }
 .room .stars { z-index: -2; }
 @media (max-width: 559px) { .room > canvas.dusk { opacity: .36; } }
+
+/* Jersey 10 sets wide, so the address on the note never breaks: it sizes itself to the note it sits on
+   ("contact@alengeorge.me" is about 13.7 times its font size wide at 160%) and stays on one line. */
+#hello .note { container-type: inline-size; }
+#hello .note .mail a, #hello .note .mail a:link { white-space: nowrap; overflow-wrap: normal; word-break: keep-all;
+  font-size: min(40px, 6.9cqi); line-height: 1.3; }

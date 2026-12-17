@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- Test-only page: shows the site in a frame at a phone's size, because the test browser can't go narrower than 500px.
+     Remove before launch. Use: check.html?w=390&h=844&room=hello -->
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>size check</title>
+<style>html,body{margin:0;background:#111}iframe{display:block;border:0;margin:0}</style></head>
+<body><script>
+const q = new URLSearchParams(location.search);
+const n = (k, d, lo, hi) => Math.min(hi, Math.max(lo, parseInt(q.get(k), 10) || d));
+const room = /^[a-z]{0,12}$/.test(q.get('room') || '') ? (q.get('room') || '') : '';
+const f = document.createElement('iframe');
+f.width = n('w', 390, 280, 1920); f.height = n('h', 844, 300, 1200); f.title = 'site';
+f.src = './?r=' + Date.now() + (room ? '#' + room : '');
+document.body.append(f);
+</script></body></html>
