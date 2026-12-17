@@ -1,6 +1,6 @@
 /* A pixel book to flip through. Matches the About room's cream game panel (see .flaggame). */
 .fb { max-width: 760px; margin: 28px auto 0; padding: 16px 16px 18px; background: #fff4e6; color: #3a1c1f;
-  font-family: var(--pix, "Galmuri7"), ui-monospace, monospace; clip-path: var(--clip, none);
+  font-family: var(--pix, "Jersey 10"), ui-monospace, monospace; clip-path: var(--clip, none);
   box-shadow: inset 0 0 0 3px #3a1c1f, inset 0 -7px 0 #e9c9a6; animation: fb-in .4s steps(4) both; }
 .fb[hidden] { display: none; }
 .fb, .fb * { font-synthesis: none; }

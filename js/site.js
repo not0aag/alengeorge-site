@@ -5,7 +5,7 @@
   const still = document.documentElement.classList.contains('still');
   const reduced = still;
   const $ = (s) => document.querySelector(s);
-  try { console.log('%cHi there, curious one.%c\nYou found the back room. Every pixel here was drawn for this beach. Say hi: contact@alengeorge.me', 'font: 16px Galmuri7, monospace; color: #ff8a2a', 'font: 13px monospace; color: inherit'); } catch (_) {}
+  try { console.log('%cHi there, curious one.%c\nYou found the back room. Every pixel here was drawn for this beach. Say hi: contact@alengeorge.me', 'font: 16px monospace; color: #ff8a2a', 'font: 13px monospace; color: inherit'); } catch (_) {}
   const GH = 'https://github.com/not0aag/';
   const NEWTAB = '<span class="sr"> (opens in new tab)</span>';
   const S = 2;                     // every sprite at 2 CSS px per art pixel, like the beach
@@ -394,7 +394,7 @@
         c.beginPath(); c.moveTo(108, 60); c.lineTo(140, 34); c.lineTo(140, 86); c.closePath(); c.fill();
         c.fillStyle = '#000'; c.beginPath(); c.arc(50, 54, 5, 0, Math.PI * 2); c.fill();
       } else {
-        c.font = '400 80px "Galmuri7", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AG', 80, 64);
+        c.font = '400 112px "Jersey 10 Raw", "Jersey 10", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AG', 80, 64);
       }
       const d = c.getImageData(0, 0, 160, 120).data, pts = [];
       let guard = 0;

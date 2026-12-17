@@ -1,6 +1,7 @@
 /* fonts, self-hosted (latin subsets; SIL Open Font License, see fonts/OFL.txt) */
 @font-face { font-family: "Patrick Hand"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/patrick-hand-latin.woff2) format("woff2"); }
-@font-face { font-family: "Galmuri7"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/galmuri7-latin.woff2) format("woff2"); }
+@font-face { font-family: "Jersey 10"; font-style: normal; font-weight: 400; font-display: swap; size-adjust: 175%; src: url(../fonts/jersey10-latin.woff2) format("woff2"); }
+@font-face { font-family: "Jersey 10 Raw"; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/jersey10-latin.woff2) format("woff2"); }   /* the same file at its own size, for pixel-exact lettering drawn on canvas (js/sprites.js) */   /* Jersey 10 draws small for its size; 175% puts each of its pixels on whole CSS pixels at our 8px-grid sizes */
 :root {
   color-scheme: dark;
   --sun: #ff8a2a;
@@ -17,7 +18,7 @@
   --text: #fff4e6;    /* 13:1 or more on every part of the room gradient */
   --muted: #e8d4c8;   /* 9.8:1 or more */
   --hz: 56%;
-  --pix: "Galmuri7", ui-monospace, Menlo, monospace;
+  --pix: "Jersey 10", ui-monospace, Menlo, monospace;
   --sans: var(--pix);
   --hand: var(--pix);   /* one typeface for every word: a warm, readable pixel-game face */
   --name: "Patrick Hand", "Comic Sans MS", cursive;   /* only for "Alen George" in the sun */
@@ -756,7 +757,7 @@ html.still #about .rv { opacity: 1; }
 #projects .shorefoot { margin-top: 40px; margin-bottom: calc(-24px - env(safe-area-inset-bottom)); }
 #hello .shorefoot { margin-top: 32px; }
 
-/* round 11: one true pixel face (Galmuri7), sizes on its 8px grid so every glyph lands on whole pixels */
+/* round 11: one true pixel face (Jersey 10), sizes on its 8px grid so every glyph lands on whole pixels */
 *, *::before, *::after { font-synthesis: none; }
 b, strong, h1, h2, h3, th, button { font-weight: 400; }
 .say, .contact .quip { font-size: 24px; line-height: 36px; }

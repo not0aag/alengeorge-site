@@ -1328,7 +1328,8 @@
   /* ---------- sound: a recorded-style loop of the beach ---------- */
   // A real recording of waves on a beach with gulls overhead, looped seamlessly (audio/shore.*; see audio/CREDITS.txt).
   // It plays through an <audio> element, not Web Audio, because iPhones keep media playing when the
-  // ring switch is on silent, and Web Audio goes quiet there. Nothing downloads until the first tap.
+  // ring switch is on silent, and Web Audio goes quiet there. The loop starts downloading once the page has loaded,
+  // so the first click or tap can start it at once instead of waiting on the download.
   let audio = null, fadeRaf = 0;
   function startSound() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -1368,7 +1369,7 @@
   const play = () => {
     if (!audio) audio = startSound();
     let p; try { p = audio.play(); } catch (err) { return; }
-    const go = () => fadeTo(LEVEL, 2200);
+    const go = () => { try { if (audio.volume < .3) audio.volume = .3; } catch (e) {} fadeTo(LEVEL, 700); };   // heard straight away, then up to full
     if (p && p.then) p.then(go, () => {}); else go();
   };
   const apply = () => {
@@ -1377,8 +1378,9 @@
   };
   showState();
   if (wantOn) sbtn.classList.add('waiting');   // the note glows softly until the waves start, a hint with no words
-  // Only some events may start media (a touch's end, a click, a key), so keep listening until it plays.
-  const UNLOCK = ['pointerup', 'touchend', 'click', 'keydown'];
+  // Only some events may start media, and which ones differs by browser (a press, a touch's end, a click, a key),
+  // so listen for all of them from the press onward and stop once it plays.
+  const UNLOCK = ['pointerdown', 'mousedown', 'pointerup', 'touchend', 'click', 'keydown'];
   const unhook = () => UNLOCK.forEach((ev) => removeEventListener(ev, first, true));
   function first(e) {
     if (e.target && e.target.closest && e.target.closest('#sound')) return;   // the switch handles itself
@@ -1387,6 +1389,16 @@
     play();
   }
   UNLOCK.forEach((ev) => addEventListener(ev, first, true));
+  // Fetch the loop as soon as the page is up, and try to start it: browsers that already allow sound on this
+  // site (a returning visitor) play it with no click at all; the rest wait for the first click or tap above.
+  const warm = () => {
+    if (!wantOn || audio) return;
+    audio = startSound();
+    try { audio.load(); } catch (e) {}
+    let p; try { p = audio.play(); } catch (e) { return; }
+    if (p && p.then) p.then(() => fadeTo(LEVEL, 1200), () => {});
+  };
+  if (document.readyState === 'complete') setTimeout(warm, 300); else addEventListener('load', () => setTimeout(warm, 300), { once: true });
   sbtn.addEventListener('click', () => {
     // the switch as the very first interaction: sound is meant to be on but hasn't started, so start it
     if (wantOn && (!audio || audio.paused)) { play(); return; }
