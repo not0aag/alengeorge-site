@@ -1693,9 +1693,9 @@
     build5(); wake5();
   })();
 
-  /* fx-06b: About, top right. A patch of wet sand under the dusk sea. Draw in it with a finger or the mouse; a moment
-     after you stop, a wave rolls in, washes it smooth and leaves a small shell behind. While nobody draws, an unseen
-     finger writes a little something (hi, a heart, a smile, a fish) so the patch shows what it is for. One art pixel
+  /* fx-06b: About, top right. A patch of wet sand under the dusk sea. An unseen finger writes "draw here" and a
+     smiley; draw in it with a finger or the mouse. Every 10 seconds a wave rolls in, washes it smooth and leaves a
+     small shell behind, then "draw here" is written again. One art pixel
      is 2 CSS px; rAF only while About is open and the tab is visible; still mode keeps the sand still and clears without a wave. */
   (() => {
     const room = document.getElementById('about'), cv = room && room.querySelector('canvas.sand');
@@ -1746,7 +1746,22 @@
       l: { w: .14, s: [[[.02, 0], [.02, .86], [.14, 1]]] },
       e: { w: .44, s: [[[.02, .72], [.43, .72], ...arc(.22, .72, .21, .26, 0, -2 * P + .75, 12)]] },
       n: { w: .36, s: [[[0, .42], [0, 1]], [[0, .64], ...arc(.18, .62, .18, .17, P, 2 * P, 6), [.36, 1]]] },
+      a: { w: .4, s: [arc(.19, .72, .19, .28, 0, 2 * P, 12), [[.38, .44], [.38, 1]]] },
+      d: { w: .4, s: [arc(.19, .72, .19, .28, 0, 2 * P, 12), [[.38, 0], [.38, 1]]] },
+      r: { w: .3, s: [[[0, .42], [0, 1]], [[0, .68], ...arc(.2, .66, .2, .2, P, 1.65 * P, 4)]] },
+      w: { w: .56, s: [[[0, .42], [.13, 1], [.28, .58], [.43, 1], [.56, .42]]] },
+      h: { w: .36, s: [[[0, 0], [0, 1]], [[0, .64], ...arc(.18, .62, .18, .17, P, 2 * P, 6), [.36, 1]]] },
+      S: { w: 1, s: [arc(.5, .5, .5, .5, -P / 2, 1.5 * P, 18), [[.33, .34], [.34, .37]], [[.66, .34], [.67, .37]], arc(.5, .52, .27, .24, .3, P - .3, 7)] },
     };
+    /* "draw here" and a smiley, on one line for a wide strip or two lines for a squarer patch */
+    function words(lines, hfrac) {
+      const rows = lines.map((t) => { const s = []; let cx = 0; for (const ch of t) { if (ch === ' ') { cx += .3; continue; } const g = GL[ch]; for (const st of g.s) s.push(st.map((p) => [cx + p[0], p[1]])); cx += g.w + .14; } return { s, w: cx - .14 }; });
+      const wMax = Math.max(...rows.map((r) => r.w)), hAll = rows.length + (rows.length - 1) * .35, out = [];
+      rows.forEach((r, i) => { const dx = (wMax - r.w) / 2, dy = i * 1.35; for (const st of r.s) out.push(st.map((p) => [(p[0] + dx) / wMax, (p[1] + dy) / hAll])); });
+      return { w: wMax / hAll, s: out, fast: 3, cycle: 10000, name: true, hfrac };
+    }
+    const PROMPT_1 = words(['draw here S'], .46), PROMPT_2 = words(['draw here', 'S'], .8);
+    const prompt = () => (W / Math.max(1, H - shore) > 2.2 ? PROMPT_1 : PROMPT_2);
     const NAME = (() => {
       const s = []; let cx = 0;
       for (const ch of "Iqm Alen") {
@@ -1757,8 +1772,8 @@
       return { w: cx, s: s.map((st) => st.map((p) => [p[0] / cx, p[1]])), hold: 5000, fast: 2, name: true };
     })();
     function startAuto(now, shape) {
-      const sh = shape || SHAPES[shapeI++ % SHAPES.length];
-      let sh_h = Math.min(H - shore - 10, Math.round((H - shore) * (sh.name ? .42 : .5)));
+      const sh = shape || prompt();
+      let sh_h = Math.min(H - shore - 8, Math.round((H - shore) * (sh.hfrac || (sh.name ? .42 : .5))));
       const room_w = W - (sh.name ? 26 : 14); if (sh.w * sh_h > room_w) sh_h = Math.floor(room_w / sh.w);
       const sh_w = sh.w * sh_h;
       const ox = sh.name ? Math.round((W - sh_w) / 2) : Math.round(3 + (W - 6 - sh_w) * (.3 + .4 * h2(shapeI, 3)));
@@ -1769,7 +1784,7 @@
         if (i) { const q = segs[segs.length - 1].b; const l = Math.hypot(p[0] - q[0], p[1] - q[1]); segs.push({ a: q, b: p, l, from: len }); len += l; }
         else segs.push({ a: p, b: p, l: 0, from: len, jump: true });
       }
-      auto = { segs, len, done: 0, t0: now, hold: sh.hold || 3000, fast: sh.fast || 1 };
+      auto = { segs, len, done: 0, t0: now, hold: sh.hold || 3000, fast: sh.fast || 1, cycle: sh.cycle || 0 };
     }
     function stepAuto(now) {
       const want = Math.min(auto.len, (now - auto.t0) * .06 * auto.fast * Math.max(1, H / 70));
@@ -1778,10 +1793,10 @@
         const t = s.l ? Math.min(1, (want - s.from) / s.l) : 1;
         line(s.a, [lerp(s.a[0], s.b[0], t), lerp(s.a[1], s.b[1], t)]);
       }
-      if (want >= auto.len) { washAt = now + auto.hold; auto = null; }
+      if (want >= auto.len) { washAt = auto.cycle ? Math.max(now + 1000, auto.t0 + auto.cycle - 900) : now + auto.hold; auto = null; }   // the sand is clean again every 10 seconds
     }
     function startWave(now) {
-      if (still()) { groove.fill(0); dropShell(); dirty = true; return; }
+      if (still()) { groove.fill(0); dropShell(); startAuto(0); auto.t0 = -1e9; stepAuto(0); washAt = 0; dirty = true; return; }
       wave = { t0: now, reach: H - 3 };
     }
     function dropShell() {
@@ -1837,7 +1852,7 @@
           }
         }
         if (T < IN) for (let yy = shore; yy < Math.min(H, front); yy++) wet[yy] = 1;
-        if (T >= IN + OUT) { wave = null; dropShell(); nextAuto = now + (user ? 7000 : 2600); }
+        if (T >= IN + OUT) { wave = null; dropShell(); nextAuto = now + 600; user = false; }
       }
       /* the frame: ink, gold rim, ink */
       x.fillStyle = '#1e0e14'; x.fillRect(0, 0, W, 1); x.fillRect(0, H - 1, W, 1); x.fillRect(0, 0, 1, H); x.fillRect(W - 1, 0, 1, H);
@@ -1865,17 +1880,19 @@
     const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
     cv.addEventListener('pointerdown', (e) => {
       if (e.button > 0) return;
-      e.preventDefault(); drawing = true; user = true; auto = null; washAt = 0; nextAuto = 0;
+      const t = performance.now();   // someone draws: their drawing gets 10 seconds, then a wave takes it
+      if (auto) { auto.t0 = -1e9; stepAuto(t); }   // finish "draw here" at once rather than leave it half written
+      e.preventDefault(); drawing = true; if (!user || !washAt) washAt = t + 10000; user = true; auto = null; nextAuto = 0;
       try { cv.setPointerCapture(e.pointerId); } catch (_) {}
       lastP = at(e); carve(lastP[0], lastP[1]); run();
     });
     cv.addEventListener('pointermove', (e) => { if (!drawing) return; const p = at(e); line(lastP, p); lastP = p; });
-    const up = () => { if (!drawing) return; drawing = false; washAt = performance.now() + 2400; run(); };
+    const up = () => { if (!drawing) return; drawing = false; washAt = Math.max(washAt, performance.now() + 1500); run(); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
-    new MutationObserver(() => {   // every time About opens: smooth sand, then "I'm Alen" is written, stays a few seconds and is washed away
+    new MutationObserver(() => {   // every time About opens: smooth sand, "draw here" and a smiley are written, and a wave clears the sand every 10 seconds
       if (!room.classList.contains('open')) return;
       size(); groove.fill(0); wave = null; drawing = false; user = false; washAt = 0; nextAuto = 0; shapeI = 1; dirty = true;
-      startAuto(performance.now() + 450, NAME);
+      startAuto(performance.now() + 450);
       if (still()) { auto.t0 = -1e9; stepAuto(0); washAt = 0; }
       run();
     })
