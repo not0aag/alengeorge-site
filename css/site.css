@@ -1220,7 +1220,11 @@ h2, h3, .info h3 { text-wrap: balance; }
   .skills .sk { height: 100%; }
   .skills .sk .proof { margin-top: auto; }
 }
-@media (min-width: 860px) and (max-width: 1279px) { .skills { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 860px) {   /* three on top, two under them, centred: five columns don't fit the pixel face */
+  .skills { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px 24px; }
+  .skills li { flex: 0 1 250px; grid-template-rows: 96px 1fr; align-items: start; }
+  .skills .sk { justify-content: flex-start; }
+}
 /* languages: one row of six, or two rows of three */
 @media (min-width: 560px) { .langs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 559px) { .langs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
