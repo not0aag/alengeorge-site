@@ -1737,25 +1737,48 @@
       { w: 1, s: [arc(.5, .5, .5, .5, 0, Math.PI * 2, 18), [[.33, .35], [.34, .37]], [[.66, .35], [.67, .37]], arc(.5, .52, .27, .24, .3, Math.PI - .3, 7)] },
       { w: 1.5, s: [[[.05, .5], ...arc(.45, .5, .4, .34, Math.PI, Math.PI * 2, 7), ...arc(.45, .5, .4, .34, 0, Math.PI, 7)], [[.82, .3], [1, .18], [1, .82], [.82, .7]], [[.22, .42], [.23, .44]]] },
     ];
-    function startAuto(now) {
-      const sh = SHAPES[shapeI++ % SHAPES.length], sh_h = Math.min(H - shore - 10, Math.round((H - shore) * .5)), sh_w = sh.w * sh_h;
-      const ox = Math.round(3 + (W - 6 - sh_w) * (.3 + .4 * h2(shapeI, 3))), oy = Math.round(shore + 3 + (H - shore - 6 - sh_h) * .5);
+    /* "I'm Alen" in a plain hand: each glyph's strokes in units of the letter height, then laid out left to right */
+    const P = Math.PI, GL = {
+      I: { w: .3, s: [[[0, 0], [.3, 0]], [[.15, 0], [.15, 1]], [[0, 1], [.3, 1]]] },
+      q: { w: .08, s: [[[.08, 0], [.02, .26]]] },
+      m: { w: .54, s: [[[0, .42], [0, 1]], [[0, .64], ...arc(.135, .62, .135, .17, P, 2 * P, 5), [.27, 1]], [[.27, .64], ...arc(.405, .62, .135, .17, P, 2 * P, 5), [.54, 1]]] },
+      A: { w: .62, s: [[[0, 1], [.31, 0], [.62, 1]], [[.13, .62], [.49, .62]]] },
+      l: { w: .14, s: [[[.02, 0], [.02, .86], [.14, 1]]] },
+      e: { w: .44, s: [[[.02, .72], [.43, .72], ...arc(.22, .72, .21, .26, 0, -2 * P + .75, 12)]] },
+      n: { w: .36, s: [[[0, .42], [0, 1]], [[0, .64], ...arc(.18, .62, .18, .17, P, 2 * P, 6), [.36, 1]]] },
+    };
+    const NAME = (() => {
+      const s = []; let cx = 0;
+      for (const ch of "Iqm Alen") {
+        if (ch === ' ') { cx += .3; continue; }
+        const g = GL[ch]; for (const st of g.s) s.push(st.map((p) => [cx + p[0], p[1]])); cx += g.w + .14;
+      }
+      cx -= .14;
+      return { w: cx, s: s.map((st) => st.map((p) => [p[0] / cx, p[1]])), hold: 5000, fast: 2, name: true };
+    })();
+    function startAuto(now, shape) {
+      const sh = shape || SHAPES[shapeI++ % SHAPES.length];
+      let sh_h = Math.min(H - shore - 10, Math.round((H - shore) * (sh.name ? .42 : .5)));
+      const room_w = W - (sh.name ? 26 : 14); if (sh.w * sh_h > room_w) sh_h = Math.floor(room_w / sh.w);
+      const sh_w = sh.w * sh_h;
+      const ox = sh.name ? Math.round((W - sh_w) / 2) : Math.round(3 + (W - 6 - sh_w) * (.3 + .4 * h2(shapeI, 3)));
+      const oy = Math.round(shore + 3 + (H - shore - 6 - sh_h) * .5);
       const segs = []; let len = 0;
       for (const st of sh.s) for (let i = 0; i < st.length; i++) {
         const p = [ox + st[i][0] * sh_w, oy + st[i][1] * sh_h];
         if (i) { const q = segs[segs.length - 1].b; const l = Math.hypot(p[0] - q[0], p[1] - q[1]); segs.push({ a: q, b: p, l, from: len }); len += l; }
         else segs.push({ a: p, b: p, l: 0, from: len, jump: true });
       }
-      auto = { segs, len, done: 0, t0: now };
+      auto = { segs, len, done: 0, t0: now, hold: sh.hold || 3000, fast: sh.fast || 1 };
     }
     function stepAuto(now) {
-      const want = Math.min(auto.len, (now - auto.t0) * .06 * Math.max(1, H / 70));
+      const want = Math.min(auto.len, (now - auto.t0) * .06 * auto.fast * Math.max(1, H / 70));
       for (const s of auto.segs) {
         if (s.from > want) break;
         const t = s.l ? Math.min(1, (want - s.from) / s.l) : 1;
         line(s.a, [lerp(s.a[0], s.b[0], t), lerp(s.a[1], s.b[1], t)]);
       }
-      if (want >= auto.len) { auto = null; washAt = now + 2200; }
+      if (want >= auto.len) { washAt = now + auto.hold; auto = null; }
     }
     function startWave(now) {
       if (still()) { groove.fill(0); dropShell(); dirty = true; return; }
@@ -1849,7 +1872,13 @@
     cv.addEventListener('pointermove', (e) => { if (!drawing) return; const p = at(e); line(lastP, p); lastP = p; });
     const up = () => { if (!drawing) return; drawing = false; washAt = performance.now() + 2400; run(); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
-    new MutationObserver(() => { if (room.classList.contains('open')) { size(); if (still() && !groove.some((v) => v)) { startAuto(0); auto.t0 = -1e9; stepAuto(0); washAt = 0; } run(); } })
+    new MutationObserver(() => {   // every time About opens: smooth sand, then "I'm Alen" is written, stays a few seconds and is washed away
+      if (!room.classList.contains('open')) return;
+      size(); groove.fill(0); wave = null; drawing = false; user = false; washAt = 0; nextAuto = 0; shapeI = 1; dirty = true;
+      startAuto(performance.now() + 450, NAME);
+      if (still()) { auto.t0 = -1e9; stepAuto(0); washAt = 0; }
+      run();
+    })
       .observe(room, { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && room.classList.contains('open')) run(); });
     window.addEventListener('resize', () => { if (room.classList.contains('open')) { size(); run(); } });
