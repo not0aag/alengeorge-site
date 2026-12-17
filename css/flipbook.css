@@ -122,3 +122,6 @@ html.still .fb-face::after { opacity: 0; } html.still .fb-page::before { display
 /* fx-07: the turning leaf keeps the gutter shade its page had */
 .fb-front.fb-page { box-shadow: inset 10px 0 0 -6px rgba(58, 28, 31, .18); }
 .fb-back.fb-page { box-shadow: inset -10px 0 0 -6px rgba(58, 28, 31, .18); }
+/* the hint and the cover lines break evenly */
+.fb-hint, .fb-cn, .fb-page p { text-wrap: pretty; }
+.fb-hint { text-wrap: balance; }

@@ -42,7 +42,7 @@ window.PROJECTS = [
     line: 'See how full your GO station lot is before you leave',
     tags: ['Kotlin', 'Android', 'Firebase'],
     intro: 'An Android app for GO train commuters. People check in when they park, so everyone sees how full each lot is before leaving home.',
-    num: 'Team of three · checks you in within 300 m',
+    num: 'Team of three · checks you in within 300\u00a0m',
     cap: 'One simulated day. Tap to park your car.' },
   { name: 'caustics', icon: 'light', demo: 'light', demoUrl: 'https://not0aag.github.io/try/caustics',
     line: 'An acrylic block that bends sunlight into a picture',
@@ -66,12 +66,12 @@ window.PROJECTS = [
     line: 'Shows what changed in a folder, not just its size',
     tags: ['Rust'],
     intro: 'Snapshots a folder and shows what was kept, moved, freed or new since last time, not just how big things are.',
-    num: '99.96% still matched after a one-byte edit',
+    num: '99.96% still matched after changing one byte',
     cap: 'A made-up folder. Tap one to look inside.' },
   { name: 'deja-view', icon: 'photos', demo: 'photos', demoUrl: 'https://not0aag.github.io/try/deja-view',
     line: 'Finds copies of a photo, even cropped or mirrored',
     tags: ['Rust'],
     intro: 'Finds copies of a photo even after they were cropped, mirrored, rotated or saved again, and outlines the part they share.',
-    num: '85% of copies found · 0 false matches',
+    num: '85% of copies found · 0\u00a0false matches',
     cap: 'Sample photos. Tap one to find its copies.' }
 ];

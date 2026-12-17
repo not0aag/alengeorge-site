@@ -1694,8 +1694,8 @@
   })();
 
   /* fx-06b: About, top right. A patch of wet sand under the dusk sea. An unseen finger writes "draw here" and a
-     smiley; draw in it with a finger or the mouse. Every 10 seconds a wave rolls in, washes it smooth and leaves a
-     small shell behind, then "draw here" is written again. One art pixel
+     smiley; draw in it with a finger or the mouse. "draw here" stays about 3.5 seconds, a wave washes it smooth and leaves a
+     small shell behind, and the sand stays blank until it's written again, every 10 seconds. One art pixel
      is 2 CSS px; rAF only while About is open and the tab is visible; still mode keeps the sand still and clears without a wave. */
   (() => {
     const room = document.getElementById('about'), cv = room && room.querySelector('canvas.sand');
@@ -1705,6 +1705,8 @@
     const PX = 2;
     const SEA = ['#4a2550', '#43234b', '#3c2146', '#351f41', '#2f1c3c'];
     let W = 0, H = 0, shore = 0, groove = null, grain = null, wet = null, shells = [], raf = 0, last = 0;
+    const SHOW = 3500;   // how long "draw here" stays once written
+    let nextCycle = 0;
     let wave = null, washAt = 0, drawing = false, lastP = null, user = false, auto = null, nextAuto = 0, shapeI = 0, dirty = true;
     const h2 = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
     function size() {
@@ -1793,7 +1795,7 @@
         const t = s.l ? Math.min(1, (want - s.from) / s.l) : 1;
         line(s.a, [lerp(s.a[0], s.b[0], t), lerp(s.a[1], s.b[1], t)]);
       }
-      if (want >= auto.len) { washAt = auto.cycle ? Math.max(now + 1000, auto.t0 + auto.cycle - 900) : now + auto.hold; auto = null; }   // the sand is clean again every 10 seconds
+      if (want >= auto.len) { washAt = auto.cycle ? now + SHOW : now + auto.hold; nextCycle = auto.cycle ? auto.t0 + auto.cycle : 0; auto = null; }   // "draw here" stays 3.5 s, then blank sand until the next 10-second mark
     }
     function startWave(now) {
       if (still()) { groove.fill(0); dropShell(); startAuto(0); auto.t0 = -1e9; stepAuto(0); washAt = 0; dirty = true; return; }
@@ -1852,7 +1854,7 @@
           }
         }
         if (T < IN) for (let yy = shore; yy < Math.min(H, front); yy++) wet[yy] = 1;
-        if (T >= IN + OUT) { wave = null; dropShell(); nextAuto = now + 600; user = false; }
+        if (T >= IN + OUT) { wave = null; dropShell(); nextAuto = !user && nextCycle > now + 600 ? nextCycle : now + 600; nextCycle = 0; user = false; }
       }
       /* the frame: ink, gold rim, ink */
       x.fillStyle = '#1e0e14'; x.fillRect(0, 0, W, 1); x.fillRect(0, H - 1, W, 1); x.fillRect(0, 0, 1, H); x.fillRect(W - 1, 0, 1, H);
@@ -1882,7 +1884,7 @@
       if (e.button > 0) return;
       const t = performance.now();   // someone draws: their drawing gets 10 seconds, then a wave takes it
       if (auto) { auto.t0 = -1e9; stepAuto(t); }   // finish "draw here" at once rather than leave it half written
-      e.preventDefault(); drawing = true; if (!user || !washAt) washAt = t + 10000; user = true; auto = null; nextAuto = 0;
+      e.preventDefault(); drawing = true; nextCycle = 0; if (!user || !washAt) washAt = t + 10000; user = true; auto = null; nextAuto = 0;
       try { cv.setPointerCapture(e.pointerId); } catch (_) {}
       lastP = at(e); carve(lastP[0], lastP[1]); run();
     });

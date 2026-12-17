@@ -1202,3 +1202,52 @@ a { text-decoration-thickness: 2px; text-decoration-skip-ink: none; }
 #hello .note { container-type: inline-size; }
 #hello .note .mail a, #hello .note .mail a:link { white-space: nowrap; overflow-wrap: normal; word-break: keep-all;
   font-size: min(40px, 6.9cqi); line-height: 1.3; }
+
+/* ---- round after the Jersey 10 switch: nothing wraps badly or spills ---- */
+/* lines of text end on more than one word, and headings break evenly */
+p, li, .info .intro, .info .num, .skills .sk span, .say, .quip { text-wrap: pretty; }
+h2, h3, .info h3 { text-wrap: balance; }
+/* short labels never break */
+.skills .proof, .geobtn .try, .flaggame .btn.reset, .links.social .btn { white-space: nowrap; }
+.info .lang { text-wrap: balance; }
+/* no sideways scrolling in any room, whatever opens inside it */
+.room { overflow-x: hidden; }
+.flaggame, .fb { max-width: min(760px, 100%); }
+.flaggame { max-width: min(520px, 100%); }
+/* About, what I'm good at: five columns only when there's room for them, and the rows line up */
+@media (min-width: 860px) {
+  .skills li { display: grid; grid-template-rows: auto 1fr; justify-items: center; }
+  .skills .sk { height: 100%; }
+  .skills .sk .proof { margin-top: auto; }
+}
+@media (min-width: 860px) and (max-width: 1279px) { .skills { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* languages: one row of six, or two rows of three */
+@media (min-width: 560px) { .langs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 559px) { .langs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* headings stay bigger than the words under them on mid-size screens */
+@media (max-width: 699px) { h2 { font-size: 32px; line-height: 40px; } }
+/* the flag game: score on the left, Reset and Next on the right */
+.flaggame .row .acts { margin-left: auto; }
+/* Say hi: the three buttons are the same width on a phone */
+@media (max-width: 520px) {
+  .links.social { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .links.social li { display: flex; } .links.social .btn { width: 100%; min-width: 0; justify-content: center; }
+}
+/* top bar on small phones: a little air between the name and the links */
+@media (max-width: 400px) { .bar .home { margin-right: 6px; } .bar .sound { margin-left: 4px; } }
+/* the resume scroll covers the page behind it */
+.scrollview::backdrop { background: rgb(15 19 40 / .96); }
+/* Projects: the arrows sit under the video on anything narrower than a laptop, so they never hide what the video shows */
+@media (max-width: 1080px) {
+  .nav { top: calc(100% + 14px); margin-top: 0; width: 44px; height: 44px; opacity: 1; }
+  .nav::before { width: 14px; height: 18px; }
+  .nav.prev { left: 0; } .nav.next { right: 0; }
+  .info { margin-top: 14px; }
+  .info .count { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+}
+@media (min-width: 640px) and (max-width: 1080px) and (min-aspect-ratio: 5/4) {
+  .info .count { min-height: 0; justify-content: flex-start; }
+  .strip { margin-top: 72px; }
+}
+/* the row of frames fits a tablet without hiding the last one */
+@media (min-width: 561px) and (max-width: 860px) { .chip { width: 48px; height: 48px; } .strip { gap: 6px; justify-content: center; } }
