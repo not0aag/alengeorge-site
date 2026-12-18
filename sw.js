@@ -1,7 +1,7 @@
 /* Keeps a copy of the site on the visitor's device so repeat visits open instantly and it still opens offline.
    Pages: fresh from the network first, saved copy if offline. Everything else: saved copy at once, refreshed in the background.
    Videos and the beach sound are left to the browser's own cache (it needs byte-range requests). Bump VERSION when files change. */
-const VERSION = 'ag-42';
+const VERSION = 'ag-43';
 const CORE = ['./', 'index.html', 'css/site.css', 'js/pixel.js', 'js/sprites.js', 'js/projects.js', 'js/scene.js', 'js/site.js', 'js/flipbook.js', 'css/flipbook.css', 'favicon.svg',
   'fonts/jersey10-latin.woff2', 'fonts/patrick-hand-latin.woff2'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
