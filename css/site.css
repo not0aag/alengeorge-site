@@ -1198,10 +1198,10 @@ a { text-decoration-thickness: 2px; text-decoration-skip-ink: none; }
 @media (max-width: 559px) { .room > canvas.dusk { opacity: .36; } }
 
 /* Jersey 10 sets wide, so the address on the note never breaks: it sizes itself to the note it sits on
-   ("contact@alengeorge.me" is about 13.7 times its font size wide at 160%) and stays on one line. */
+   ("contact@alengeorge.com" is about 14.4 times its font size wide at 160%) and stays on one line. */
 #hello .note { container-type: inline-size; }
 #hello .note .mail a, #hello .note .mail a:link { white-space: nowrap; overflow-wrap: normal; word-break: keep-all;
-  font-size: min(40px, 6.9cqi); line-height: 1.3; }
+  font-size: min(40px, 6.5cqi); line-height: 1.3; }
 
 /* ---- round after the Jersey 10 switch: nothing wraps badly or spills ---- */
 /* lines of text end on more than one word, and headings break evenly */
