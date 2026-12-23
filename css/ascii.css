@@ -91,5 +91,5 @@ html.arrive .spot { opacity: 1; }
 
 /* nothing made of characters is ever tilted: it only moves up and down */
 @keyframes sway { 50% { transform: translateY(-3px); } }
-#hello .note .nbottle { left: -46px; bottom: -36px; }
+#hello .note .nbottle { left: -46px; bottom: -52px; z-index: 3; }
 @media (max-width: 1040px) { #hello .note { margin-bottom: 76px; } #hello .note .nbottle { left: 0; bottom: -62px; } }
