@@ -6,7 +6,6 @@
 <title>Alen George, software engineer</title>
 <meta name="description" content="Alen George, software engineer. Nine projects to watch, six to try in your browser, a little about me, and how to reach me.">
 <link rel="canonical" href="https://alengeorge.com/">
-<!-- what a shared link shows in a chat, a post or a message -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://alengeorge.com/">
 <meta property="og:title" content="Alen George, software engineer">
@@ -14,171 +13,100 @@
 <meta property="og:image" content="https://alengeorge.com/img/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A pixel-art beach at sunset with the name Alen George written across the sun.">
+<meta property="og:image:alt" content="A beach at sunset painted in small glowing letters, with a family walking by the water and the name Alen George in the sky.">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Alen George","url":"https://alengeorge.com/","jobTitle":"Software engineer","sameAs":["https://github.com/not0aag","https://www.linkedin.com/in/alenaijugeorge"]}</script>
-<meta name="theme-color" content="#c4566a">
+<meta name="theme-color" content="#07040f">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/touch-icon.png">
-<script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}
-/* fx-03: the arrival (js/scene.js) plays only with motion on, no deep link and no reduced-motion wish; if it never starts, the page shows plainly after 4 s */
-try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!location.hash&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){fx.classList.add('arrive');setTimeout(function(){if(!window.__fx03)fx.classList.remove('arrive')},4000)}}catch(e){}</script>
 <link rel="preload" href="fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/jersey10-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=1798001717">
-<link rel="stylesheet" href="css/flipbook.css?v=1798001717">
-<noscript><style>.room[hidden] { display: block !important; } .room { position: static; opacity: 1; transform: none; pointer-events: auto; } .player, .back, .sand, #copy { display: none; }</style></noscript>
+<link rel="preload" href="fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css?v=1">
+<link rel="stylesheet" href="css/flipbook.css?v=1">
+<noscript><style>body{overflow:auto}.sheet{position:static;visibility:visible!important}.in{opacity:1!important}#name{position:static}.back,.tools,#project,#rows,.play,.copy{display:none!important}</style></noscript>
 </head>
-<body>
-<header class="bar" id="bar">
-  <button class="sound" id="sound" type="button" aria-pressed="true" aria-label="Wave sound" title="Wave sound"></button>
-  <button class="motion" id="motion" type="button" aria-pressed="false" aria-label="Pause motion" title="Pause motion"><span class="mi" aria-hidden="true"></span></button>
-  <a class="home" href="#" data-close><span class="full">Alen George</span><span class="mono" aria-hidden="true">AG</span></a>
-  <nav aria-label="Sections">
-    <a href="#projects">Projects</a>
-    <a href="#about">About</a>
-    <a href="#hello">Say hi</a>
-  </nav>
-</header>
+<body class="wait">
+<canvas id="c" role="img" aria-label="A beach at sunset painted in small glowing letters: a family of three strolls by the water, two people sit close together on the sand, children play in the waves, a big fishing net dips into the sea, and flowers glow under the palms."></canvas>
+<h1 id="name"><a href="#" id="homeLink">Alen George</a></h1>
 
-<main id="top">
-  <section class="hero" id="hero" aria-label="Introduction" style="padding:0">
-    <canvas id="scene" role="img" aria-label="Illustration of a warm beach evening at sunset: a big fishing net standing in the sea, coconut palms, families walking on the sand, kids playing, a cotton candy seller and a tea cart."></canvas>
-    <div class="sunclip"><div class="sun fallback" id="sun"><h1 data-lines="Alen|George">Alen George</h1></div></div>
-    <div class="net-handle" id="netHandle" aria-hidden="true"></div>
-    <!-- the net needs no instructions: drag or tap it. This button is for keyboards and screen readers, and shows only when focused -->
-    <button class="hint" id="lower" type="button">Pull the net down</button>
-    <!-- the three doors carry no words until someone points at one or tabs to it: then a small sign says where it leads -->
-    <a class="spot" id="spotProjects" href="#projects" aria-label="Projects"><canvas data-sprite="basket" aria-hidden="true"></canvas><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">Projects</span></a>
-    <a class="spot cart" id="spotAbout" href="#about" aria-label="About"><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">About</span></a>
-    <a class="spot" id="spotHello" href="#hello" aria-label="Say hi"><canvas data-sprite="bottle" aria-hidden="true"></canvas><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">Say hi</span></a>
-    <!-- for the first few seconds: one hand-lettered "check it out!" and a chalk arrow at each door (placed by js/site.js) -->
-    <div class="points" id="points" aria-hidden="true" hidden>
-      <span class="lbl" id="lookLbl" data-lines="check it out!">check it out!</span>
-      <canvas class="arw" data-for="spotProjects" data-sprite="arrow" data-anim="160"></canvas>
-      <canvas class="arw" data-for="spotAbout" data-sprite="arrow" data-anim="170"></canvas>
-      <canvas class="arw" data-for="spotHello" data-sprite="arrow" data-anim="150"></canvas>
+<main>
+  <section class="sheet" id="projects" data-room="1" aria-labelledby="work-h">
+    <div class="in">
+      <h2 id="work-h">Projects</h2>
+      <ol id="rows"></ol>
+      <noscript><p>The projects need JavaScript to play here. The code for all of them is on <a href="https://github.com/not0aag">GitHub</a>.</p></noscript>
+      <footer>© 2027 Alen George</footer>
     </div>
   </section>
 
-  <section class="room" id="projects" aria-labelledby="work-h" role="dialog" hidden>
-    <button class="back" type="button" data-close>Back to the beach</button>
-    <!-- one project at a time: its video plays on its own; arrows, swipe, arrow keys or the little frames move between them.
-         Everything is built by js/site.js from js/projects.js, in that order. -->
-    <div class="player" id="player">
-      <h2 id="work-h" class="sr">Projects</h2>
-      <div class="deck" id="deck" aria-roledescription="carousel" aria-label="Projects">
-        <div class="screen" id="screen"></div>
-        <button class="nav prev" id="prevP" type="button" aria-label="Previous project"></button>
-        <button class="nav next" id="nextP" type="button" aria-label="Next project"></button>
+  <!-- one project; filled by js/site.js from js/projects.js -->
+  <section class="sheet" id="project" data-room="1" aria-labelledby="p-h">
+    <div class="in one">
+      <div class="head"><h2 id="p-h"></h2><p id="p-tags"></p></div>
+      <div class="pic" id="p-pic"><video id="p-vid" muted loop playsinline preload="none"></video></div>
+      <div class="txt">
+        <p class="note" id="p-intro"></p>
+        <p id="p-num"></p><p id="p-mean"></p>
+        <div class="acts"><a class="btn" id="p-try" target="_blank" rel="noopener">Try me</a><a id="p-code" target="_blank" rel="noopener">Code</a></div>
+        <div class="turn"><button type="button" id="p-prev">Previous</button><button type="button" id="p-next">Next</button></div>
       </div>
-      <div class="info" id="info" aria-live="polite"></div>
-      <ol class="strip" id="strip" aria-label="All projects"></ol>
     </div>
-    <noscript><p>My projects need JavaScript to play here. The code for all of them is on <a href="https://github.com/not0aag">GitHub</a>.</p></noscript>
-    <ul class="builtwith" aria-label="Languages I build with"><li title="Rust"><canvas data-sprite="lang-rust" aria-hidden="true"></canvas><span class="sr">Rust</span></li><li title="Python"><canvas data-sprite="lang-python" aria-hidden="true"></canvas><span class="sr">Python</span></li><li title="TypeScript"><canvas data-sprite="lang-ts" aria-hidden="true"></canvas><span class="sr">TypeScript</span></li><li title="Kotlin"><canvas data-sprite="lang-kotlin" aria-hidden="true"></canvas><span class="sr">Kotlin</span></li><li title="Go"><canvas data-sprite="lang-go" aria-hidden="true"></canvas><span class="sr">Go</span></li><li title="SQL"><canvas data-sprite="lang-sql" aria-hidden="true"></canvas><span class="sr">SQL</span></li></ul>
-    <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2027 Alen George</p></footer>
   </section>
 
-  <section class="room" id="about" aria-labelledby="about-h" role="dialog" hidden>
-    <button class="back" type="button" data-close>Back to the beach</button>
-    <div class="wrap narrow">
-      <h2 id="about-h" class="hand">Hey, I'm Alen.</h2>
-      <!-- fx-06b: a patch of wet sand beside the heading; draw in it and a wave washes it away (js/site.js) -->
-      <canvas class="sand" aria-hidden="true"></canvas>
+  <section class="sheet" id="about" data-room="2" aria-labelledby="about-h">
+    <div class="in text">
+      <h2 id="about-h">Hey, I'm Alen.</h2>
       <p class="say">I'm a software engineer at a bank in Toronto, and my favourite work is fixing things that break in tools customers rely on. Outside work, I build small apps for everyday annoyances, like one that finds every copy of the same photo on your laptop.</p>
-
-      <h2 id="skills-h" class="hand">What I'm good at</h2>
-      <ul class="skills" aria-labelledby="skills-h">
-        <li><canvas data-sprite="sk-arch" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>System design</b><span>Picking the simplest setup that will hold up</span><a class="proof" href="#projects" data-proj="benchfinder">See BenchFinder</a></span></li>
-        <li><canvas data-sprite="sk-debug" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Production debugging</b><span>Finding the root cause when real users notice</span><a class="proof" href="#hello">Ask me about it</a></span></li>
-        <li><canvas data-sprite="sk-sim" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Testing for failure</b><span>Breaking my own code before users can</span><a class="proof" href="#projects" data-proj="everything-is-fine">See everything-is-fine</a></span></li>
-        <li><canvas data-sprite="sk-ml" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Applied ML</b><span>Small recommenders that learn what you like</span><a class="proof" href="#projects" data-proj="VisualTaste">See VisualTaste</a></span></li>
+      <h3>What I'm good at</h3>
+      <ul class="skills">
+        <li><b>System design</b><span>Picking the simplest setup that will hold up</span><a href="#projects/benchfinder">See BenchFinder</a></li>
+        <li><b>Production debugging</b><span>Finding the root cause when real users notice</span><a href="#hello">Ask me about it</a></li>
+        <li><b>Testing for failure</b><span>Breaking my own code before users can</span><a href="#projects/everything-is-fine">See everything-is-fine</a></li>
+        <li><b>Applied ML</b><span>Small recommenders that learn what you like</span><a href="#projects/VisualTaste">See VisualTaste</a></li>
       </ul>
-
-      <h3 id="langs-h" class="hand-s">Languages I write</h3>
-      <!-- each language: a 40x40 logo sprite from js/sprites.js (shown at 2x) and its name as plain text -->
-      <ul class="langs" aria-labelledby="langs-h">
-        <li><canvas data-sprite="lang-rust" aria-hidden="true"></canvas><span>Rust</span></li>
-        <li><canvas data-sprite="lang-python" aria-hidden="true"></canvas><span>Python</span></li>
-        <li><canvas data-sprite="lang-ts" aria-hidden="true"></canvas><span>TypeScript</span></li>
-        <li><canvas data-sprite="lang-kotlin" aria-hidden="true"></canvas><span>Kotlin</span></li>
-        <li><canvas data-sprite="lang-go" aria-hidden="true"></canvas><span>Go</span></li>
-        <li><canvas data-sprite="lang-sql" aria-hidden="true"></canvas><span>SQL</span></li>
-      </ul>
-
-      <h2 id="clock-h" class="hand">Off the clock</h2>
-      <!-- To add a hobby, copy one line below and change the sprite name and the word:
-             <li><canvas data-sprite="SPRITE-NAME" data-anim="260" aria-hidden="true"></canvas><span>Word</span></li>
-           SPRITE-NAME is a sprite in js/sprites.js (draw it there, about 64x64). data-anim is ms per frame; leave it out for a still picture. -->
-      <ul class="things" aria-labelledby="clock-h">
-        <li><canvas data-sprite="barbell" data-anim="300" aria-hidden="true"></canvas><span>Gym</span></li>
-        <li class="geo"><button class="geobtn" type="button" data-book-open aria-expanded="false" aria-controls="peekBook"><canvas data-sprite="book" data-anim="140" data-hold="0:2400,6:2600" aria-hidden="true"></canvas><span>Reading</span><span class="try">Take a peek</span></button></li>
-        <li><canvas data-sprite="travel" data-anim="280" aria-hidden="true"></canvas><span>Travelling</span></li>
-        <li><canvas data-sprite="coding" data-anim="300" aria-hidden="true"></canvas><span>Coding</span></li>
-        <li class="geo"><button class="geobtn" id="geoBtn" type="button" aria-expanded="false" aria-controls="flagGame"><canvas data-sprite="flags" data-anim="320" aria-hidden="true"></canvas><span>Geography</span><span class="try">Guess the flag</span></button></li>
-        <li><canvas data-sprite="chart" data-anim="260" aria-hidden="true"></canvas><span>Investing</span></li>
-      </ul>
-      <div class="flaggame" id="flagGame" role="region" aria-label="Guess the flag" hidden>
-        <canvas class="flag" id="flagCv" role="img" aria-label="A flag"></canvas>
-        <p class="q" id="flagQ">Whose flag is this?</p>
-        <p class="prog" id="flagProg"></p>
-        <div class="opts" id="flagOpts" role="group" aria-labelledby="flagQ"></div>
-        <p class="res" id="flagRes" role="status"></p>
-        <div class="row"><span class="score" id="flagScore">Score: 0/10</span><span class="acts"><button class="btn reset" id="flagReset" type="button">Reset</button><button class="btn main" id="flagNext" type="button">Next flag</button></span></div>
+      <h3>Languages I write</h3>
+      <ul class="langs"><li>Rust</li><li>Python</li><li>TypeScript</li><li>Kotlin</li><li>Go</li><li>SQL</li></ul>
+      <h3>Off the clock</h3>
+      <ul class="langs"><li>Gym</li><li>Travelling</li><li>Coding</li><li>Investing</li>
+        <li class="play"><button type="button" data-book-open aria-expanded="false" aria-controls="peekBook">Reading, take a peek</button></li>
+        <li class="play"><button type="button" id="geoBtn" aria-expanded="false" aria-controls="flagGame">Geography, guess the flag</button></li></ul>
+      <div id="flagGame" class="game" role="region" aria-label="Guess the flag" hidden>
+        <canvas id="flagCv" width="40" height="30" role="img" aria-label="A flag"></canvas>
+        <div><p id="flagQ">Whose flag is this?</p><div id="flagOpts"></div><p id="flagRes" role="status"></p><button type="button" id="flagNext">Next flag</button></div>
       </div>
       <div class="bookgame" id="peekBook" data-flipbook data-src="books/book.json" role="region" aria-label="A book to flip through" hidden></div>
+      <footer>© 2027 Alen George</footer>
     </div>
-    <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2027 Alen George</p></footer>
   </section>
 
-  <section class="room contact" id="hello" aria-labelledby="hello-h" role="dialog" hidden>
-    <svg class="stars" id="stars" aria-hidden="true"></svg>
-    <button class="back" type="button" data-close>Back to the beach</button>
-    <div class="wrap">
-      <div class="sky" aria-hidden="true">
-        <canvas class="moon" data-sprite="moon"></canvas>
-        <canvas class="plane" data-sprite="paper-plane" data-anim="200"></canvas>
-      </div>
-      <h2 id="hello-h" class="hand center">Got an adventure?</h2>
-      <!-- fx-08: the note that came out of the bottle: the quip and the address on paper, a stamp lands on it when the address is copied -->
-      <div class="note" id="note">
-        <canvas class="stamp" data-sprite="stamp" aria-hidden="true"></canvas>
-        <p class="quip">I'm always looking for the next challenge, a new opportunity, and room to keep growing. If you have something in mind, I'd love to hear about it.</p>
-        <div class="mail">
-          <a href="mailto:contact@alengeorge.com">contact@alengeorge.com</a>
-          <button class="copy" id="copy" type="button">Copy</button>
-          <span class="sr" id="copied" role="status"></span>
-        </div>
-        <canvas class="nbottle" data-sprite="bottle-open" data-anim="110" data-hold="0:4600" aria-hidden="true"></canvas>
-      </div>
-      <ul class="links social" aria-label="Resume and elsewhere">
-        <li><a class="btn resume" id="resume" href="files/Alen-George-Resume.pdf" data-href="files/Alen-George-Resume.pdf" aria-haspopup="dialog"><canvas data-sprite="scroll" aria-hidden="true"></canvas>Resume</a></li>
-        <li><a class="btn" href="https://github.com/not0aag" target="_blank" rel="noopener"><canvas data-sprite="ic-github" aria-hidden="true"></canvas>GitHub<span class="sr"> (opens in new tab)</span></a></li>
-        <li><a class="btn" href="https://www.linkedin.com/in/alenaijugeorge" target="_blank" rel="noopener"><canvas data-sprite="ic-linkedin" aria-hidden="true"></canvas>LinkedIn<span class="sr"> (opens in new tab)</span></a></li>
-      </ul>
+  <section class="sheet" id="hello" data-room="3" aria-labelledby="hello-h">
+    <div class="in text">
+      <h2 id="hello-h">Got an adventure?</h2>
+      <p class="say">I'm always looking for the next challenge, a new opportunity, and room to keep growing. If you have something in mind, I'd love to hear about it.</p>
+      <p class="mail"><a href="mailto:contact@alengeorge.com">contact@alengeorge.com</a> <button class="copy" id="copy" type="button">Copy</button></p>
+      <p class="acts"><a class="btn" id="resume" href="files/Alen-George-Resume.pdf" aria-haspopup="dialog">Resume</a><a href="https://github.com/not0aag" target="_blank" rel="noopener">GitHub</a><a href="https://www.linkedin.com/in/alenaijugeorge" target="_blank" rel="noopener">LinkedIn</a></p>
+      <footer>© 2027 Alen George</footer>
     </div>
-    <dialog class="scrollview" id="cv" aria-labelledby="cv-h">
-      <h2 id="cv-h" class="sr">My resume</h2>
-      <div class="rod top" aria-hidden="true"><i class="knob l"></i><i class="knob r"></i><i class="seal"><canvas class="a" data-sprite="seal" aria-hidden="true"></canvas><canvas class="b" data-sprite="seal" data-f="1" aria-hidden="true"></canvas></i></div>
-      <div class="paper"><div class="sheet" id="cvSheet"></div></div>
-      <div class="rod bottom" aria-hidden="true"><i class="knob l"></i><i class="knob r"></i></div>
-      <div class="cvbar" id="cvBar">
-        <a class="btn" id="cvDown" href="files/Alen-George-Resume.pdf" download>Download PDF</a>
-        <a class="btn" id="cvTab" href="files/Alen-George-Resume.pdf" target="_blank" rel="noopener">Open in new tab<span class="sr"> (opens in new tab)</span></a>
-        <button class="btn main" type="button" id="cvClose">Roll it up</button>
-      </div>
-    </dialog>
-    <ul class="builtwith" aria-label="Languages I build with"><li title="Rust"><canvas data-sprite="lang-rust" aria-hidden="true"></canvas><span class="sr">Rust</span></li><li title="Python"><canvas data-sprite="lang-python" aria-hidden="true"></canvas><span class="sr">Python</span></li><li title="TypeScript"><canvas data-sprite="lang-ts" aria-hidden="true"></canvas><span class="sr">TypeScript</span></li><li title="Kotlin"><canvas data-sprite="lang-kotlin" aria-hidden="true"></canvas><span class="sr">Kotlin</span></li><li title="Go"><canvas data-sprite="lang-go" aria-hidden="true"></canvas><span class="sr">Go</span></li><li title="SQL"><canvas data-sprite="lang-sql" aria-hidden="true"></canvas><span class="sr">SQL</span></li></ul>
-    <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2027 Alen George</p></footer>
   </section>
 </main>
 
-<script src="js/pixel.js?v=1798001717" defer></script>
-<script src="js/sprites.js?v=1798001717" defer></script>
-<script src="js/projects.js?v=1798001717" defer></script>
-<script src="js/scene.js?v=1798001717" defer></script>
-<script src="js/site.js?v=1798001717" defer></script>
-<script src="js/flipbook.js?v=1798001717" defer></script>
+<button class="back" id="back" type="button">Back</button>
+<nav id="tabs" aria-label="Sections"><a href="#projects">Projects</a><a href="#about">About</a><a href="#hello">Say hi</a></nav>
+<div class="tools"><button type="button" id="sound" aria-pressed="true">Sound on</button><button type="button" id="motion" aria-pressed="false">Pause</button></div>
+<p class="sr" id="said" role="status"></p>
+
+<dialog id="cv" aria-label="My resume">
+  <div class="cvbar"><a class="btn" href="files/Alen-George-Resume.pdf" download>Download PDF</a><a href="files/Alen-George-Resume.pdf" target="_blank" rel="noopener">Open in new tab</a><button type="button" id="cvClose">Close</button></div>
+  <div id="cvSheet"></div>
+</dialog>
+
+<script src="js/engine.js?v=1" defer></script>
+<script src="js/tones.js?v=1" defer></script>
+<script src="js/people.js?v=1" defer></script>
+<script src="js/plants.js?v=1" defer></script>
+<script src="js/beach.js?v=1" defer></script>
+<script src="js/projects.js?v=1" defer></script>
+<script src="js/site.js?v=1" defer></script>
+<script src="js/flipbook.js?v=1" defer></script>
 </body>
 </html>

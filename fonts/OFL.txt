@@ -1,13 +1,11 @@
 Fonts in this folder (latin subset):
 
-  jersey10-latin.woff2       Jersey 10, by Sarah Cadigan-Fried (SIL Open Font License 1.1)
+  patrick-hand-latin.woff2   Patrick Hand, by Patrick Wagesreiter (used only for the name)
 
-  patrick-hand-latin.woff2   Patrick Hand, by Patrick Wagesreiter (used only for the name in the sun)
 
-Copyright &copy; 2019–2025 Lee Minseo (quiple@quiple.dev)
 Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
 
-Both fonts are licensed under the SIL Open Font License, Version 1.1.
+The font is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 <https://openfontlicense.org>
 
