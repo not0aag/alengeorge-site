@@ -1308,3 +1308,33 @@ h2, h3, .info h3 { text-wrap: balance; }
   .info .num b { font-size: 24px; line-height: 28px; white-space: nowrap; }
   .info .num span { line-height: 20px; }
 }
+
+/* projects: the words sit in their own box. The same beach shows through it, blurred, so palms, nets and boats never tangle with the text.
+   The box is a layer beside the words, not around them: the words can fade when the project changes while the blur stays put. */
+.info { position: relative; z-index: 0; padding: 20px 20px 22px; }
+.info::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; clip-path: var(--clip);
+  background: rgba(30, 15, 38, .88); box-shadow: inset 0 0 0 3px rgba(255, 225, 200, .26); }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .info::before { background: rgba(38, 18, 46, .5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+}
+.info .card { transition: opacity .16s ease, transform .16s ease; }
+.info.swap { opacity: 1; transform: none; }
+.info.swap .card { opacity: 0; transform: translateY(6px); }
+html.still .info .card { transition: none; }
+.info .num span, .info .count { color: #ecd9cf; }
+@media (max-width: 1080px) {   /* the count sits between the two arrows, so the box starts under them */
+  .info { padding: 0 16px 20px; }
+  .info::before { top: 56px; }
+  .info .count { margin-bottom: 22px; }
+}
+@media (min-width: 640px) and (max-width: 1080px) and (min-aspect-ratio: 5/4) {   /* beside the video: the count comes back inside */
+  .player { --side: clamp(240px, 32vw, 360px); }
+  .info { padding: 16px 16px 18px; }
+  .info::before { top: 0; }
+  .info .count { margin-bottom: 0; }
+}
+@media (min-width: 1081px) and (min-aspect-ratio: 5/4) {
+  .player { --side: clamp(330px, 27vw, 430px); }
+  .info { padding: 24px 24px 28px; }
+}
+@media print { .info::before { display: none; } }
