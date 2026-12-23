@@ -285,11 +285,11 @@
     'bottle-open': { cell: [6, 10], frames: bottleOpen, ink: { e: ['#3f9a8c'], a: ['#a8e0c4', '#1f5a62'], h: ['#5fb8a0', '#2f8a84'], i: ['#a8e0c4', '#2f8a84'], H: ['#a8e0c4', '#1f5a62'], d: ['#5fb8a0', '#1f5a62'], m: ['#eaf4f4', '#173a44'], w: ['#ffffff', '#5fb8a0'], p: ['#a8794a', '#fff4e6'], C: ['#ffcf8a', '#8a4a2e'] } }
   });
 
-  /* a chalk arrow with a loop in it, curling down to the right */
+  /* a chalk arrow curving over and down to the right */
   const arrow = times(4, (f) => {
-    const n = f === 2 ? 1 : 0, S = sheet(15, 8), w = f & 1;
-    S.line(2, 0, w ? '_.~X~._' : '_.-X-._', 'a').line(0, 1, "-'  / \\  `.", 'a').line(3, 2, '(   )   \\', 'a').line(3, 3, w ? "`-~-'" : "`-.-'", 'a');
-    S.line(11, 3, n ? '\\' : '|', 'a').line(11 + n, 4, '|', 'a').line(11 + n, 5, '|', 'a').line(9 + n, 6, '\\###/', 'a').line(10 + n, 6, '###', 'h').line(10 + n, 7, '\\#/', 'a').line(11 + n, 7, '#', 'h');
+    const n = f === 2 ? 1 : 0, S = sheet(15, 8);
+    S.line(3, 0, '_.--==--.', 'a').line(1, 1, ".-'       `.", 'a').line(0, 2, "'", 'a').line(12, 2, '\\', 'a').line(12, 3, '|', 'a').line(12, 4, '|', 'a');
+    S.line(9, 4 + n, '\\', 'a').line(15 - 1, 4 + n, '/', 'a').line(10, 5 + n, '\\ | /'.slice(0, 5), 'a').line(11, 6 + n, '\\|/', 'a').line(12, 7, n ? '|' : 'v', 'a');
     return S.done();
   });
   Sprites.add({ arrow: { cell: [6, 10], frames: arrow, ink: { a: ['#fff4e6', '#2a1018'], h: ['#d8c4b0', '#fff4e6'] } } });

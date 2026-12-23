@@ -6,7 +6,7 @@
 canvas[data-sprite], .chip canvas, .film, .rail, .flaggame .flag, #about .sand, #hello .note canvas, .scrollview .seal canvas, .sound canvas, .fb-art, .fb-orn { image-rendering: auto; }
 
 /* home: his name is ordinary lettering on the sun; the doors are drawn by the scene, the links lie over them */
-.sun h1 { text-shadow: 0 2px 0 rgba(255, 233, 176, .55), 0 0 18px rgba(255, 226, 160, .55); font-weight: 400; transition: opacity .3s var(--ease); }
+.sun h1 { transform: translateY(-21%); line-height: .86; text-shadow: 0 2px 0 rgba(255, 233, 176, .55), 0 0 18px rgba(255, 226, 160, .55); font-weight: 400; transition: opacity .3s var(--ease); }
 .sun h1 br { display: block; }
 body.in-room .sun h1, body.in-room .spot, body.in-room .points, body.in-room .net-handle { opacity: 0; pointer-events: none; }
 .spot { transition: opacity .3s var(--ease); }
@@ -21,11 +21,11 @@ html.arrive .spot { opacity: 1; }
 .sound canvas { width: auto; height: auto; }
 .sound:not(.waiting) canvas, #sound[aria-pressed="true"]:not(.waiting) canvas { animation: none; }
 .motion .mi { font: 600 18px/28px var(--art); text-align: center; color: #ffe9b0; filter: none; }
-.motion .mi::before { content: "||"; position: static; width: auto; height: auto; background: none; clip-path: none; letter-spacing: 0; }
+.motion .mi::before { content: "||"; content: "||" / ""; position: static; width: auto; height: auto; background: none; clip-path: none; letter-spacing: 0; }
 .motion .mi::after { display: none; }
-.motion[aria-pressed="true"] .mi::before { content: "|>"; width: auto; height: auto; clip-path: none; }
+.motion[aria-pressed="true"] .mi::before { content: "|>"; content: "|>" / ""; width: auto; height: auto; clip-path: none; }
 .bar nav a { position: relative; }
-.bar nav a::after { content: "~~~~~~~~~~~~" !important; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 12px !important; overflow: hidden; font: 600 12px/12px var(--art) !important; color: #ffb76b; background: none !important; opacity: 0; transition: opacity .2s; text-shadow: none; -webkit-mask: none !important; mask: none !important; transform: none !important; animation: none !important; }
+.bar nav a::after { content: "~~~~~~~~~~~~" !important; content: "~~~~~~~~~~~~" / "" !important; position: absolute; left: 12px !important; right: 12px !important; width: auto !important; margin: 0 !important; translate: none !important; bottom: 3px; height: 12px !important; overflow: hidden; font: 600 12px/12px var(--art) !important; color: #ffb76b; background: none !important; opacity: 0; transition: opacity .2s; text-shadow: none; -webkit-mask: none !important; mask: none !important; transform: none !important; animation: none !important; }
 .bar nav a[aria-current="page"]::after { opacity: 1; }
 
 /* pages: nothing painted behind them but the evening itself, with a light shade so words stay easy to read */
@@ -34,7 +34,7 @@ html.arrive .spot { opacity: 1; }
 .room h2.hand, .room h3.hand-s, .room h2 { color: #fff1e4; text-shadow: 0 3px 0 #2a1226, 0 0 14px rgba(24, 10, 30, .8); }
 .room .skills .sk, .room .langs li, .room .things li > span, .room .things .geobtn > span:not(.try) { text-shadow: 0 2px 0 #1f0f28, 0 0 8px rgba(24, 10, 30, .9); }
 .room .back { color: #ffcf8a; text-shadow: 0 2px 0 #1f0f28; }
-.room .back::before { content: "<-"; width: auto; height: auto; background: none; clip-path: none; font: 600 16px/1 var(--art); }
+.room .back::before { content: "<-"; content: "<-" / ""; width: auto; height: auto; background: none; clip-path: none; font: 600 16px/1 var(--art); }
 @media (max-width: 559px) { .room { background: linear-gradient(180deg, rgba(28, 15, 38, .42), rgba(26, 14, 36, .62)); } }
 
 /* the project player */
@@ -44,13 +44,13 @@ html.arrive .spot { opacity: 1; }
 .slide .film { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; background: #160b10; }
 .slide.none::after { content: "This film didn't load."; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
 .nav { z-index: 3; background: #ffe9b0; }
-.nav::before { content: ">"; width: auto; height: auto; inset: 0; background: none; clip-path: none; color: var(--ink); font: 600 30px/52px var(--art); text-align: center; }
-.nav.prev::before { content: "<"; transform: none; }
-.screen::after { content: "|>"; width: auto; height: 72px; inset: 0; margin: auto; background: none; clip-path: none; filter: none; color: #fff4e6; font: 600 60px/72px var(--art); text-align: center; text-shadow: 0 4px 0 #120707; }
+.nav::before { content: ">"; content: ">" / ""; width: auto; height: auto; inset: 0; background: none; clip-path: none; color: var(--ink); font: 600 30px/52px var(--art); text-align: center; }
+.nav.prev::before { content: "<"; content: "<" / ""; transform: none; }
+.screen::after { content: "|>"; content: "|>" / ""; width: auto; height: 72px; inset: 0; margin: auto; background: none; clip-path: none; filter: none; color: #fff4e6; font: 600 60px/72px var(--art); text-align: center; text-shadow: 0 4px 0 #120707; }
 .chip { background: #f6f2e8; padding: 0; display: grid; place-items: center; overflow: hidden; clip-path: none; box-shadow: inset 0 0 0 2px #6a3328; opacity: .78; }
 .chip canvas { width: auto !important; height: auto !important; clip-path: none; zoom: .84; }
 .chip.on { background: #ffe9b0; box-shadow: inset 0 0 0 3px #f0561c; }
-.info .btn.go::before { content: "|>"; width: auto; height: auto; background: none; clip-path: none; color: #c23c14; font: 600 16px/1 var(--art); }
+.info .btn.go::before { content: "|>"; content: "|>" / ""; width: auto; height: auto; background: none; clip-path: none; color: #c23c14; font: 600 16px/1 var(--art); }
 .info .btn.code.second canvas { width: auto !important; height: auto !important; }
 .info::before, #about .say::before { box-shadow: inset 0 0 0 2px rgba(255, 225, 200, .30); clip-path: none; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
@@ -69,10 +69,8 @@ html.arrive .spot { opacity: 1; }
 /* Say hi */
 .sky .plane { width: auto; height: auto; }
 #hello .note { box-shadow: inset 0 0 0 2px #e0c9a4, 6px 8px 0 rgba(20, 10, 16, .8); }
-#hello .note::before { content: ".-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-"; height: 14px; top: -14px; overflow: hidden; white-space: nowrap; background: #e9d6b8; color: #a8683c; font: 600 12px/14px var(--art); text-align: left; }
-#hello .note::after { content: "\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/"; bottom: -12px; height: 12px; overflow: hidden; white-space: nowrap; background: none; color: #fff4e6; font: 600 12px/12px var(--art); text-align: left; }
-#hello .note .nbottle { left: -58px; bottom: -34px; }
-@media (max-width: 559px) { #hello .note .nbottle { left: -6px; bottom: -44px; } }
+#hello .note::before { content: ".-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-"; content: ".-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-" / ""; height: 14px; top: -14px; overflow: hidden; white-space: nowrap; background: #e9d6b8; color: #a8683c; font: 600 12px/14px var(--art); text-align: left; }
+#hello .note::after { content: "\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/"; content: "\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/" / ""; bottom: -12px; height: 12px; overflow: hidden; white-space: nowrap; background: none; color: #fff4e6; font: 600 12px/12px var(--art); text-align: left; }
 .toss { position: fixed; z-index: 60; pointer-events: none; font: 600 16px/1 var(--art); font-style: normal; }
 .scrollview .knob { background: #5e2f1f; box-shadow: none; }
 
@@ -82,9 +80,14 @@ html.arrive .spot { opacity: 1; }
 .shorefoot .sfname { position: static; }
 .credits { max-width: 640px; margin: 0 auto; color: #ecd9cf; font-size: 16px; line-height: 24px; text-align: center; text-shadow: 0 2px 0 #1f0f28; }
 .credits summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: #ffcf8a; }
-.credits summary::before { content: "[+]"; font: 600 14px/1 var(--art); margin-right: 8px; } .credits[open] summary::before { content: "[-]"; }
+.credits summary::before { content: "[+]"; content: "[+]" / ""; font: 600 14px/1 var(--art); margin-right: 8px; } .credits[open] summary::before { content: "[-]"; content: "[-]" / ""; }
 .credits p { margin: 0 0 14px; } .credits a { color: #ffcf8a; }
 
 /* without JavaScript: the same beach, set as plain text over the sunset's colours */
 .plain { position: absolute; inset: 0; margin: 0; overflow: hidden; font: 600 calc(100vw / 96)/1 var(--art); color: rgba(43, 18, 26, .62); white-space: pre; }
 @media print { .shorefoot { display: block; } }
+
+/* nothing made of characters is ever tilted: it only moves up and down */
+@keyframes sway { 50% { transform: translateY(-3px); } }
+#hello .note .nbottle { left: -92px; bottom: -30px; }
+@media (max-width: 1040px) { #hello .note .nbottle { left: 8px; bottom: -48px; } }

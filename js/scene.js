@@ -202,7 +202,7 @@
 
   /* ---------- the hour ---------- */
   // how late it is: 0 on the beach, later in each page. A wave carries the change across the grid.
-  const HOUR = { '': 0, projects: .84, about: .92, hello: 1 };
+  const HOUR = { '': 0, projects: .84, about: .92, hello: 1, lost: .5 };
   const eve = { from: 0, to: 0, p: 1, dir: 1, night: 0, moon: 0, moonTo: 0 };
   function goTo(id) {
     const to = HOUR[id || ''] || 0; eve.moonTo = id === 'hello' ? 1 : 0;
@@ -439,7 +439,7 @@
   // a figure is lettered to fit its height: a head, shoulders, cloth, and legs that take four different steps
   const WALK = [['/', '\\'], ['|', '\\'], ['|', '|'], ['/', '|']];
   function person(x, y, h, o = {}) {
-    if (eve.night > .97) return; const n = Math.max(4, Math.round(h / G.ch)), big = n >= 7, w = big ? 2 : 1, c = Math.round(x / G.cw - w / 2), r0 = Math.round(y / G.ch) - n, a = 1 - eve.night * .35, k = sunSide(x), woman = o.look === 'woman', step = o.ph === undefined ? -1 : Math.floor(((o.ph / TAU) % 1 + 1) % 1 * 4), legs = Math.max(1, Math.round(n * (woman ? .16 : .42)));
+    if (eve.night > .97) return; const n = Math.max(4, Math.round(h / G.ch)), big = n >= 6, w = big ? 2 : 1, c = Math.round(x / G.cw - w / 2), r0 = Math.round(y / G.ch) - n, a = 1 - eve.night * .35, k = sunSide(x), woman = o.look === 'woman', step = o.ph === undefined ? -1 : Math.floor(((o.ph / TAU) % 1 + 1) % 1 * 4), legs = Math.max(1, Math.round(n * (woman ? .16 : .42)));
     const K = inkAt(INK), LIT = mix(rgb('#ffb76b'), DUSKINK, eve.night), COAT = inkAt(o.cloth || '#5a2c24');
     const solid = (cc, r, s) => { G.put(cc, r, code(s), COAT, K, a); }, limb = (cc, r, s, warm) => { if (cc < 0 || r < 0 || cc >= G.cols || r >= G.rows) return; const B = G.bg(), j = (r * G.cols + cc) * 4; for (let z = 0; z < 3; z++) B[j + z] += (K[z] - B[j + z]) * .5 * a; G.put(cc, r, code(s), warm ? LIT : K, null, a); };
     const arm = (r, l, rr) => { for (const [cc, s, warm] of [[c - 1, l, k < 0], [c + w, rr, k > 0]]) G.put(cc, r, code(s), warm ? LIT : COAT, K, a); }; const edgeOf = (r, l, rr) => { limb(c - 1, r, l, k < 0); limb(c + w, r, rr, k > 0); };

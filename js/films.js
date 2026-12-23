@@ -22,7 +22,8 @@ window.FilmStage = (cv) => {
     oval(x, y, rx, ry) { G.oval(x * G.cw, y * G.ch, rx * G.cw, ry * G.ch); return K; },   // rx in columns, ry in rows: a round thing has ry = rx * .6
     poly(p) { G.poly(p.map((v, i) => v * (i & 1 ? G.ch : G.cw))); return K; }
   };
-  function size(w) { G.size(w, w / 1.2, w / C); cv.style.width = cv.style.height = ''; }
+  // always exactly 90 x 45 cells, set a touch larger than shown, so the page scales them down cleanly
+  function size(w) { const d = window.devicePixelRatio || 1, X = Math.ceil(w / C * d), Y = Math.round(X * 1.667); G.size(C * X / d - .01, R * Y / d - .01, X / d); cv.style.width = cv.style.height = ''; }
   function show(film, t) { last = [film, t]; if (!G.cols) return; film.draw(K, t); G.show(); }
   return { size, show, K };
 };
