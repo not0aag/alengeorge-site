@@ -42,8 +42,12 @@
     return out;
   }
   // the film's first picture as letters, so it can fly in with the words
-  const tiny = document.createElement('canvas'), INK = [...'.:-=+*oxO%#8@'].map((c) => c.charCodeAt(0));
-  function film36() { const m = poster(shown), b = $('#p-pic').getBoundingClientRect(), nx = 36, ny = 26, o = []; if (!m.complete || !m.naturalWidth) return o; tiny.width = nx; tiny.height = ny; const g = tiny.getContext('2d', { willReadFrequently: true }); g.drawImage(m, 0, 0, nx, ny); const d = g.getImageData(0, 0, nx, ny).data, z = b.width / nx / .6 * 1.05; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = (y * nx + x) * 4, l = (d[i] * .4 + d[i + 1] * .5 + d[i + 2] * .1) / 255, k = 1.25, Y = b.top + (y + .5) * b.height / ny; if (Y > H + 10 || Y < 0) continue; o.push({ x: b.left + (x + .5) * b.width / nx, y: Y, ch: INK[clamp(l * 15 | 0, 0, 12)], r: Math.min(255, d[i] * k + 24), g: Math.min(255, d[i + 1] * k + 8), b: Math.min(255, d[i + 2] * k + 30), a: 1, size: z, title: -9 }); } return o; }
+  const INK = [...'.:-=+*oxO%#8@'].map((c) => c.charCodeAt(0)), NX = 36, NY = 26;
+  function film36() {
+    const o = [], q = window.STILLS && P[shown] && STILLS[P[shown].icon]; if (!q) return o; const s = atob(q), b = $('#p-pic').getBoundingClientRect(), z = b.width / NX / .6 * 1.05;
+    for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) { const i = (y * NX + x) * 2, v = s.charCodeAt(i) | s.charCodeAt(i + 1) << 8, R = (v >> 11) * 8.2, G = (v >> 5 & 63) * 4.05, B = (v & 31) * 8.2, l = (R * .4 + G * .5 + B * .1) / 255, Y = b.top + (y + .5) * b.height / NY; if (Y > H + 10 || Y < 0) continue; o.push({ x: b.left + (x + .5) * b.width / NX, y: Y, ch: INK[clamp(l * 15 | 0, 0, 12)], r: Math.min(255, R * 1.25 + 24), g: Math.min(255, G * 1.25 + 8), b: Math.min(255, B * 1.25 + 30), a: 1, size: z, title: -9 }); }
+    return o;
+  }
 
   // ---- one move at a time. a: what we leave, b: what comes, m: 0..1
   let now = { v: '', i: -1 }, tr = null, next = null, shown = -1, tap = null; const deep = () => (!tr ? (now.v ? 1 : 0) : !tr.a.v ? tr.m : !tr.b.v ? 1 - tr.m : 1);
@@ -67,7 +71,7 @@
     if (to.v === 'project' && a.v !== 'project' && shown !== to.i && !a.v) { shown = to.i; fill(to.i); EL.project.scrollTop = 0; }
     if (!a.v && to.v && to.v !== 'project') EL[to.v].scrollTop = 0;
     tr = { a, b: to, m: 0, T: !a.v || !to.v ? 1300 : ROOM[a.v] !== ROOM[to.v] ? 1150 : 850, fl: [], from: null }; film(); show(); if (calm()) { if (to.v === 'project' && shown !== to.i) { shown = to.i; fill(to.i); EL.project.scrollTop = 0; } arrive(); return; }
-    plan(); show(); hush(1); kick();
+    try { plan(); } catch (e) { arrive(); return; } show(); hush(); kick();
   }
   function arrive() { const a = tr.a; now = tr.b; if (a.v && now.v && ROOM[a.v] !== ROOM[now.v]) scene.settle(); tr = null; show(); pose(); film(); focusIn(a); tap = null; kick(); if (now.v === 'projects') P.forEach((_, i) => poster(i)); if (now.v === 'project') { poster((now.i + 1) % P.length); poster((now.i + P.length - 1) % P.length); } if (next) { const n = next; next = null; move(n); } }
   let byKey = false; function focusIn(a) { if (!byKey) return; const el = !now.v ? $$('#tabs a')[Math.max(0, ROOM[a.v] - 1)] : now.v === 'projects' && a.v === 'project' ? $$('#rows a')[a.i] : EL[now.v].querySelector('h2'); if (el) { if (el.tagName === 'H2') el.tabIndex = -1; el.focus({ preventScroll: true }); } }

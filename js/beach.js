@@ -13,7 +13,7 @@
   const SEAS = [SEA, cool(SEA, [1.45, .82, 1.15], .45), cool(SEA, [1.02, .78, 1.75], .62), cool(SEA, [.72, .84, 1.95], .72)], SANDS = [SAND0, cool(SAND0, [1.4, .82, 1.2], .5), cool(SAND0, [1.0, .8, 1.7], .66), cool(SAND0, [.75, .84, 1.9], .76)], SKYS = [SKY0, SKY1, SKY2, SKY3];
   const mixT = (a, b, t, o) => { for (let i = 0; i < o.length; i++) o[i] = a[i] + (b[i] - a[i]) * t; };
   // the evening in each room: sky, glow by the horizon, how light things are, how far the sun is gone, stars, lamps
-  const EVE = [{ sky: 1, glow: 1, light: 1, sun: 0, star: .28, lamp: 0, day: 1, dim: 1 }, { sky: .60, glow: .46, light: .48, sun: 1, star: .45, lamp: .12, day: .42, dim: .42 }, { sky: .66, glow: .42, light: .42, sun: 1, star: .7, lamp: .55, day: .16, dim: .34 }, { sky: .70, glow: .20, light: .36, sun: 1, star: 1, lamp: 1, day: 0, dim: .28 }];
+  const EVE = [{ sky: 1, glow: 1, light: 1, sun: 0, star: .28, lamp: 0, day: 1, dim: 1 }, { sky: .60, glow: .37, light: .46, sun: 1, star: .45, lamp: .12, day: .42, dim: .42 }, { sky: .66, glow: .42, light: .42, sun: 1, star: .7, lamp: .55, day: .16, dim: .34 }, { sky: .70, glow: .20, light: .36, sun: 1, star: 1, lamp: 1, day: 0, dim: .28 }];
   const cS = chars(' ...::--=+=*oo'), cW = chars(' .-~~=~=+=*#'), cF = chars('.:~=*o%&@@'), cG = chars(' ..:.,;~~=='), cM = chars(' .--~~==-=+*'), cSun = chars('oxo%8%8&');
 
   function make(f, W, H) {
