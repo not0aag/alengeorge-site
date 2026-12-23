@@ -1309,3 +1309,8 @@ h2, h3, .info h3 { text-wrap: balance; }
   #about .skills li::after { left: 88px; top: 4px; }
   #about .langs { margin-top: 20px; }
 }
+@media (max-width: 600px) {   /* the number and its meaning share a line, so the row of projects stays on the first screen */
+  .info .num { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 6px 0 2px; text-align: left; max-width: 340px; }
+  .info .num b { font-size: 24px; line-height: 28px; white-space: nowrap; }
+  .info .num span { line-height: 20px; }
+}
