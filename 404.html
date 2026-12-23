@@ -4,160 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Page not found · Alen George</title>
-<meta name="theme-color" content="#3b1d33">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#07040f">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}</script>
 <style>
-  /* fx-09: a tiny beach at dusk, drawn in code below; the words sit in the dark top of the sky */
-  @font-face { font-family: "Jersey 10"; font-style: normal; font-weight: 400; font-display: swap; size-adjust: 160%; src: url(/fonts/jersey10-latin.woff2) format("woff2"); }
-  html, body { margin: 0; height: 100%; }
-  body { min-height: 100vh; min-height: 100svh; position: relative; overflow: hidden; color: #fff4e6; font: 400 16px/24px "Jersey 10", monospace; font-synthesis: none;
-    background: linear-gradient(180deg, #3b1d33 0, #7a2f4a 34%, #e98a6a 56%, #a8425e 58%, #432750 74%, #c78a52 76%, #854831 100%); }
-  canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
-  main { position: relative; z-index: 1; text-align: center; padding: max(48px, 9vh) 24px 0; }
-  h1 { font: 400 32px/40px "Jersey 10", monospace; margin: 0 0 8px; text-shadow: 2px 2px 0 #2a1018; }
-  p { margin: 0 0 24px; color: #f3dccd; text-shadow: 2px 2px 0 #2a1018; }
-  a { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 20px; background: #ffe9b0; color: #2a1009; font: 400 16px "Jersey 10", monospace; text-decoration: none;
-    box-shadow: 4px 4px 0 #2a1018, inset 0 -4px 0 #d9a066; }
-  a:hover { background: #fff4e6; }
-  a:active { translate: 2px 2px; box-shadow: 2px 2px 0 #2a1018, inset 0 -4px 0 #d9a066; }
-  a:focus-visible { outline: 3px solid #ffe9b0; outline-offset: 4px; }
-  @media (max-width: 420px) { h1 { font-size: 24px; line-height: 32px; } }
+@font-face{font-family:"IBM Plex Mono";font-weight:500;font-display:swap;src:url(/fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;font-display:swap;src:url(/fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Patrick Hand";font-display:swap;src:url(/fonts/patrick-hand-latin.woff2) format("woff2")}
+*{box-sizing:border-box}
+html{height:100%;background:#07040f;color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100%;color:#fff1e4;font:500 16px/1.55 "IBM Plex Mono",ui-monospace,Menlo,monospace}
+canvas{position:fixed;left:0;top:0}
+main{position:relative;text-align:center;padding:max(56px,11vh) 24px 40px;text-shadow:0 0 3px #07040f,0 0 12px #07040f}
+h1{margin:0 0 10px;font:400 clamp(38px,8vw,68px)/1.05 "Patrick Hand",cursive;text-wrap:balance}
+p{margin:0 auto 26px;max-width:34ch;color:#f0c4dc;text-wrap:balance}
+a{display:inline-block;min-height:46px;padding:11px 22px;border-radius:23px;background:#ffcf6b;color:#2a0f2c;font-weight:600;line-height:24px;text-decoration:none;text-shadow:none}
+a:focus-visible{outline:2px solid #ffcf6b;outline-offset:4px}
 </style>
 </head>
 <body>
-  <canvas id="b" role="img" aria-label="A small beach at dusk: a sheet of paper floats out on the sea, the waves wash up the sand over a 404 written there, and a crab walks along the waterline."></canvas>
-  <main>
-    <h1>The tide took this page</h1>
-    <p>Nothing here now, but the beach is still open.</p>
-    <a href="/">Back to the beach</a>
-  </main>
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+  <h1>The tide took this page</h1>
+  <p>Nothing here now, but the beach is still open.</p>
+  <a href="/">Back to the beach</a>
+</main>
 <script>
+/* A low sun and a few lines of water, in small letters. */
 (() => {
-  const cv = document.getElementById('b'), c = cv.getContext('2d');
-  const still = document.documentElement.classList.contains('still') || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let W = 0, H = 0, P = 2, HZ = 0, SH = 0, bg = null, t = 0, raf = 0, last = 0;
-  const SKY = ['#3b1d33', '#4b2240', '#5a2848', '#6a2c4c', '#7a2f4a', '#8c3a56', '#a8425e', '#c4566a', '#d96a5e', '#e98a6a', '#f2b06b'];
-  const SEA = ['#c4566a', '#a8425e', '#8c3a56', '#7a3a5c', '#6a3258', '#5a2c54', '#4b2a52', '#432750'];
-  const SAND = ['#cf9158', '#c78a52', '#bd7c48', '#b0693f', '#9c5838', '#854831'];
-  const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-  let g = c;
-  const px = (x, y, col, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  // a vertical blend through a list of colours, stepped with a 4x4 ordered dither (written straight into pixels)
-  const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-  function bands(img, y0, y1, cols) {
-    const d = img.data, q = cols.map(rgb), n = cols.length - 1;
-    for (let y = y0; y < y1; y++) {
-      const f = (y - y0) / Math.max(1, y1 - y0 - 1) * n, k = Math.min(n - 1, Math.floor(f)), fr = f - k;
-      for (let x = 0; x < W; x++) {
-        const col = BY[(y & 3) * 4 + (x & 3)] / 16 < fr ? q[k + 1] : q[k], i = (y * W + x) * 4;
-        d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
-      }
-    }
-  }
-  const CRAB = ['...e.....e...', '...k.....k...', 'cc..hhhhh..cc', 'c.chssssshc.c', '.ccsssssssscc', '...ddddddd...'];
-  const LEGS = ['..d.d...d.d..', '.d.d.....d.d.'], CK = { e: '#fff4e6', k: '#3a1c1f', c: '#c44a3a', h: '#f0561c', s: '#c44a3a', d: '#8a2a22' };
-  const SX = () => Math.round(W * .64);
-  const writ = ['.###...###...###', '.#.#..#..#..#.#.', '#..#..#..#.#..#.', '####..#..#.####.', '...#..#..#....#.', '...#...##.....#.'];
-  const INK = '#1e0e14', treeH = () => Math.round(Math.min(H - HZ * .62, H * .62, 300));
-  function trunk() {   // drawn again over the wash, so the waves run behind it
-    const pxx = Math.round(W * .05), TH = treeH();
-    for (let i = 0; i < TH; i++) px(Math.round(pxx + i * i / (TH * 3.2)), H - 1 - i, i % 5 === 4 ? '#2b1514' : INK, i < TH * .5 ? 5 : 4, 1);
-  }
-  function paintBg() {
-    bg = document.createElement('canvas'); bg.width = W; bg.height = H; g = bg.getContext('2d');
-    const img = g.createImageData(W, H);
-    bands(img, 0, HZ, SKY); bands(img, HZ, SH, SEA); bands(img, SH, H, SAND);
-    g.putImageData(img, 0, 0);
-    // the sun, half under the sea, lit from its top-left
-    const sx = SX(), R = Math.max(12, Math.round(Math.min(W, H) * .09));
-    for (let y = -R; y < 0; y++) for (let x = -R; x <= R; x++) {
-      const d = Math.hypot(x, y + .5); if (d > R) continue;
-      const hl = Math.hypot(x + R * .35, y + R * .55);
-      px(sx + x, HZ + y, d > R - 1.5 && x + y < -R * .5 ? '#ffe9b0' : hl < R * .55 ? '#ffab3f' : d > R - 1.5 && x > -R * .3 ? '#f0561c' : '#ff8a2a');
-    }
-    // a palm on the left, all one dark ink, its crown up against the bright sky
-    trunk();
-    const ink = INK, pxx = Math.round(W * .05), TH = treeH();
-    const tx = Math.round(pxx + TH / 3.2) + 2, ty = H - TH, FS = Math.max(1.6, TH / 70);
-    const L = FS * 21, line = (x0, y0, x1, y1, w) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) || 1; for (let q = 0; q <= n; q++) px(Math.round(x0 + (x1 - x0) * q / n), Math.round(y0 + (y1 - y0) * q / n), ink, w, 1); };
-    [-1.72, -1.3, -.92, -.5, -.12, .3, .72, 1.12, 1.55, 1.9].forEach((fan, k) => {
-      const a = fan - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), len = L * (.86 + .16 * Math.sin(k * 2.3));
-      const mx = tx + ca * len * .52, my = ty + sa * len * .5 - len * .14, ex = tx + ca * len, ey = ty + sa * len * .42 + len * (.34 + .3 * Math.abs(ca));
-      let ox = tx, oy = ty;
-      for (let n = 1; n <= 20; n++) {
-        const q = n / 20, x = (1 - q) ** 2 * tx + 2 * (1 - q) * q * mx + q * q * ex, y = (1 - q) ** 2 * ty + 2 * (1 - q) * q * my + q * q * ey;
-        const d = Math.hypot(x - ox, y - oy) || 1, ux = (x - ox) / d, uy = (y - oy) / d, ll = len * .27 * Math.sin(Math.PI * (.14 + .8 * q)) ** .8;
-        line(ox, oy, x, y, 2);
-        for (const v of [1, -1]) line(x, y, x + (ux * .75 - uy * v * .8) * ll, y + (uy * .75 + ux * v * .8) * ll * .8 + ll * (.35 + .35 * q), 1);
-        ox = x; oy = y;
-      }
-    });
-    px(tx - 2, ty + 1, '#2b1514', 3, 3); px(tx + 1, ty + 2, '#3a1c1f', 3, 3);
-    // 404, scratched into the dry sand above the reach of the waves
-    const wx = Math.round(W * .46 - 32), wy = SH + Math.round((H - SH) * .5);
-    writ.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { px(wx + i * 4, wy + j * 4, '#6a3328', 4, 3); px(wx + i * 4, wy + j * 4, '#4a241d', 4, 1); px(wx + i * 4, wy + j * 4 + 3, '#e0a868', 4, 1); } });
-    for (let i = 0; i < W / 18; i++) { const x = Math.floor(hash(i, 3) * W), y = SH + 8 + Math.floor(hash(i, 9) * (H - SH - 8)); px(x, y, hash(i, 4) < .5 ? '#e0a868' : '#8a4a2e'); }
-    g = c;
-  }
+  'use strict';
+  const cv = document.getElementById('c'), g = cv.getContext('2d'); if (!g) return;
+  const calmQ = matchMedia('(prefers-reduced-motion: reduce)'); let held = false; try { held = localStorage.getItem('motion') === 'off'; } catch (e) {}
+  const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t | 0);
+  const DEEP = [70, 26, 96], ROSE = [226, 62, 128], GOLD = [255, 190, 92], PALE = [255, 236, 190], INK = '=+*oxO%8', WATER = '.-~~=~=+', LINES = 9;
+  let W, H, D, back, hy, sx, R, t = 4, last = 0, raf = 0;
+  const type = (c, z) => { c.font = '600 ' + z + 'px "IBM Plex Mono",ui-monospace,monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; };
+  // the sky and the sun stay as they are, so they are drawn once
   function size() {
-    P = innerWidth >= 1600 ? 3 : 2;
-    W = Math.ceil(innerWidth / P); H = Math.ceil(innerHeight / P);
-    HZ = Math.round(H * .57); SH = Math.round(H * .75);
-    cv.width = W; cv.height = H; cv.style.width = W * P + 'px'; cv.style.height = H * P + 'px';
-    bg = null;
+    W = innerWidth; H = innerHeight; D = Math.min(2, devicePixelRatio || 1); hy = Math.round(H * .74); sx = W * .5; R = Math.min(W * .17, H * .13);
+    cv.width = W * D; cv.height = H * D; cv.style.width = W + 'px'; cv.style.height = H + 'px'; back = document.createElement('canvas'); back.width = cv.width; back.height = cv.height;
+    const b = back.getContext('2d'); b.scale(D, D); b.fillStyle = '#07040f'; b.fillRect(0, 0, W, H); b.save(); b.translate(sx, hy); b.scale(1.7, 1); const q = b.createRadialGradient(0, 0, R * .5, 0, 0, R * 4);
+    q.addColorStop(0, 'rgba(238,70,130,.55)'); q.addColorStop(.3, 'rgba(150,30,140,.28)'); q.addColorStop(1, 'rgba(60,16,90,0)'); b.fillStyle = q; b.fillRect(-R * 4, -R * 4, R * 8, R * 4); b.restore();
+    b.save(); b.beginPath(); b.rect(0, 0, W, hy); b.clip(); const s = b.createLinearGradient(0, hy, 0, hy - R * 1.6); s.addColorStop(0, 'rgba(226,62,128,.6)'); s.addColorStop(.45, 'rgba(255,170,80,.7)'); s.addColorStop(1, 'rgba(255,206,120,.75)'); b.fillStyle = s; b.beginPath(); b.arc(sx, hy - R * .6, R + 2, 0, 7); b.fill(); b.restore(); type(b, 9);
+    for (let y = hy - 4, j = 0; y > hy - R * 1.7; y -= 8, j++) for (let x = sx % 6 - 6; x < W; x += 6) { const d = Math.hypot(x - sx, y - (hy - R * .6)); if (d > R) continue; const h = (hy - y) / (R * 1.6); b.fillStyle = 'rgb(' + mix(h < .45 ? ROSE : GOLD, h < .45 ? GOLD : PALE, h < .45 ? h / .45 : (h - .45) / .6) + ')'; b.fillText(INK[hash(x, y) * 8 | 0], x, y); }
+    draw();
   }
-  const wash = (s) => { const p = (s % 7.5) / 7.5; return p < .42 ? Math.sin((p / .42) * Math.PI / 2) : Math.cos(((p - .42) / .58) * Math.PI / 2) ** 1.6; };
   function draw() {
-    if (!bg) paintBg();
-    c.drawImage(bg, 0, 0);
-    // glints on the sea under the sun, re-rolled a few times a second
-    const sx = SX(), st = Math.floor(t * 3);
-    for (let y = HZ + 1; y < SH - 2; y += 2) {
-      const r = (y - HZ) / (SH - HZ), span = 6 + r * 40;
-      for (let i = 0; i < 3; i++) { if (hash(y + i, st) < .35) continue; const x = Math.round(sx - span + hash(i, y + st) * span * 2), n = 1 + Math.floor(hash(y, i + st) * 4);
-        px(x, y, r < .3 ? '#ffe9b0' : r < .6 ? '#ffab3f' : '#f08a5d', n, 1); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(back, 0, 0); g.scale(D, D);
+    let y = hy + 7; for (let j = 0; j < LINES && y < H; j++) {
+      const u = j / (LINES - 1), z = 10 + 7 * u, w = z * .62, wide = R * (.55 + 1.5 * u); type(g, z);
+      for (let i = 0, x = (W % w) / 2; x < W + w; i++, x += w) {
+        const a = Math.sin(x * .021 / (.5 + u) + t * .7 + j * 1.9) + .6 * Math.sin(x * .053 - t * 1.1 + j * 4.1), tw = .5 + .5 * Math.sin(t * (1 + 1.6 * hash(i, j)) + hash(j, i) * 6.3), off = (x - sx + a * 9) / wide, road = Math.exp(-off * off), v = Math.min(1, road * (.45 + .75 * tw) + .10 * (a + 1.6) * (1 - .4 * u)); if (v < .06) continue;
+        g.globalAlpha = Math.min(1, .25 + v); g.fillStyle = 'rgb(' + (v < .4 ? mix(DEEP, ROSE, v / .4) : v < .75 ? mix(ROSE, GOLD, (v - .4) / .35) : mix(GOLD, PALE, (v - .75) / .25)) + ')'; g.fillText(WATER[Math.min(7, v * 8 | 0)], x, y + a * 1.2);
+      }
+      y += z * 1.15;
     }
-    // the page, out on the water, bobbing a pixel and leaning a little
-    const bx = Math.round(W * .3 + Math.sin(t * .12) * 6), by = HZ + Math.round((SH - HZ) * .45), bob = still ? 0 : Math.round(Math.sin(t * 1.6) * .6), lean = still ? 0 : Math.round(Math.sin(t * .8 + 1));
-    for (let j = 0; j < 13; j++) px(bx + (j < 4 ? lean : 0), by - 13 + j + bob, j % 4 === 3 ? '#e9e1d4' : '#fff4e6', 11, 1);
-    px(bx + 8 + lean, by - 13 + bob, SEA[2], 3, 1); px(bx + 9 + lean, by - 12 + bob, SEA[2], 2, 1); px(bx + 10 + lean, by - 11 + bob, SEA[2]);
-    px(bx + 8 + lean, by - 12 + bob, '#c9b7a6'); px(bx + 8 + lean, by - 11 + bob, '#c9b7a6', 2, 1);
-    for (const [ly, lw] of [[-10, 6], [-8, 8], [-6, 7], [-4, 5]]) px(bx + 2, by + ly + bob, '#8a7068', lw, 1);
-    px(bx, by - 1 + bob, SEA[3], 11, 2); px(bx - 3, by - 1 + bob, '#c9b7a6', 3, 1); px(bx + 11, by - 1 + bob, '#c9b7a6', 3, 1);
-    // the wash running up the sand: shallow water, a foam edge, and darker wet sand where it has just been
-    const reach = (H - SH) * .42, wv = still ? .55 : wash(t), wet = still ? .6 : Math.max(wv, wash(t - .9) * .92);
-    for (let x = 0; x < W; x++) {
-      const wob = Math.sin(x * .045 + t * .7) * 2 + Math.sin(x * .13) * 1;
-      const e = Math.round(SH + wv * reach + wob), ew = Math.round(SH + wet * reach + wob), dep = Math.max(0, e - SH);
-      if (ew > e) px(x, e, '#96543a', 1, ew - e);
-      // shallow water thins toward its edge: sea colour, then a lighter sheen where the sand shows through
-      const a1 = Math.round(dep * .45), a2 = Math.round(dep * .8);
-      px(x, SH, '#432750', 1, a1); px(x, SH + a1, '#5a2c54', 1, a2 - a1); px(x, SH + a2, '#7a3a5c', 1, dep - a2);
-      if (dep > 6 && hash(x / 7 | 0, Math.floor(t * .5)) > .6) px(x, SH + Math.round(dep * .6), '#a8425e');   // lace left by the last wave
-      px(x, e - 1, (x + Math.floor(t * 5)) % 9 < 6 ? '#fff4e6' : '#c9b7a6');
-      if ((x + st) % 5 === 0) px(x, e - 2, '#c9b7a6');
-    }
-    trunk();
-    // a crab, side-stepping along the wet sand, stopping now and then
-    const cyc = still ? 0 : t % 14, walk = cyc < 5 ? cyc / 5 : cyc < 7 ? 1 : cyc < 12 ? 1 - (cyc - 7) / 5 : 0;
-    const moving = !still && (cyc < 5 || (cyc >= 7 && cyc < 12)), leg = moving ? Math.floor(t * 8) % 2 : 0;
-    const kx = Math.round(W * .62 + walk * W * .16), ky = Math.round(SH + reach + 6);
-    CRAB.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const k = row[i]; if (k !== '.') px(kx + i, ky + j, CK[k]); } });
-    LEGS[leg].split('').forEach((k, i) => { if (k !== '.') px(kx + i, ky + CRAB.length, CK.d); });
+    g.globalAlpha = 1;
   }
-  function loop(now) {
-    raf = 0;
-    if (document.hidden) return;
-    if (now - last >= 100) { t += Math.min(.25, (now - last) / 1000); last = now; draw(); }
-    raf = requestAnimationFrame(loop);
-  }
-  const go = () => { if (still || raf || document.hidden) return; last = performance.now(); raf = requestAnimationFrame(loop); };
-  size(); draw(); go();
-  let rz = 0;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { size(); draw(); }, 120); });
-  document.addEventListener('visibilitychange', go);
+  const still = () => held || calmQ.matches;
+  function loop(now) { raf = 0; if (now - last > 80) { t += Math.min(.2, (now - last) / 1000); last = now; draw(); } go(); }
+  const go = () => { if (!raf && !still() && !document.hidden) raf = requestAnimationFrame(loop); };
+  size(); go(); if (document.fonts) document.fonts.load('600 12px "IBM Plex Mono"').then(size, () => {});
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (innerWidth !== W || innerHeight !== H) size(); }, 120); });
+  document.addEventListener('visibilitychange', go); if (calmQ.addEventListener) calmQ.addEventListener('change', go);
 })();
 </script>
 </body>

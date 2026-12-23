@@ -20,10 +20,10 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/touch-icon.png">
 <link rel="preload" href="fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=1">
-<link rel="stylesheet" href="css/flipbook.css?v=1">
-<noscript><style>body{overflow:auto}.sheet{position:static;visibility:visible!important}.in{opacity:1!important}#name{position:static}.back,.tools,#project,#rows,.play,.copy{display:none!important}</style></noscript>
+<link rel="stylesheet" href="css/site.css?v=3">
+<noscript><style>html,body{height:auto}body{overflow:auto}#c,.back,.tools,#project,#rows,.play,.copy{display:none!important}#name,#tabs{position:static;opacity:1!important}#name{padding:20px;text-align:center}#tabs{flex-wrap:wrap}.sheet{position:static;overflow:visible;visibility:visible!important;-webkit-mask-image:none;mask-image:none}.in{opacity:1!important;padding-top:40px}.text{margin-left:auto}.flat li+li{margin-top:34px}.flat p{margin-top:6px;max-width:70ch}</style></noscript>
 </head>
 <body class="wait">
 <canvas id="c" role="img" aria-label="A beach at sunset painted in small glowing letters: a family of three strolls by the water, two people sit close together on the sand, children play in the waves, a big fishing net dips into the sea, and flowers glow under the palms."></canvas>
@@ -33,8 +33,20 @@
   <section class="sheet" id="projects" data-room="1" aria-labelledby="work-h">
     <div class="in">
       <h2 id="work-h">Projects</h2>
-      <ol id="rows"></ol>
-      <noscript><p>The projects need JavaScript to play here. The code for all of them is on <a href="https://github.com/not0aag">GitHub</a>.</p></noscript>
+      <ol id="rows" role="list"></ol>
+      <!-- without JavaScript: the same words as js/projects.js; change both together -->
+      <noscript><p>The projects need JavaScript to play here. The code for all of them is on <a href="https://github.com/not0aag">GitHub</a>.</p>
+      <ol class="flat">
+        <li id="projects/VisualTaste"><h3>VisualTaste</h3><p>Python, PyTorch, FastAPI</p><p>A picture feed that learns what you like to look at, running entirely on your own computer.</p><p><b>47% to 71%</b> pictures a simulated user likes, before it learns and at its best</p><p class="acts"><a class="btn" href="https://not0aag.github.io/VisualTaste/">Try me</a><a href="https://github.com/not0aag/VisualTaste">Code</a></p></li>
+        <li id="projects/everything-is-fine"><h3>everything-is-fine</h3><p>Rust, Raft</p><p>A small database cluster on a fake clock that I break on purpose: crashed servers, cut cables, lost messages. Any failure can be replayed from one number.</p><p><b>10,000</b> simulated breakdowns run in 3.9 seconds</p><p class="acts"><a class="btn" href="https://not0aag.github.io/try/everything-is-fine">Try me</a><a href="https://github.com/not0aag/everything-is-fine">Code</a></p></li>
+        <li id="projects/benchfinder"><h3>BenchFinder</h3><p>TypeScript, Expo, PostGIS</p><p>A map of public benches: where they are, what shape they are in, and whether they have a backrest, shade or a view.</p><p><b>2,863</b> real benches loaded so far, and built to stay fast with far more</p><p class="acts"><a href="https://github.com/not0aag/benchfinder">Code</a></p></li>
+        <li id="projects/umbra"><h3>umbra</h3><p>Rust</p><p>Works out solar eclipses from NASA's raw planet data, down to where the Moon's shadow lands on Earth.</p><p><b>2.7 seconds</b> at most from the U.S. Naval Observatory's own eclipse times</p><p class="acts"><a class="btn" href="https://not0aag.github.io/try/umbra">Try me</a><a href="https://github.com/not0aag/umbra">Code</a></p></li>
+        <li id="projects/caustics"><h3>caustics</h3><p>Rust</p><p>Designs a clear acrylic block that bends sunlight into a picture on the wall. Simulated so far.</p><p><b>3.3%</b> off the picture it was designed for, in a simulation with ideal light</p><p class="acts"><a class="btn" href="https://not0aag.github.io/try/caustics">Try me</a><a href="https://github.com/not0aag/caustics">Code</a></p></li>
+        <li id="projects/echo-lab"><h3>echo-lab</h3><p>Go</p><p>Works out how sound moves down a real street: echoes off walls and pavement, bending round corners, softened by the air. Then it plays what you would hear there.</p><p><b>63 of 63</b> echoes in a test room matched an independent check</p><p class="acts"><a href="https://github.com/not0aag/echo-lab">Code</a></p></li>
+        <li id="projects/missed-it"><h3>missed-it</h3><p>Rust</p><p>Trip planners assume the bus is on time. This one rides your plan 2,000 times with simulated delays and tells you how often you make the transfer.</p><p><b>60%</b> of simulated rides make a change with 1.6 minutes to spare</p><p class="acts"><a class="btn" href="https://not0aag.github.io/try/missed-it">Try me</a><a href="https://github.com/not0aag/missed-it">Code</a></p></li>
+        <li id="projects/where-did-my-disk-go"><h3>where-did-my-disk-go</h3><p>Rust</p><p>Snapshots a folder and shows what was kept, moved, freed or new since last time, not just how big things are.</p><p><b>99.96%</b> of a file still recognised after adding one byte to it</p><p class="acts"><a href="https://github.com/not0aag/where-did-my-disk-go">Code</a></p></li>
+        <li id="projects/deja-view"><h3>deja-view</h3><p>Rust</p><p>Finds copies of a photo even after they were cropped, mirrored, rotated or saved again, and outlines the part they share.</p><p><b>85%</b> of copies found, with no false matches</p><p class="acts"><a class="btn" href="https://not0aag.github.io/try/deja-view">Try me</a><a href="https://github.com/not0aag/deja-view">Code</a></p></li>
+      </ol></noscript>
       <footer>© 2027 Alen George</footer>
     </div>
   </section>
@@ -58,20 +70,20 @@
       <h2 id="about-h">Hey, I'm Alen.</h2>
       <p class="say">I'm a software engineer at a bank in Toronto, and my favourite work is fixing things that break in tools customers rely on. Outside work, I build small apps for everyday annoyances, like one that finds every copy of the same photo on your laptop.</p>
       <h3>What I'm good at</h3>
-      <ul class="skills">
+      <ul class="skills" role="list">
         <li><b>System design</b><span>Picking the simplest setup that will hold up</span><a href="#projects/benchfinder">See BenchFinder</a></li>
         <li><b>Production debugging</b><span>Finding the root cause when real users notice</span><a href="#hello">Ask me about it</a></li>
         <li><b>Testing for failure</b><span>Breaking my own code before users can</span><a href="#projects/everything-is-fine">See everything-is-fine</a></li>
         <li><b>Applied ML</b><span>Small recommenders that learn what you like</span><a href="#projects/VisualTaste">See VisualTaste</a></li>
       </ul>
       <h3>Languages I write</h3>
-      <ul class="langs"><li>Rust</li><li>Python</li><li>TypeScript</li><li>Kotlin</li><li>Go</li><li>SQL</li></ul>
+      <ul class="langs" role="list"><li>Rust</li><li>Python</li><li>TypeScript</li><li>Kotlin</li><li>Go</li><li>SQL</li></ul>
       <h3>Off the clock</h3>
-      <ul class="langs"><li>Gym</li><li>Travelling</li><li>Coding</li><li>Investing</li>
+      <ul class="langs" role="list"><li>Gym</li><li>Travelling</li><li>Coding</li><li>Investing</li>
         <li class="play"><button type="button" data-book-open aria-expanded="false" aria-controls="peekBook">Reading, take a peek</button></li>
         <li class="play"><button type="button" id="geoBtn" aria-expanded="false" aria-controls="flagGame">Geography, guess the flag</button></li></ul>
       <div id="flagGame" class="game" role="region" aria-label="Guess the flag" hidden>
-        <canvas id="flagCv" width="40" height="30" role="img" aria-label="A flag"></canvas>
+        <canvas id="flagCv" width="400" height="300" role="img" aria-label="A flag"></canvas>
         <div><p id="flagQ">Whose flag is this?</p><div id="flagOpts"></div><p id="flagRes" role="status"></p><button type="button" id="flagNext">Next flag</button></div>
       </div>
       <div class="bookgame" id="peekBook" data-flipbook data-src="books/book.json" role="region" aria-label="A book to flip through" hidden></div>
@@ -92,7 +104,7 @@
 
 <button class="back" id="back" type="button">Back</button>
 <nav id="tabs" aria-label="Sections"><a href="#projects">Projects</a><a href="#about">About</a><a href="#hello">Say hi</a></nav>
-<div class="tools"><button type="button" id="sound" aria-pressed="true">Sound on</button><button type="button" id="motion" aria-pressed="false">Pause</button></div>
+<div class="tools"><button type="button" id="sound">Sound on</button><button type="button" id="motion">Pause</button></div>
 <p class="sr" id="said" role="status"></p>
 
 <dialog id="cv" aria-label="My resume">
@@ -100,14 +112,13 @@
   <div id="cvSheet"></div>
 </dialog>
 
-<script src="js/engine.js?v=1" defer></script>
-<script src="js/tones.js?v=1" defer></script>
-<script src="js/people.js?v=1" defer></script>
-<script src="js/plants.js?v=1" defer></script>
-<script src="js/beach.js?v=1" defer></script>
-<script src="js/projects.js?v=1" defer></script>
-<script src="js/stills.js?v=1" defer></script>
-<script src="js/site.js?v=1" defer></script>
-<script src="js/flipbook.js?v=1" defer></script>
+<script src="js/engine.js?v=3" defer></script>
+<script src="js/tones.js?v=3" defer></script>
+<script src="js/people.js?v=3" defer></script>
+<script src="js/plants.js?v=3" defer></script>
+<script src="js/beach.js?v=3" defer></script>
+<script src="js/projects.js?v=3" defer></script>
+<script src="js/stills.js?v=3" defer></script>
+<script src="js/site.js?v=3" defer></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-# Cloudflare Pages caching rules
+# How long each kind of file may be kept
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
