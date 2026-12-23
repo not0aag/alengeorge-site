@@ -201,6 +201,7 @@
 
   /* ---------- the hour ---------- */
   // how late it is: 0 on the beach, later in each page. A wave carries the change across the grid.
+  const LOST = document.body.classList.contains('lost');   // the not-found page: on a phone the sand is kept clear for its 404
   const HOUR = { '': 0, projects: .84, about: .92, hello: 1, lost: .5 };
   const eve = { from: 0, to: 0, p: 1, dir: 1, night: 0, moon: 0, moonTo: 0 };
   function goTo(id) {
@@ -224,7 +225,10 @@
   /* ---------- grain: two fixed fields of numbers the materials read ---------- */
   let rnA, rnB, base, late, rhz = 0, rsh = 0, HB = 0;
   const h2 = (x, y, s = 0) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
-  const vn = (x, y, s = 0) => { const X = Math.floor(x), Y = Math.floor(y), a = x - X, b = y - Y, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return lerp(lerp(h2(X, Y, s), h2(X + 1, Y, s), u), lerp(h2(X, Y + 1, s), h2(X + 1, Y + 1, s), u), v); };
+  // smooth noise between those numbers; each field is worked out once and then looked up, since the air and the sea ask for it all over the page
+  const FIELD = []; const field = (s) => { const f = FIELD[s] = new Float32Array(65536); for (let y = 0, i = 0; y < 256; y++) for (let x = 0; x < 256; x++) f[i++] = h2(x, y, s); return f; };
+  const floor = Math.floor;
+  const vn = (x, y, s = 0) => { const N = FIELD[s] || field(s), X = floor(x), Y = floor(y), a = x - X, b = y - Y, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), A = X & 255, C = (X + 1) & 255, r = (Y & 255) << 8, q = ((Y + 1) & 255) << 8, m = N[r | A], n = N[q | A], k = m + (N[r | C] - m) * u; return k + (n + (N[q | C] - n) * u - k) * v; };
   function grain() {
     const { cols, rows, cw, ch } = G, n = cols * rows; rnA = new Float32Array(n); rnB = new Float32Array(n); base = new Float32Array(n * 3); late = new Float32Array(n * 3); front = new Float32Array(cols);
     rhz = Math.round(L.hz / ch); rsh = Math.round(L.shore / ch);
@@ -334,7 +338,7 @@
   function sea() {
     const { cols, cw, ch } = G, { sunX, sunR, hz, shore } = L, sinkN = 1 - eve.night * .72;
     for (let r = rhz; r < rsh + 1 && r < G.rows; r++) { const y = (r + .5) * ch, u = clamp((y - hz) / (shore - hz)), z = 1 / (.10 + u), k = 2.2 * z, sp = (.35 + .9 * u);
-      const spread = sunR * (.30 + .30 * u), gy = clamp(1 - (y - hz) / (sunR * 1.8));
+      const spread = sunR * (.30 + .30 * u), off = Math.floor(h2(r, 5, 33) * 9);
       for (let c = 0; c < cols; c++) { const i = r * cols + c, j = i * 3, e = E(c, r), x = (c + .5) * cw, X = x - sunX;
         let R = lerp(base[j], late[j], e), Gg = lerp(base[j + 1], late[j + 1], e), Bb = lerp(base[j + 2], late[j + 2], e);
         const q = Math.sqrt(X * X * .8 + (y - hz) * (y - hz)) / (sunR * 1.9); if (q < 1) { const z = ss(0, .7, q), a = .72 * (1 - ss(0, 1, q)) * (1 - e * .82); R += (lerp(252, 186, z) - R) * a; Gg += (lerp(150, 76, z) - Gg) * a; Bb += (lerp(98, 104, z) - Bb) * a; }
@@ -343,8 +347,8 @@
         let s = w > .62 ? 6 : w > .36 ? 5 : w > .10 ? 4 : w > -.12 ? 2 : w > -.34 ? 1 : 0; const lift = (w * 26 + 30) * (1 - e * .5);
         let f0 = R + lift + 10, f1 = Gg + lift * .75 + 6, f2 = Bb + lift * .8 + 8;
         // the road of light: loose dashes that open and close, close together at the horizon and scattered nearer the beach
-        const wide = sunR * (.34 + .34 * u), path = Math.exp(-1.6 * ((X + w * 16 * L.u) / wide) ** 2), run = Math.round(5 - 1 * u), slot = Math.floor((c + r * 7 + Math.floor(h2(r, 5, 33) * 9)) / run), life = h2(slot, r, 31) + .34 * Math.sin(t * (.7 + h2(slot, r, 32)) + slot * 2.1), gl = path * (1.02 - .42 * u) - (1 - life) * .62;
-        if (gl > .12 && path > .14 && !((c + r * 7 + Math.floor(h2(r, 5, 33) * 9)) % run === run - 1 && u > .12)) { const h = ss(.12, .5, gl), hot = u < .16 ? [255, 233, 176] : u < .42 ? [255, 207, 138] : u < .7 ? [255, 183, 107] : [240, 148, 98]; if (e) { hot[0] = lerp(hot[0], 216, e); hot[1] = lerp(hot[1], 138, e); hot[2] = lerp(hot[2], 98, e); }
+        const wide = sunR * (.34 + .34 * u), path = Math.exp(-1.6 * ((X + w * 16 * L.u) / wide) ** 2), run = Math.round(5 - 1 * u), slot = Math.floor((c + r * 7 + off) / run), life = path > .14 ? h2(slot, r, 31) + .34 * Math.sin(t * (.7 + h2(slot, r, 32)) + slot * 2.1) : 0, gl = path * (1.02 - .42 * u) - (1 - life) * .62;
+        if (gl > .12 && path > .14 && !((c + r * 7 + off) % run === run - 1 && u > .12)) { const h = ss(.12, .5, gl), hot = u < .16 ? [255, 233, 176] : u < .42 ? [255, 207, 138] : u < .7 ? [255, 183, 107] : [240, 148, 98]; if (e) { hot[0] = lerp(hot[0], 216, e); hot[1] = lerp(hot[1], 138, e); hot[2] = lerp(hot[2], 98, e); }
           const m = (.10 + .26 * h) * (1 - .35 * u) * (1 - .55 * e); R += (hot[0] - R) * m; Gg += (hot[1] - Gg) * m; Bb += (hot[2] - Bb) * m; cell(i, R, Gg, Bb, GLINT[h > .7 ? 2 : h > .3 ? 1 : 0], lerp(Math.min(255, hot[0] + 14), R, e * .45), lerp(Math.min(255, hot[1] + 14), Gg, e * .45), lerp(Math.min(255, hot[2] + 20), Bb, e * .45)); continue; }
         cell(i, R, Gg, Bb, SEAC[s], Math.min(255, f0), Math.min(255, f1), Math.min(255, f2)); }
     }
@@ -556,8 +560,8 @@
     for (let i = N.drips.length - 1; i >= 0; i--) { const q = N.drips[i]; q.vy += 600 * g.k * dt; q.y += q.vy * dt; if (q.y > L.net.yw) { if (rnd() < .3) ripple(q.x, L.net.yw, 12 * g.k); N.drips.splice(i, 1); continue; } put(q.x, q.y, "'", '#fff4e6'); }
     for (const f of N.fish) f.life -= dt; N.fish = N.fish.filter((f) => f.life > 0 && N.pts[N.R][f.c].y < L.net.yw);
     const wv = reduced ? .35 : wash(t), reach = (H - L.shore) * .16 * wv; sand(wv, reach, dt); prints(dt, reach); shell(reach);
-    for (const p of [...L.people, { door: 'projects', y: doorY('projects') }, { door: 'hello', y: doorY('hello') }].sort((a, b) => a.y - b.y)) { if (eve.night > .7 && p.kind !== 'tea') continue; if (p.door) { doors(p.door); continue; } if (p.kind === 'walk') walker(p, dt); else if (p.kind === 'candy') candy(p); else if (p.kind === 'kite') kiteKid(p); else if (p.kind === 'ball') ballKids(p); else if (p.kind === 'tea') teaCart(p); }
-    if (eve.night < .7) crabby(dt); fireflies(); L.palms.forEach((p, i) => { fronds(p, i, ox); trunk(p, ox); }); wave(); G.show();
+    for (const p of [...L.people, { door: 'projects', y: doorY('projects') }, { door: 'hello', y: doorY('hello') }].sort((a, b) => a.y - b.y)) { if ((eve.night > .7 || (small && LOST)) && p.kind !== 'tea') continue; if (p.door) { doors(p.door); continue; } if (p.kind === 'walk') walker(p, dt); else if (p.kind === 'candy') candy(p); else if (p.kind === 'kite') kiteKid(p); else if (p.kind === 'ball') ballKids(p); else if (p.kind === 'tea') teaCart(p); }
+    if (eve.night < .7 && !(small && LOST)) crabby(dt); fireflies(); L.palms.forEach((p, i) => { fronds(p, i, ox); trunk(p, ox); }); wave(); G.show();
   }
   // the basket and the bottle stand on the sand with everyone else; the links over them are placed by js/site.js
   const hop = { projects: 0, hello: 0 };
