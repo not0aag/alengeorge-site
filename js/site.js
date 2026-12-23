@@ -18,12 +18,12 @@
   const film = () => { if (now.v === 'project' && !tr && !document.hidden) { if (!calm()) { const q = vid.play(); if (q) q.catch(() => { vid.controls = true; }); } else vid.controls = true; } else vid.pause(); };
 
   // ---- the picture
-  let field, scene, W, H, plain = false, quality = 1, slow = 0, t = 12;
+  let field, scene, W, H, plain = false, quality = 1, slow = 0, t = 12, pace = 30; const PQ = +(/[?&]q=([\d.]+)/.exec(location.search) || [0, 1.45])[1];   // PQ: how coarse the letters are where there is no graphics chip
   function build() {
     W = innerWidth; H = innerHeight; const fresh = () => { const old = $('#c'), c = old.cloneNode(false); old.replaceWith(c); return c; }, make = (soft) => new GlyphField($('#c'), Object.assign(Beach.opt(W, H, quality), { soft }));
     if (field && field.gl) { const x = field.gl.getExtension('WEBGL_lose_context'); fresh(); field = null; if (x) x.loseContext(); }
     try { field = make(plain); } catch (e) { plain = true; fresh(); field = make(true); }
-    if (!field.gl) plain = true; if (plain && quality < 2) { quality = 2; field = make(true); }
+    if (!field.gl) plain = true; if (plain && quality < PQ) { quality = PQ; field = make(true); }
     if (field.gl) { const c = field.cv; c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (field && field.cv === c) setTimeout(() => { build(); replan(); kick(); }, 300); }); }
     field.resize(W, H, plain ? 1 : Math.max(1, Math.min(3, devicePixelRatio || 1) / quality)); scene = Beach.make(field, W, H); place();
   }
@@ -96,9 +96,10 @@
     if (tr) { if (tr.a.v && tr.a.v !== tr.b.v) opacity(EL[tr.a.v], 0); if (tr.b.v) opacity(EL[tr.b.v], ss(.93, 1, tr.m)); }
   }
   function frame(time) {
-    raf = 0; const gap = time - last; if (!tr && gap < 30) { raf = requestAnimationFrame(frame); return; } const dt = Math.min(.05, gap / 1000 || .016); last = time; if (!calm()) t += dt; if (ptr.on < 1) ptr.on = Math.max(0, ptr.on - dt * 1.4); ptr.vx *= .9; ptr.vy *= .9;
+    raf = 0; const gap = time - last; if (!tr && gap < pace) { raf = requestAnimationFrame(frame); return; } const dt = Math.min(.05, gap / 1000 || .016); last = time; if (!calm()) t += dt; if (ptr.on < 1) ptr.on = Math.max(0, ptr.on - dt * 1.4); ptr.vx *= .9; ptr.vy *= .9;
     if (tr) { tr.m = Math.min(1, tr.m + dt * 1000 / tr.T * (next ? 1.8 : 1)); } draw(dt); if (tr && tr.m >= 1) arrive();
-    if (!tr) { slow = gap > 48 ? slow + 1 : Math.max(0, slow - .3); if (gap > 160 && gap < 2000) slow += 5; if (slow > 25 && quality < (plain ? 3 : 1.6)) { quality *= gap > 160 ? 1.4 : 1.22; slow = 0; build(); } }
+    // too slow for this machine: first larger letters, then fewer pictures a second
+    if (!tr) { const g = gap - (pace > 30 ? pace : 0); slow = g > 48 ? slow + 1 : Math.max(0, slow - .3); if (slow > (plain ? 8 : 25)) { slow = 0; if (quality < (plain ? 1.7 : 1.5)) { quality *= 1.2; build(); } else if (pace < 200) pace = pace < 60 ? 80 : 240; } }
     if (!document.hidden && (tr || !calm())) raf = requestAnimationFrame(frame);
   }
   function kick() { if (!raf) { last = performance.now() - 16; raf = requestAnimationFrame(frame); } }
