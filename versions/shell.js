@@ -11,8 +11,13 @@
   V.forEach((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = i + 1; b.setAttribute('aria-label', 'Version ' + (i + 1) + ', ' + v.name); b.onclick = () => { if (i !== ver) swap(i); }; $('#nums').append(b); });
   function label() { $$('#nums button').forEach((b, i) => b.setAttribute('aria-current', i === ver)); $('#vname').textContent = V[ver].name; $('#vline').textContent = V[ver].line; }
   function build() {
-    const v = V[ver]; W = innerWidth; H = innerHeight; if (field && field.gl) { const old = $('#c'); const c = old.cloneNode(false); old.replaceWith(c); const x = field.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); field = new GlyphField(c, v.opt(W, H, quality)); } else field = new GlyphField($('#c'), v.opt(W, H, quality));
-    field.resize(W, H, devicePixelRatio || 1); const r = document.documentElement; r.dataset.v = v.id; for (const k in v.css || {}) r.style.setProperty('--' + k, v.css[k]);
+    const v = V[ver]; W = innerWidth; H = innerHeight; const fresh = () => { const old = $('#c'), c = old.cloneNode(false); old.replaceWith(c); return c; };
+    if (field && field.gl) { const x = field.gl.getExtension('WEBGL_lose_context'); const c = fresh(); field = null; if (x) x.loseContext(); }
+    const make = (soft) => new GlyphField($('#c'), Object.assign(v.opt(W, H, quality), { soft }));
+    try { field = make(plain); } catch (e) { plain = true; fresh(); field = make(true); }
+    if (!field.gl && !plain) plain = true; if (plain && quality < 1.4) { quality = 1.4; field = make(true); }
+    if (field.gl) { const c = field.cv; c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (field && field.cv === c) setTimeout(() => { build(); if (k > 0) plan(); kick(); }, 300); }); }
+    field.resize(W, H, plain ? 1 : Math.max(1, (devicePixelRatio || 1) / quality)); const r = document.documentElement; r.dataset.v = v.id; for (const k in v.css || {}) r.style.setProperty('--' + k, v.css[k]);
     scene = v.make(field, W, H); placeName(); bindPtr($('#c'));
   }
   let fade = 0; function swap(i) { fade = 1; document.body.classList.add('swap'); setTimeout(() => { ver = i; k = kTo = d = dTo = 0; fl = f2 = null; show(); build(); label(); history.replaceState(null, '', '#' + (i + 1)); document.body.classList.remove('swap'); kick(); }, calm() ? 0 : 260); }
@@ -39,14 +44,14 @@
   const ptr = { x: -999, y: -999, vx: 0, vy: 0, on: 0, down: false }; function bindPtr() { }
   addEventListener('pointermove', (e) => { ptr.vx = e.clientX - ptr.x; ptr.vy = e.clientY - ptr.y; if (Math.abs(ptr.vx) > 200) ptr.vx = ptr.vy = 0; ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = 1; }, { passive: true }); addEventListener('pointerdown', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = 1; ptr.down = true; }, { passive: true }); addEventListener('pointerup', (e) => { ptr.down = false; if (e.pointerType !== 'mouse') ptr.on = .99; }, { passive: true }); document.addEventListener('pointerleave', () => ptr.on = .99);
   // ---- the loop
-  let t = 12, last = 0, raf = 0, quality = 1, slow = 0, stat = { n: 0, ms: 0, worst: 0 };
+  let plain = false, t = 12, last = 0, raf = 0, quality = 1, slow = 0, stat = { n: 0, ms: 0, worst: 0 };
   function frame(now) {
     raf = 0; const moving = k !== kTo || d !== dTo, gap = now - last; if (!moving && gap < 30) { raf = requestAnimationFrame(frame); return; } const dt = Math.min(.05, gap / 1000 || .016); last = now; if (!held && !calm()) t += dt;
     if (k !== kTo) k = kTo > k ? Math.min(1, k + dt * 1000 / T1) : Math.max(0, k - dt * 1000 / T1); if (d !== dTo) d = dTo > d ? Math.min(1, d + dt * 1000 / T2) : Math.max(0, d - dt * 1000 / T2); if (ptr.on < 1) ptr.on = Math.max(0, ptr.on - dt * 1.4); ptr.vx *= .9; ptr.vy *= .9;
     const s0 = performance.now(); field.begin(); scene.frame(field, t, dt, k, d, ptr);
     if (fl && k > 0) { const o = fl.L; if (!fl.w) { fl.w = new Flight([], [], {}); fl.w.o = fl.o; fl.w.L = o.filter((q) => q.b.word); fl.x = new Flight([], [], {}); fl.x.o = Object.assign({}, fl.o); fl.x.L = o.filter((q) => !q.b.word); } if (d < 1) fl.x.draw(field, k, 1 - ss(0, .7, d)); if (k < 1) fl.w.draw(field, k); }
     if (f2 && d > 0 && d < 1) f2.forEach((q) => q.draw(field, d)); field.end();
-    const ms = performance.now() - s0; stat.n++; stat.ms += ms; stat.worst = Math.max(stat.worst, ms); if (!moving) { slow = gap > 48 ? slow + 1 : Math.max(0, slow - .3); if (slow > 25 && quality < 1.5 && t > 14) { quality *= 1.22; slow = 0; build(); if (k > 0) plan(); } }
+    const ms = performance.now() - s0; stat.n++; stat.ms += ms; stat.worst = Math.max(stat.worst, ms); if (!moving) { slow = gap > 48 ? slow + 1 : Math.max(0, slow - .3); if (gap > 160) slow += 5; if (slow > 25 && quality < (plain ? 2.7 : 1.5)) { quality *= gap > 160 ? 1.4 : 1.22; slow = 0; build(); if (k > 0) plan(); } }
     const e = ss(.12, .9, k); moveName(e); nameEl.style.opacity = 1; home.style.opacity = 1 - ss(0, .25, k); text($('#lin'), k === 1 && d === 0 ? 1 : k < 1 ? ss(.93, 1, k) : 0); text($('#din'), d === 1 ? 1 : ss(.93, 1, d)); if (!moving) show();
     if (!document.hidden && (!(held || calm()) || k !== kTo || d !== dTo)) raf = requestAnimationFrame(frame);
   }
