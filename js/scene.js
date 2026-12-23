@@ -1,35 +1,24 @@
-/* The evening: one canvas drawn over a CSS sky and an HTML sun.
-   The fishing net is a small cloth simulation (Verlet points + distance
+/* The evening, set in text characters on one grid (js/glyph.js) that stays on screen the whole visit.
+   The beach is described in numbers, material by material: air, sun, water, sand, rope, leaf, wood, cloth.
+   Each material has its own characters and its own way of choosing among them, and the same scene is worked
+   out again for every frame. The fishing net is a small cloth simulation (Verlet points and distance
    constraints) hanging from a beam that swings like a lever.
 
-   How a frame is made: everything is drawn smooth into an offscreen work
-   canvas, parts that never move (far nets, the candy seller, the tea cart,
-   palm trunks, the net once it hangs still) come from small cached layers,
-   then the frame is snapped to the palette. Only pixels whose colour changed
-   since the last frame are snapped again, and only the changed rectangle is
-   copied to the visible canvas. The loop stops whenever nobody can see it. */
+   Opening a page does not leave the beach: a wave of characters climbs the grid and the hour behind it is later.
+   Going back runs the same wave down again. The loop stops whenever nobody can see it. */
 (() => {
   const cv = document.getElementById('scene');
   const hero = document.getElementById('hero');
   const sunEl = document.getElementById('sun');
   const handle = document.getElementById('netHandle');
   const hint = document.getElementById('lower') || document.getElementById('hint');   // "Pull the net down": hidden until a keyboard focuses it
-  const out = cv.getContext('2d');                  // the visible canvas only receives snapped pixels
-  const wk = document.createElement('canvas');      // smooth drawing happens here
-  const wctx = wk.getContext('2d', { willReadFrequently: true });
-  const scratch = document.createElement('canvas'); // used once per layout to build cached layers
-  let ctx = wctx;                  // what the drawing helpers draw into (swapped while building layers)
-  // about 2 CSS px per art pixel, nudged so one art pixel is a whole number of device pixels
-  let P = 2;
-  const pickP = () => { const d = window.devicePixelRatio || 1; return Math.max(2, Math.round(2 * d)) / d; };
-  const PAL = Pixel.palette(['#1e0e0d', '#2b1514', '#3a1c1f', '#4a241d', '#5e2d26', '#6a3328', '#2a1838', '#3a2147', '#4b2a52', '#6e3554', '#8c4060', '#7e3a5c', '#9a4a6a', '#b85a66', '#c4566a', '#d96a5e', '#e98a6a', '#f08a5d', '#f0561c', '#ff8a2a', '#ffab3f', '#ffb76b', '#ffcf8a', '#ffd36b', '#ffe9b0', '#fff4e6', '#e9e1d4', '#c9b7a6', '#8a7068', '#6d5a54', '#f58bbd', '#ffd6ea', '#c44a3a', '#d9a066', '#f2b06b', '#a85a4a',
-    '#e0a468', '#cf8f58', '#b97548', '#9a5a3e', '#7d4534']);   // the last five: dry sand, sunlit to shaded
-  // motion stops only when the visitor presses the pause button in the header (html.still)
-  const reduced = document.documentElement.classList.contains('still');
-
-  const INK = '#1e0e0d', INK2 = '#2b1514', FAR = 'rgba(44,18,26,.78)';
-  const TAU = Math.PI * 2;
-  let W = 0, H = 0, AW = 0, AH = 0, L = {}, t = 0, last = 0, running = false, visible = true;
+  // motion stops when the visitor presses the pause button (html.still) or asked their device for less of it
+  const reduced = document.documentElement.classList.contains('still') || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const A = window.Letters, { rgb, mix, code } = Glyph;
+  const INK = '#1e0e0d', INK2 = '#2b1514';
+  const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), ss = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, lerp = (a, b, t) => a + (b - a) * t;
+  let W = 0, H = 0, L = {}, t = 0, last = 0, running = false, visible = true;
+  const G = Glyph.make(cv, { again: () => { if (W) { grain(); draw(0); } } });
   let small = false, sizeKey = '', pausedAt = 0;
   const inRoom = () => document.body.classList.contains('in-room');
 
@@ -48,14 +37,8 @@
   /* ---------- layout ---------- */
   function layout() {
     const r = hero.getBoundingClientRect();
-    W = r.width; H = r.height; P = pickP();
-    sizeKey = W + 'x' + H + '@' + P;
-    AW = Math.ceil(W / P); AH = Math.ceil(H / P);
-    cv.width = AW; cv.height = AH; wk.width = AW; wk.height = AH;
-    cv.style.width = AW * P + 'px'; cv.style.height = AH * P + 'px';
-    Pixel.minLine(wctx, P * .95);
+    W = r.width; H = r.height; sizeKey = W + 'x' + H + '@' + (window.devicePixelRatio || 1);
     small = Math.min(W, H) < 600 || matchMedia('(pointer: coarse)').matches;
-    snap.fresh = true; lay.dirty = true; netFrame.layer = null;
     const mob = W < 700 && H > W;
     const hz = H * (mob ? .50 : .56);
     const shore = H * (mob ? .79 : .81);
@@ -78,14 +61,7 @@
          { x0: W * .05, y0: H, x1: W * .02, y1: hz - H * .2, w: 18 * u, f: 160 * u },
          { x0: W * 1.02, y0: H, x1: W * .985, y1: hz - H * .3, w: 20 * u, f: 175 * u }];
 
-    // glitter on the water under the sun, and faint swell lines
-    L.glints = Array.from({ length: mob ? 90 : 150 }, () => ({
-      yf: rnd() ** 1.7, xf: rnd() * 2 - 1, len: 6 + rnd() * 22, ph: rnd() * TAU, sp: 1.5 + rnd() * 3
-    }));
-    // tiny bright sparks that flash for a few frames and land somewhere new
-    L.sparks = Array.from({ length: mob ? 10 : 18 }, () => ({ x: 0, y: 0, w: 0, c: 0, age: -arnd() * .8, life: .1 }));
     flock.birds = null; wetW = 0;
-    L.swell = Array.from({ length: 34 }, () => ({ yf: rnd() ** 1.4, xf: rnd(), len: .05 + rnd() * .2, ph: rnd() * TAU }));
     L.birds = Array.from({ length: 4 }, (_, i) => ({
       cx: W * (mob ? .3 + .2 * i : .58 + .07 * i), cy: H * (.12 + .05 * (i % 2)), r: (30 + rnd() * 50) * u, sp: (.08 + rnd() * .08) * (i % 2 ? 1 : -1), ph: rnd() * TAU, s: (8 + rnd() * 5) * u, fl: 1.85 + (i % 3) * .23 + (i >> 1) * .11
     }));
@@ -110,6 +86,14 @@
     ];
     L.canoe = mob ? { x: W * .2, y: hz + H * .07, k: u * .55 } : { x: W * .22, y: hz + H * .12, k: u };
     L.ship = { y: hz, k: mob ? u * .5 : u };
+    // one character of the grid: about 250 across a laptop, 100 across a phone held upright
+    G.size(W, H, mob ? W / 100 : clamp((window.devicePixelRatio >= 1.5 ? 5.1 : 6) * u, W < 900 ? 4.2 : 5, 11));
+    const at = (x, y) => ({ c: Math.round(x / G.cw), r: Math.round(y / G.ch) });
+    L.doors = { projects: at(W * (mob ? .8 : .87) - 42 * Math.min(1, G.cw / 6) - 4, beach(mob ? .5 : .62) - 5 * G.ch), hello: at(W * (mob ? .4 : .56) - 40 * Math.min(1, G.cw / 6), shore + (H - shore) * (mob ? .15 : .12)) };
+    for (const [k, a] of [['projects', A.basket], ['hello', A.bottle]]) { const q = L.doors[k]; Object.assign(q, { x: q.c * G.cw, y: q.r * G.ch, w: a.w * G.cw, h: a.h * G.ch }); }
+    const tea = L.people.find((p) => p.kind === 'tea'); L.doors.about = { x: (Math.round(tea.x / G.cw) - 1) * G.cw, y: (Math.round(tea.y / G.ch) - A.cart.h) * G.ch, w: A.cart.w * G.cw, h: A.cart.h * G.ch };
+    grain(); buildStars();
+    shells = Array.from({ length: mob ? 3 : 5 }, (_, i) => { const q = mob ? .22 + .5 * h2(i, 3, 91) : .25 + .54 * h2(i, 3, 91); return { x: W * q, y: shore + (H - shore) * .16 * (.3 + 1.1 * h2(i, 4, 91)), s: SHELL[i % 4], k: ['#ffe9b0', '#b85a66', '#f0c8a8'][i % 3] }; });
     buildNet();
     placeHandle();
     dispatchEvent(new CustomEvent('scene:layout'));
@@ -215,1081 +199,379 @@
     if (!N.caught) { N.caught = true; document.body.classList.add('caught'); }
   }
 
-  function ripple(x, y, max) { if (N.ripples.length < 40) N.ripples.push({ x, y, r: 2, max, a: .5 }); }
 
-  /* ---------- drawing helpers ---------- */
-  const PALM_SP = [.6, .47, .71];   // each palm sways at its own pace
-  function trunk(p) {
-    const steps = 18, pts = [];
-    const cx = (p.x0 + p.x1) / 2 + (p.x1 - p.x0) * .35, cy = (p.y0 + p.y1) / 2;
-    for (let s = 0; s <= steps; s++) {
-      const q = s / steps, a = (1 - q) ** 2, b = 2 * (1 - q) * q, c = q * q;
-      pts.push({ x: a * p.x0 + b * cx + c * p.x1, y: a * p.y0 + b * cy + c * p.y1, w: p.w * (1 - .55 * q) });
-    }
-    ctx.fillStyle = INK; ctx.beginPath();
-    for (let s = 0; s <= steps; s++) { const n = nrm(pts, s); ctx.lineTo(pts[s].x + n.x * pts[s].w / 2, pts[s].y + n.y * pts[s].w / 2); }
-    for (let s = steps; s >= 0; s--) { const n = nrm(pts, s); ctx.lineTo(pts[s].x - n.x * pts[s].w / 2, pts[s].y - n.y * pts[s].w / 2); }
-    ctx.fill();
-    if (p.w < 9 * P) return;   // too thin on a phone: the scars would read as stripes
-    // ring scars, and the low sun along the edge that faces it
-    const k = p.x1 < L.sunX ? 1 : -1;
-    for (let s = 0; s < steps; s++) {
-      const a = pts[s], b = pts[s + 1], na = nrm(pts, s), e = Math.sign(na.x) === k ? 1 : -1;
-      ctx.fillStyle = '#7d4534';
-      for (let j = 0; j < 3; j++) { const q = j / 3, w = a.w / 2 - P * .5; ctx.fillRect(a.x + (b.x - a.x) * q + na.x * e * w - P / 2, a.y + (b.y - a.y) * q, P, (b.y - a.y) / 3 * .72); }
+  /* ---------- the hour ---------- */
+  // how late it is: 0 on the beach, later in each page. A wave carries the change across the grid.
+  const HOUR = { '': 0, projects: .84, about: .92, hello: 1 };
+  const eve = { from: 0, to: 0, p: 1, dir: 1, night: 0, moon: 0, moonTo: 0 };
+  function goTo(id) {
+    const to = HOUR[id || ''] || 0; eve.moonTo = id === 'hello' ? 1 : 0;
+    if (to === eve.to) return;
+    if (eve.p < 1 && to === eve.from) { eve.from = eve.to; eve.to = to; eve.p = 1 - eve.p; eve.dir = -eve.dir; }   // turned round half way: the same wave, back the way it came
+    else { eve.from = eve.p < .5 ? eve.from : eve.to; eve.to = to; eve.p = 0; eve.dir = to > eve.from ? 1 : -1; }
+    if (reduced) { eve.p = 1; eve.moon = eve.moonTo; }
+  }
+  // the edge of that wave, as a row for every column; rows below it have already changed (or above it, going back)
+  let front = new Float32Array(1);
+  const E = (c, r) => (eve.p >= 1 ? eve.to : (eve.dir > 0 ? r > front[c] : r < front[c]) ? eve.to : eve.from);
+
+  /* ---------- colour of air, sea and sand, straight from the page's palette ---------- */
+  const ramp = (stops) => { const o = new Float32Array(257 * 3); for (let i = 0; i <= 256; i++) { const p = i / 256; let k = 0; while (k < stops.length - 2 && p > stops[k + 1][0]) k++; const [a, x] = stops[k], [b, y] = stops[k + 1], q = clamp((p - a) / (b - a || 1)); const m = mix(rgb(x), rgb(y), q); o.set(m, i * 3); } return (p) => { const i = (clamp(p) * 256 | 0) * 3; return [o[i], o[i + 1], o[i + 2]]; }; };
+  const SKY = ramp([[0, '#6a2f52'], [.32, '#b44f68'], [.7, '#f08a5d'], [.93, '#ffb76b'], [1, '#ffcf8a']]), SKYN = ramp([[0, '#21122c'], [.42, '#33193d'], [.76, '#4a2348'], [.95, '#6d3551'], [1, '#93485a']]);
+  const SEA = ramp([[0, '#e98a6a'], [.1, '#c4566a'], [.4, '#7e3a5c'], [.8, '#4b2a52'], [1, '#5a3050']]), SEAN = ramp([[0, '#4a2550'], [.3, '#38203f'], [.7, '#2a1a37'], [1, '#21162e']]);
+  const SAND = ramp([[0, '#b97548'], [.2, '#d69a60'], [.5, '#bf7c4e'], [1, '#7d4534']]), SANDN = ramp([[0, '#33203a'], [.4, '#2e1c34'], [1, '#1f1228']]);
+  const DISC = ramp([[0, '#ffe9b0'], [.45, '#ffab3f'], [.75, '#ff8a2a'], [1, '#f0561c']]);
+
+  /* ---------- grain: two fixed fields of numbers the materials read ---------- */
+  let rnA, rnB, base, late, rhz = 0, rsh = 0, HB = 0;
+  const h2 = (x, y, s = 0) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const vn = (x, y, s = 0) => { const X = Math.floor(x), Y = Math.floor(y), a = x - X, b = y - Y, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return lerp(lerp(h2(X, Y, s), h2(X + 1, Y, s), u), lerp(h2(X, Y + 1, s), h2(X + 1, Y + 1, s), u), v); };
+  function grain() {
+    const { cols, rows, cw, ch } = G, n = cols * rows; rnA = new Float32Array(n); rnB = new Float32Array(n); base = new Float32Array(n * 3); late = new Float32Array(n * 3); front = new Float32Array(cols);
+    rhz = Math.round(L.hz / ch); rsh = Math.round(L.shore / ch);
+    for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
+      rnA[i] = h2(c, r, 1); rnB[i] = h2(c, r, 2); const y = (r + .5) * ch;
+      const a = r < rhz ? SKY(y / L.hz) : r < rsh ? SEA((y - L.hz) / (L.shore - L.hz)) : SAND((y - L.shore) / (H - L.shore));
+      const b = r < rhz ? SKYN(y / L.hz) : r < rsh ? SEAN((y - L.hz) / (L.shore - L.hz)) : SANDN((y - L.shore) / (H - L.shore));
+      for (let k = 0; k < 3; k++) { base[i * 3 + k] = a[k]; late[i * 3 + k] = b[k]; }
     }
   }
-  // one frond: a spine that arches up and out, then hangs; its leaflets are longest in the middle, lie back
-  // toward the tip and droop more the further out they are. Drawn as filled slivers, so it reads as a leaf.
-  function fronds(p, i) {
-    ctx.fillStyle = ctx.strokeStyle = INK; ctx.lineCap = 'round';
-    const FAN = [-1.72, -1.3, -.92, -.5, -.12, .3, .72, 1.12, 1.55, 1.9, -2.02], sp = PALM_SP[i % 3], flip = i % 2 ? -1 : 1;
-    for (let f = 0; f < FAN.length; f++) {
-      // outer fronds lag a little behind the inner ones
-      const sway = reduced ? 0 : Math.sin(t * sp + i - f % 3 * .35) * .05;
-      const ang = -Math.PI / 2 + FAN[f] * flip + sway * (1 + f % 3), ca = Math.cos(ang), sa = Math.sin(ang);
-      const len = p.f * (.86 + .16 * Math.sin(f * 2.3 + i)), hang = .34 + .3 * Math.abs(ca);
-      const mx = p.x1 + ca * len * .52, my = p.y1 + sa * len * .5 - len * .14;
-      const ex = p.x1 + ca * len, ey = p.y1 + sa * len * .42 + len * hang;
-      ctx.lineWidth = Math.max(P, p.w * .15);
-      ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
-      ctx.beginPath();
-      const n = 22;
-      for (let s = 1; s <= n; s++) {
-        const q = s / (n + .5), a = (1 - q) ** 2, b = 2 * (1 - q) * q, c = q * q;
-        const x = a * p.x1 + b * mx + c * ex, y = a * p.y1 + b * my + c * ey;
-        const dx = 2 * (1 - q) * (mx - p.x1) + 2 * q * (ex - mx), dy = 2 * (1 - q) * (my - p.y1) + 2 * q * (ey - my);
-        const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-        const ll = len * .27 * Math.sin(Math.PI * (.14 + .8 * q)) ** .8, w = Math.max(P * .55, len * .014);
-        for (const side of [1, -1]) {
-          const tx = x + (ux * .75 - uy * side * .8) * ll, ty = y + (uy * .75 + ux * side * .8) * ll * .8 + ll * (.35 + .35 * q);
-          ctx.moveTo(x - ux * w, y - uy * w); ctx.lineTo(x + ux * w, y + uy * w); ctx.lineTo(tx, ty); ctx.closePath();
+  // a cell of a material: its average colour, the character, and the colour of that character's ink.
+  // the paper is set a touch the other way, so the cell as a whole keeps the colour it should have
+  const CV = {}; for (let i = 0; i < 95; i++) CV[i] = 0;
+  function cell(i, r, g, b, s, fr, fg, fb) {
+    const F = G.fg(), B = G.bg(), j = i * 4, k = s ? CV[s] * .8 : 0;
+    B[j] = clamp(r + (r - fr) * k, 0, 255); B[j + 1] = clamp(g + (g - fg) * k, 0, 255); B[j + 2] = clamp(b + (b - fb) * k, 0, 255); F[j] = clamp(fr, 0, 255); F[j + 1] = clamp(fg, 0, 255); F[j + 2] = clamp(fb, 0, 255); F[j + 3] = s;
+  }
+  const bitsOf = (m) => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
+  const c_ = (s) => [...s].map(code);
+  const AIR = c_(' .-~='), RING = [c_('.-~='), c_(',///'), c_("':||"), c_('.\\\\\\\\')], FIRE = [c_('.-~=='), c_('.,///'), c_("':|||"), c_(".'\\\\\\\\\\\\")], CORE = c_(' .:*+');
+  const SEAC = c_(" .-~-~="), GLINT = c_('~-='), DRY = c_("    .,.:';"), RIPPLE = c_('~-_.'), WET = c_('_-~='), LACE = c_("o.*'°".replace('°', 'c'));
+
+  /* ---------- air and sun ---------- */
+  function sky(d) {
+    const { cols, cw, ch } = G, { sunX, sunR, hz, sunD } = L, sy = hz - sunD * .16 + L.sink, sky0 = par.y * 4 * L.u, dx0 = par.x * 8 * L.u, sN = 1 - eve.night, halo2 = sunR * 1.95;
+    for (let r = 0, i = 0; r < rhz; r++) { const y = (r + .5) * ch - sky0, v = .30 * d * clamp(1 - y / (hz * .7)), ro = .16 * d * ss(.74, 1, y / hz);
+      for (let c = 0; c < cols; c++, i++) {
+        const e = E(c, r), j = i * 3, x = (c + .5) * cw - dx0, X = x - sunX, Y = y - sy, q = Math.sqrt(X * X + Y * Y); let R = lerp(base[j], late[j], e), Gg = lerp(base[j + 1], late[j + 1], e), Bb = lerp(base[j + 2], late[j + 2], e);
+        if (v || ro) { const w = (v + ro * .6) * (1 - e) * .8; R += (42 - R) * w; Gg += (24 - Gg) * w; Bb += (56 - Bb) * w; }
+        const angle = q < halo2 ? Math.atan2(Y, X) : 0, an = ((angle + Math.PI / 2) % Math.PI + Math.PI) % Math.PI, dir = (an + Math.PI / 8 + (rnA[i] - .5) * .34) / (Math.PI / 4) & 3;
+        let cut = 0; if (Math.abs(q - sunR) < ch * .8) { let m = 0; for (let b = 0; b < 32; b++) { const u = X + ((b & 3) - 1.5) * cw / 4, w = Y + ((b >> 2) - 3.5) * ch / 8; if (u * u + w * w < sunR * sunR) m |= 1 << b; } cut = m >>> 0; }
+        const inside = cut ? bitsOf(cut) : q < sunR ? 32 : 0, p = q / sunR; let air = [R, Gg, Bb];
+        if (inside < 32) {
+          const g = q < halo2 ? 1 - e : 0; let ring = 0;
+          if (g) { ring = .62 * (1 - ss(.92, 1.95, p)) * g; const z = ss(1.05, 1.7, p); R += (lerp(255, 226, z) - R) * ring; Gg += (lerp(184, 108, z) - Gg) * ring; Bb += (lerp(108, 96, z) - Bb) * ring; }
+          air = [R, Gg, Bb];
+          if (!inside) {   // wind: long flat strokes that drift, and near the sun they bend round it
+            const st = vn(x / (15 * cw) + t * .010, r * .62, 7) * .72 + vn(x / (5 * cw) - t * .014, r * 1.3, 8) * .28; let lv = clamp((st - .26) * 7.4, 0, 4) | 0, set = AIR;
+            const bend = g && p < 1.9 && vn(c * .3, r * .5, 12) < 1.25 - ss(1.0, 1.9, p) * 1.1; if (bend) { const rg = q / (ch * 1.4), k = vn(Math.floor(rg) * 3.7, angle * (4 + rg * .5) + t * .05 * (Math.floor(rg) % 2 ? 1 : -1), 9); set = RING[dir]; lv = clamp(k * 5.6 - 1, 0, 3) | 0; }
+            const up = (34 + lv * 9) * (1 - e * .62); cell(i, R, Gg, Bb, set[lv], Math.min(255, R + up), Math.min(255, Gg + up * 1.05), Math.min(255, Bb + up * .75)); continue;
+          }
         }
-      }
-      ctx.fill();
-    }
-    // coconuts tucked under the crown, each with a fleck of light on the sun's side
-    const r = p.w * .3, k = sunSide(p.x1);
-    for (const [cx, cy] of [[-.75, .75], [.05, 1.05], [.8, .7]]) {
-      const x = p.x1 + cx * p.w * .6, y = p.y1 + cy * p.w * .55;
-      ctx.fillStyle = INK2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#b97548'; ctx.fillRect(x + k * r * .5 - P / 2, y - r * .4, P, P);
-    }
+        // the sun: strokes run round it, open and pale in the middle where the name is, tight at the rim
+        let [a, b, f] = DISC(p); if (e) { a = lerp(a, 214, e * .85); b = lerp(b, 98, e * .85); f = lerp(f, 66, e * .85); a = lerp(a, air[0], e * .35); b = lerp(b, air[1], e * .35); f = lerp(f, air[2], e * .35); }
+        if (inside < 32) {   // on the rim itself: the character that has the shape of whichever side is smaller
+          const small = inside > 16 ? ~cut >>> 0 : cut, one = [a, b, f], P = inside > 16 ? one : air, I = inside > 16 ? air : one, F = G.fg(), B = G.bg(), k = i * 4, w = Math.min(inside, 32 - inside) / 32 * .7; for (let z = 0; z < 3; z++) { B[k + z] = P[z] + (I[z] - P[z]) * w; F[k + z] = I[z]; } F[k + 3] = Glyph.match(small, 1); continue; }
+        const bandN = Math.floor(q / (ch * 1.25)), tw = vn(bandN * 7.1 + 3, angle * (3 + bandN * .9) + (bandN % 2 ? 1 : -1) * t * .10, 5), lv = clamp(ss(.30, 1, p) * 2.5 + tw * 2.6 - .7, 0, 4) | 0, s = p < .34 ? (tw > .6 ? CORE[tw > .78 ? 3 : 2] : 0) : FIRE[dir][lv], hot = tw > .52 ? 1 : 0;
+        if (hot && p > .5) cell(i, a, b, f, s, Math.min(255, a + 20), Math.min(255, b + 62), Math.min(255, f + 58)); else cell(i, a, b, f, s, a - 26 * p, b - 62 * p, f - 40 * p);
+      } }
   }
-  function nrm(pts, s) {
-    const a = pts[Math.max(0, s - 1)], b = pts[Math.min(pts.length - 1, s + 1)];
-    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
-    return { x: -dy / d, y: dx / d };
-  }
-
-  function frame(g, yw, col, lw) {        // platform, posts, beam, spars, stones
-    const k = g.k;
-    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round';
-    const dk = yw - 58 * k;
-    ctx.lineWidth = Math.max(1, 5 * k * lw);
-    ctx.beginPath();
-    for (let i = -3; i <= 4; i++) { const x = g.P.x + i * 22 * k; ctx.moveTo(x, dk); ctx.lineTo(x + (i % 2) * 3 * k, yw + 8 * k); }
-    ctx.stroke();
-    ctx.fillRect(g.P.x - 75 * k, dk - 5 * k, 175 * k, 7 * k);
-    ctx.lineWidth = Math.max(1, 6 * k * lw);
-    ctx.beginPath(); ctx.moveTo(g.P.x - 18 * k, dk); ctx.lineTo(g.P.x, g.P.y); ctx.lineTo(g.P.x + 18 * k, dk); ctx.stroke();
-    ctx.lineWidth = Math.max(1.5, 8 * k * lw);
-    ctx.beginPath(); ctx.moveTo(g.Q.x, g.Q.y); ctx.lineTo(g.S.x, g.S.y); ctx.stroke();
-    // spars cross at S and stick up past it
-    ctx.lineWidth = Math.max(1, 4.5 * k * lw);
-    const ext = .35;
-    ctx.beginPath();
-    ctx.moveTo(g.TL.x, g.TL.y); ctx.lineTo(g.S.x + (g.S.x - g.TL.x) * ext, g.S.y + (g.S.y - g.TL.y) * ext);
-    ctx.moveTo(g.TR.x, g.TR.y); ctx.lineTo(g.S.x + (g.S.x - g.TR.x) * ext, g.S.y + (g.S.y - g.TR.y) * ext);
-    ctx.stroke();
-    // ropes and the stones that balance the beam
-    ctx.lineWidth = Math.max(.6, 1.2 * k * lw);
-    const top = { x: g.P.x + (g.S.x - g.P.x) * .45, y: g.P.y + (g.S.y - g.P.y) * .45 - 30 * k };
-    ctx.beginPath();
-    ctx.moveTo(g.P.x, g.P.y); ctx.lineTo(top.x, top.y); ctx.lineTo(g.S.x, g.S.y);
-    ctx.moveTo(top.x, top.y); ctx.lineTo(g.TL.x, g.TL.y); ctx.moveTo(top.x, top.y); ctx.lineTo(g.TR.x, g.TR.y);
-    const stones = [[.35, 40], [.55, 62], [.72, 30], [.9, 52], [1, 74]];
-    for (const [f, len] of stones) {
-      const x = g.P.x + (g.Q.x - g.P.x) * f, y = g.P.y + (g.Q.y - g.P.y) * f;
-      ctx.moveTo(x, y); ctx.lineTo(x, y + len * k);
-    }
-    ctx.stroke();
-    for (const [f, len] of stones) {
-      const x = g.P.x + (g.Q.x - g.P.x) * f, y = g.P.y + (g.Q.y - g.P.y) * f + len * k;
-      ctx.beginPath(); ctx.ellipse(x, y + 5 * k, 7 * k, 6 * k, 0, 0, TAU); ctx.fill();
+  const put = (x, y, s, col, a = 1, paper) => { const c = Math.floor(x / G.cw), r = Math.floor(y / G.ch); if (c >= 0 && r >= 0 && c < G.cols && r < G.rows) G.put(c, r, code(s), rgb(col), paper ? rgb(paper) : null, a); };
+  const word = (x, y, s, col, a = 1) => { for (let i = 0; i < s.length; i++) if (s[i] !== ' ') put(x + i * G.cw, y, s[i], col, a); };
+  const at = (art, c, r, a = 1, dim) => G.stamp(Math.round(c), Math.round(r), art, art.ink || { '.': [INK] }, a, dim === undefined ? eve.night * .55 : dim, [30, 16, 34]);
+  // the sky's own drawing: streaks of cloud lit from below, stars, birds
+  const RIM = { '#9a4a6a': '#d96a5e', '#d96a5e': '#ffab3f', '#ffb76b': '#ffe9b0' };
+  function clouds(dx, dy) {
+    for (const k of L.clouds) {
+      const x = ((k.x + (reduced ? 0 : t * k.sp)) % 1.3) * W * 1.1 - W * .2 + dx, w = k.len * W, r = Math.round((k.y + dy) / G.ch), c0 = Math.round(x / G.cw), n = Math.round(w / G.cw);
+      for (let i = 0; i < n; i++) { const c = c0 + i, u = i / n, q = Math.min(u, 1 - u) * n; if (c < 0 || c >= G.cols || r < 0 || r >= rhz) continue; const e = E(c, r), a = clamp(q / 5 + .25) * (1 - e * .7), near = 1 - Math.min(1, Math.abs(c * G.cw - L.sunX) / (W * .55));
+        G.put(c, r, code(q < 2 ? '-' : (i * 7 + r) % 11 < 3 ? '~' : '='), rgb(near > .45 && !e ? RIM[k.c] : k.c), null, a); { const B = G.bg(), j = (r * G.cols + c) * 4, K = rgb(k.c); for (let z = 0; z < 3; z++) B[j + z] += (K[z] - B[j + z]) * a * .42; }
+        if (u > .15 && u < .65 && k.th > 4 * L.u) G.put(c, r - 1, code((i * 5) % 7 < 2 ? '-' : '~'), rgb(k.c), null, a * .75); }
     }
   }
-
-  function farNet(n) {
-    const g = geom(N.up, { px: n.x, yw: n.yw, k: n.k });
-    frame(g, n.yw, FAR, 1.2);
-    ctx.strokeStyle = FAR; ctx.lineWidth = .8; ctx.beginPath();
-    const half = (g.TR.x - g.TL.x) / 2;
-    for (let r = 0; r <= 4; r++) {
-      const sag = half * (.3 + r * .22);
-      ctx.moveTo(g.TL.x, g.TL.y); ctx.quadraticCurveTo(g.S.x, g.TL.y + sag * 2, g.TR.x, g.TR.y);
-    }
-    ctx.stroke();
+  let stars = [], nstars = [];
+  function buildStars() {
+    let s = 2026; const r = () => ((s = (s * 69621) % 2147483647) / 2147483647); stars = []; nstars = [];
+    const n = L.mob ? 7 : 12; for (let i = 0; i < 300 && stars.length < n; i++) { const x = W * (.04 + r() * .92), y = L.hz * (.08 + r() ** 1.4 * .34); if (Math.hypot(x - L.sunX, (y - L.hz + L.sunD * .16) * 1.15) < L.sunR * 1.5) continue; stars.push({ x, y, on: .16 + stars.length / n * .62, ph: r() * TAU, sp: .5 + r() * 1.2 }); }
+    for (let i = 0; i < (L.mob ? 46 : 90); i++) nstars.push({ x: r() * W, y: r() ** 1.3 * L.hz * .86, ph: r() * TAU, sp: .4 + r() * 1.3, k: r() });
   }
-
-  function drawNet(g) {
-    if (netFrame.layer && netFrame.a === N.a) blit(netFrame.layer); else frame(g, L.net.yw, INK, 1);
-    const { R, C, pts } = N, yw = L.net.yw;
-    const lines = () => {
-      ctx.beginPath();
-      for (let r = 0; r <= R; r++) { ctx.moveTo(pts[r][0].x, pts[r][0].y); for (let c = 1; c <= C; c++) ctx.lineTo(pts[r][c].x, pts[r][c].y); }
-      for (let c = 1; c < C; c++) { ctx.moveTo(pts[0][c].x, pts[0][c].y); for (let r = 1; r <= R; r++) ctx.lineTo(pts[r][c].x, pts[r][c].y); }
-      ctx.stroke();
-    };
-    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(.7, 1.3 * g.k);
-    // the part under water is drawn faintly; skip that pass when no line reaches the water
-    let lo = -Infinity; for (const row of pts) for (const p of row) if (p.y > lo) lo = p.y;
-    const wet = lo > yw - ctx.lineWidth;
-    if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, yw); ctx.clip(); lines(); ctx.restore(); } else lines();
-    if (wet) { ctx.save(); ctx.beginPath(); ctx.rect(0, yw, W, H - yw); ctx.clip(); ctx.globalAlpha = .3; lines(); ctx.restore(); }
-    // fish in the net
-    for (const f of N.fish) {
-      const p = pts[R][f.c], k = g.k;
-      if (!reduced) f.ph += .016 * 6;
-      const hop = Math.max(0, Math.sin(f.ph * .7)) ** 6 * 10 * k;
-      drawFish(p.x, p.y - 5 * k - hop, 9 * k, f.col, f.flip * (hop > 1 ? -1 : 1), Math.sin(f.ph) * .4);
-    }
+  function starlight(d, dx, dy) {
+    for (const s of stars) { const v = clamp((d - s.on) / .1) * (1 - eve.night); if (v > .05) put(s.x + dx, s.y + dy, '.', '#fff4e6', v * (.6 + .4 * Math.sin(t * s.sp + s.ph))); }
+    const br = reduced ? .5 : .5 + .5 * Math.sin(t * .8), ex = W * (L.mob ? .26 : .335) + dx, ey = L.hz * (L.mob ? .22 : .2) + dy; put(ex, ey, br > .6 ? '*' : '+', '#fff4e6', .75 + .25 * br);
+    for (const s of nstars) { const c = s.x / G.cw | 0, r = s.y / G.ch | 0, e = E(c, r); if (e < .5) continue; const f = Math.sin(t * s.sp + s.ph), a = (.35 + .5 * s.k) * (.75 + .25 * f); put(s.x, s.y, s.k > .86 ? (f > .3 ? '*' : '+') : s.k > .5 ? '.' : "'", s.k > .7 ? '#ffe9b0' : '#d9c4e0', a); }
   }
-  function drawFish(x, y, s, col, dir, rot) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(dir, 1);
-    ctx.fillStyle = col; ctx.beginPath();
-    ctx.moveTo(-s, 0); ctx.quadraticCurveTo(0, -s * .7, s * .8, 0); ctx.quadraticCurveTo(0, s * .7, -s, 0);
-    ctx.moveTo(s * .6, 0); ctx.lineTo(s * 1.3, -s * .5); ctx.lineTo(s * 1.3, s * .5); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-s * .5, -s * .1, s * .12, 0, TAU); ctx.fill();
-    ctx.restore();
-  }
-
-  function figure(x, y, h, o = {}) {
-    // a simple silhouette person: o.look 'man' | 'woman' | 'kid', o.ph walking phase, o.dir
-    const hr = h * .085, sw = o.ph === undefined ? 0 : Math.sin(o.ph) * .45;
-    const neck = y - h + hr * 2.1, hip = y - h * .47;
-    ctx.fillStyle = o.col || INK; ctx.strokeStyle = o.col || INK; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(x, y - h + hr, hr, 0, TAU); ctx.fill();
-    ctx.lineWidth = h * .07;
-    if (o.look === 'woman') {
-      ctx.beginPath();
-      ctx.moveTo(x - h * .075, neck); ctx.lineTo(x + h * .075, neck);
-      ctx.lineTo(x + h * .14 + sw * h * .03, y - h * .04); ctx.lineTo(x - h * .14 + sw * h * .03, y - h * .04); ctx.closePath(); ctx.fill();
-      // the end of a saree falling from the shoulder
-      ctx.beginPath(); ctx.moveTo(x + h * .06 * (o.dir || 1), neck); ctx.quadraticCurveTo(x - h * .12 * (o.dir || 1), neck + h * .15, x - h * .16 * (o.dir || 1), neck + h * .36);
-      ctx.lineWidth = h * .05; ctx.stroke();
-      ctx.lineWidth = h * .06;
-      ctx.beginPath(); ctx.moveTo(x - h * .04, y - h * .05); ctx.lineTo(x - h * .04 - sw * h * .08, y);
-      ctx.moveTo(x + h * .04, y - h * .05); ctx.lineTo(x + h * .04 + sw * h * .08, y); ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(x - h * .085, neck); ctx.lineTo(x + h * .085, neck);
-      ctx.lineTo(x + h * .065, hip); ctx.lineTo(x - h * .065, hip); ctx.closePath(); ctx.fill();
-      ctx.lineWidth = h * .075;
-      ctx.beginPath();
-      ctx.moveTo(x - h * .03, hip); ctx.lineTo(x - h * .03 + sw * h * .22, y);
-      ctx.moveTo(x + h * .03, hip); ctx.lineTo(x + h * .03 - sw * h * .22, y);
-      ctx.stroke();
-    }
-    if (!o.noArms) {
-      ctx.lineWidth = h * .05;
-      ctx.beginPath();
-      ctx.moveTo(x - h * .07, neck + h * .03); ctx.lineTo(x - h * .09 - sw * h * .16, neck + h * .32);
-      ctx.moveTo(x + h * .07, neck + h * .03); ctx.lineTo(x + h * .09 + sw * h * .16, neck + h * .32);
-      ctx.stroke();
-    }
-  }
-
-  // which side of something the low sun is on: 1 to its right, -1 to its left
-  const sunSide = (x) => (x < L.sunX ? 1 : -1);
-  // a figure with the sun behind it: the same shape in gold, one art pixel toward the sun, then the dark one over it
-  function person(x, y, h, o = {}) {
-    figure(x + sunSide(x) * P, y - P * .5, h, { ...o, col: '#ffcf8a' });
-    figure(x, y, h, o);
-  }
-  // long evening shadows fall toward the viewer and lean away from the sun
-  function shade(x, y, w, len, a = .8) {
-    const lean = (x - L.sunX) / W * len * 1.8;
-    const g = ctx.createLinearGradient(0, y, 0, y + len);
-    g.addColorStop(0, `rgba(106,51,40,${a})`); g.addColorStop(.6, `rgba(106,51,40,${a * .7})`); g.addColorStop(1, 'rgba(106,51,40,0)');
-    ctx.fillStyle = g; ctx.beginPath();
-    ctx.moveTo(x - w / 2, y); ctx.lineTo(x + w / 2, y); ctx.lineTo(x + lean + w * .7, y + len); ctx.lineTo(x + lean - w * .7, y + len); ctx.closePath(); ctx.fill();
-  }
-
-  function seated(x, y, h, dir, glass) {
-    const hr = h * .085, seat = y - h * .3;
-    ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(x, seat - h * .5 + hr, hr, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x - h * .08, seat - h * .5 + hr * 2.1); ctx.lineTo(x + h * .08, seat - h * .5 + hr * 2.1); ctx.lineTo(x + h * .07, seat); ctx.lineTo(x - h * .07, seat); ctx.closePath(); ctx.fill();
-    ctx.lineWidth = h * .075;
-    ctx.beginPath(); ctx.moveTo(x, seat); ctx.lineTo(x + dir * h * .2, seat); ctx.lineTo(x + dir * h * .22, y); ctx.stroke();
-    ctx.lineWidth = h * .05;
-    const hx = x + dir * h * .13, hy = seat - h * .28;
-    ctx.beginPath(); ctx.moveTo(x + dir * h * .05, seat - h * .38); ctx.lineTo(x + dir * h * .1, seat - h * .2); ctx.lineTo(hx, hy); ctx.stroke();
-    if (glass) tumbler(hx + dir * h * .02, hy - h * .02, h * .07);
-  }
-
-  function tumbler(x, y, s) {
-    ctx.fillStyle = 'rgba(255,236,214,.55)'; ctx.beginPath();
-    ctx.moveTo(x - s * .5, y - s * .6); ctx.lineTo(x + s * .5, y - s * .6); ctx.lineTo(x + s * .4, y + s * .6); ctx.lineTo(x - s * .4, y + s * .6); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#d9a066'; ctx.beginPath();
-    ctx.moveTo(x - s * .44, y - s * .25); ctx.lineTo(x + s * .44, y - s * .25); ctx.lineTo(x + s * .4, y + s * .6); ctx.lineTo(x - s * .4, y + s * .6); ctx.closePath(); ctx.fill();
-  }
-
-  function steam(x, y, s, n, seedPh, sp = .35) {
-    ctx.strokeStyle = 'rgba(255,240,226,.4)'; ctx.lineWidth = Math.max(1, s * .08); ctx.lineCap = 'round';
-    for (let i = 0; i < n; i++) {
-      const p = ((t * sp + i / n + seedPh) % 1);
-      ctx.globalAlpha = Math.sin(p * Math.PI) * .8;
-      ctx.beginPath();
-      const yy = y - p * s * 2.2, xo = (i - (n - 1) / 2) * s * .35;
-      ctx.moveTo(x + xo, yy);
-      ctx.bezierCurveTo(x + xo - s * .3, yy - s * .3, x + xo + s * .3, yy - s * .55, x + xo, yy - s * .85);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function teaSteam(p) {
-    if (reduced) return;
-    const h = p.h, x = p.x, y = p.y, w = h * 1.5, kx = x + w * .25, ky = y - h * .78, bx = x + w * 1.35;
-    steam(kx + h * .17, ky - h * .12, h * .2, 2, 0, .35); steam(x + w * .62, y - h * .82, h * .16, 2, .5, .31);
-    if (p.bench !== false) { steam(bx + h * .43, y - h * .64, h * .12, 1, .2, .38); steam(bx + h * .67, y - h * .64, h * .12, 1, .7, .29); }
-  }
-  function teaCart(p) {             // everything but the steam, which teaSteam adds live
-    const h = p.h, x = p.x, y = p.y, w = h * 1.5;
-    shade(x + w * .5, y, w, h * .7); if (p.bench !== false) shade(x + w * 1.72, y - h * .02, h * 1.1, h * .6, .6);
-    person(x + w * .55, y - h * .05, h, { look: 'man', noArms: false });
-    ctx.fillStyle = INK2;
-    ctx.fillRect(x, y - h * .62, w, h * .4);                    // cart body
-    ctx.fillStyle = INK;
-    ctx.fillRect(x - w * .03, y - h * .66, w * 1.06, h * .06);    // counter
-    ctx.beginPath(); ctx.arc(x + w * .2, y - h * .12, h * .12, 0, TAU); ctx.arc(x + w * .8, y - h * .12, h * .12, 0, TAU); ctx.fill();
-    ctx.fillRect(x + w * .05, y - h * 1.25, h * .03, h * .6); ctx.fillRect(x + w * .92, y - h * 1.25, h * .03, h * .6);
-    ctx.beginPath(); ctx.moveTo(x - w * .08, y - h * 1.18); ctx.lineTo(x + w * 1.08, y - h * 1.18); ctx.lineTo(x + w, y - h * 1.32); ctx.lineTo(x, y - h * 1.32); ctx.closePath(); ctx.fill();
-    // backlit by the low sun, like the basket: a warm rim on every top edge, one art pixel thick,
-    // snapped to the art grid so it stays a clean line
-    const R = (x0, y0, w0, h0) => { const X = Math.round(x0 / P) * P, Y = Math.ceil(y0 / P) * P; ctx.fillRect(X, Y, Math.max(P, Math.round((x0 + w0) / P) * P - X), Math.max(P, Math.round((y0 + h0) / P) * P - Y)); };
-    ctx.fillStyle = '#ffab3f';
-    R(x, y - h * 1.32, w, P);                                    // canopy
-    R(x - w * .03, y - h * .66, w * 1.06, P);                    // counter
-    R(x + w * .92 + h * .03 - P, y - h * 1.18, P, h * .52);      // the pole on the sun side
-    ctx.fillStyle = '#ffd36b'; R(x + w * .55, y - h * 1.32, w * .38, P);   // hottest where it faces the sun
-    // a small lantern hanging under the canopy by the far pole, glowing
-    const lx = x + w * .84, ly = y - h * 1.0, lr = Math.max(P * 1.5, h * .06);
-    const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, h * .7);
-    lg.addColorStop(0, 'rgba(255,211,107,.55)'); lg.addColorStop(.4, 'rgba(255,171,63,.22)'); lg.addColorStop(1, 'rgba(255,171,63,0)');
-    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, h * .7, 0, TAU); ctx.fill();
-    ctx.fillStyle = INK; R(lx - P / 2, y - h * 1.18, P, ly - lr * 1.3 - (y - h * 1.18));   // its string
-    R(lx - lr, ly - lr * 1.4, lr * 2, P);                                                 // cap
-    ctx.fillStyle = '#ffd36b'; R(lx - lr, ly - lr * 1.4 + P, lr * 2, lr * 2.4 - P);
-    ctx.fillStyle = '#fff4e6'; R(lx - P / 2, ly - lr * .6, P, lr * 1.2);
-    ctx.fillStyle = INK; R(lx - lr, ly + lr, lr * 2, P);                                  // base
-    // its light on the counter by the tumblers
-    ctx.fillStyle = '#ffcf8a'; R(x + w * .62, y - h * .66, w * .36, P);
-    // steel kettle catching the light
-    const kx = x + w * .25, ky = y - h * .78;
-    const grd = ctx.createLinearGradient(kx - h * .1, ky, kx + h * .1, ky);
-    grd.addColorStop(0, '#6d5a54'); grd.addColorStop(.35, '#f3dccb'); grd.addColorStop(1, '#4b3a36');
-    ctx.fillStyle = grd; ctx.beginPath(); ctx.ellipse(kx, ky, h * .1, h * .12, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#8a7068'; ctx.lineWidth = h * .025; ctx.beginPath(); ctx.moveTo(kx + h * .08, ky - h * .02); ctx.lineTo(kx + h * .17, ky - h * .1); ctx.stroke();
-    for (let i = 0; i < 4; i++) tumbler(x + w * (.5 + i * .12), y - h * .73, h * .1);
-    // the bench beside it, two people with their tea
-    if (p.bench === false) return;
-    const bx = x + w * 1.35;
-    ctx.fillStyle = INK; ctx.fillRect(bx, y - h * .32, h * 1.1, h * .05);
-    ctx.fillStyle = '#ffab3f'; R(bx, y - h * .32, h * 1.1, P); ctx.fillStyle = INK;
-    ctx.fillRect(bx + h * .05, y - h * .3, h * .04, h * .3); ctx.fillRect(bx + h * .98, y - h * .3, h * .04, h * .3);
-    seated(bx + h * .28, y - h * .02, h, 1, true);
-    seated(bx + h * .82, y - h * .02, h, -1, true);
-  }
-
-  function candy(p) {
-    const h = p.h, x = p.x, y = p.y;
-    // the seller with his pole of pink cotton candy bags
-    shade(x, y, h * .22, h * .9); shade(x + h * .55, y, h * .22, h * .9); shade(x + h * .85, y, h * .13, h * .55);
-    person(x, y, h, { look: 'man' });
-    ctx.strokeStyle = INK; ctx.lineWidth = h * .035;
-    ctx.beginPath(); ctx.moveTo(x + h * .1, y - h * .2); ctx.lineTo(x + h * .14, y - h * 1.45); ctx.stroke();
-    const top = { x: x + h * .14, y: y - h * 1.45 };
-    const glow = ctx.createRadialGradient(top.x, top.y + h * .1, 0, top.x, top.y + h * .1, h * .7);
-    glow.addColorStop(0, 'rgba(255,170,210,.35)'); glow.addColorStop(1, 'rgba(255,170,210,0)');
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(top.x, top.y + h * .1, h * .7, 0, TAU); ctx.fill();
-    const bags = [[0, -.05], [-.17, .08], [.17, .08], [-.1, .26], [.1, .26], [0, .42], [-.22, .32], [.22, .3]];
-    for (const [dx, dy] of bags) {
-      const bx = top.x + dx * h, by = top.y + dy * h;
-      const g = ctx.createRadialGradient(bx - h * .03, by - h * .04, 0, bx, by, h * .12);
-      g.addColorStop(0, '#ffd6ea'); g.addColorStop(1, '#f58bbd');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, h * .1, 0, TAU); ctx.fill();
-    }
-    // a dad and his kid, the kid already holding one
-    const dx = x + h * .55;
-    person(dx, y, h * 1.06, { look: 'man' });
-    const kx = dx + h * .3, kh = h * .58;
-    person(kx, y, kh, { look: 'man' });
-    ctx.strokeStyle = INK; ctx.lineWidth = kh * .05;
-    ctx.beginPath(); ctx.moveTo(kx + kh * .09, y - kh * .55); ctx.lineTo(kx + kh * .2, y - kh * 1.05); ctx.stroke();
-    ctx.fillStyle = '#f9a6cc'; ctx.beginPath(); ctx.arc(kx + kh * .22, y - kh * 1.17, kh * .16, 0, TAU); ctx.fill();
-  }
-
-  function kiteKid(p) {
-    const h = p.h, x = p.x, y = p.y;
-    shade(x, y, h * .2, h * .9);
-    person(x, y, h, { look: 'man' });
-    const kx = x + h * 2.6 + (reduced ? 0 : Math.sin(t * .7) * h * .3);
-    const ky = L.hz - H * .2 + (reduced ? 0 : Math.sin(t * 1.1) * h * .2);
-    ctx.strokeStyle = 'rgba(30,14,13,.6)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x + h * .1, y - h * .82); ctx.quadraticCurveTo(x + h * 2.2, ky + (y - ky) * .6, kx, ky + h * .2); ctx.stroke();
-    ctx.save(); ctx.translate(kx, ky); ctx.rotate(reduced ? .2 : .2 + Math.sin(t * 1.3) * .12);
-    ctx.fillStyle = '#c44a3a'; ctx.beginPath(); ctx.moveTo(0, -h * .32); ctx.lineTo(h * .22, 0); ctx.lineTo(0, h * .32); ctx.lineTo(-h * .22, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#f2c46b'; ctx.beginPath(); ctx.moveTo(0, -h * .32); ctx.lineTo(h * .22, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, h * .32);
-    for (let i = 1; i <= 5; i++) ctx.lineTo((reduced ? 0 : Math.sin(t * 3 + i) * h * .06) + (i % 2 ? h * .05 : -h * .05), h * .32 + i * h * .1);
-    ctx.stroke(); ctx.restore();
-  }
-
-  function ballKids(p) {
-    const h = p.h, x = p.x, y = p.y, gap = h * 2.4;
-    const cyc = reduced ? .3 : (t * .45) % 2, q = cyc < 1 ? cyc : 2 - cyc;
-    const runner = x + gap * .15 + Math.sin(t * .8) * h * .4;
-    shade(runner, y, h * .22, h * .9); shade(x + gap, y, h * .24, h * .85);
-    person(runner, y, h, { look: 'man', ph: reduced ? undefined : t * 7 });
-    person(x + gap, y, h * .92, { look: 'woman', ph: reduced ? undefined : t * 5, dir: -1 });
-    const bx = runner + (x + gap - runner) * q, by = y - h * .35 - Math.sin(q * Math.PI) * h * 1.1;
-    ctx.fillStyle = '#e9e1d4'; ctx.beginPath(); ctx.arc(bx, by, h * .08, 0, TAU); ctx.fill();
-  }
-
-  function walker(p, dt) {
-    if (!reduced) { p.x += p.v * L.u * dt; if (p.x > W + 60) p.x = -60; if (p.x < -60) p.x = W + 60; }
-    const ph = reduced ? undefined : (p.x / (p.h * .5));
-    const dir = Math.sign(p.v);
-    shade(p.x, p.y, p.h * .24, p.h * .8, .7); if (p.pair) shade(p.x - dir * p.h * .32, p.y + 1, p.h * .24, p.h * .75, .7);
-    person(p.x, p.y, p.h, { look: p.look, ph, dir });
-    if (p.pair) person(p.x - dir * p.h * .32, p.y + 1, p.h * .94, { look: 'woman', ph: ph === undefined ? undefined : ph + 1, dir });
-    if (p.kid) person(p.x - dir * p.h * .3, p.y, p.h * .55, { look: 'man', ph: ph === undefined ? undefined : ph * 1.6, dir });
-  }
-
-  function canoe(c) {
-    const k = c.k, x = c.x, y = c.y + (reduced ? 0 : Math.sin(t * 1.2) * 2 * k);
-    ctx.fillStyle = INK; ctx.beginPath();
-    ctx.moveTo(x - 46 * k, y - 6 * k); ctx.quadraticCurveTo(x, y + 9 * k, x + 46 * k, y - 6 * k); ctx.lineTo(x + 40 * k, y - 2 * k); ctx.quadraticCurveTo(x, y + 4 * k, x - 40 * k, y - 2 * k); ctx.fill();
-    figure(x + 6 * k, y - 3 * k, 34 * k, { look: 'man', noArms: true });
-    ctx.strokeStyle = INK; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.moveTo(x - 6 * k, y - 34 * k); ctx.lineTo(x + 26 * k, y + 8 * k); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,214,170,.35)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x - 50 * k, y + 5 * k); ctx.lineTo(x + 50 * k, y + 5 * k); ctx.stroke();
-  }
-
-  function ship() {
-    const k = L.ship.k, w = 70 * k;
-    const x = ((reduced ? .78 : .74 + t * .0009) % 1.1) * W, y = L.hz;
-    ctx.fillStyle = 'rgba(70,30,40,.55)';
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w * .93, y - 6 * k); ctx.lineTo(x + w * .05, y - 6 * k); ctx.fill();
-    ctx.fillRect(x + w * .65, y - 14 * k, w * .2, 8 * k); ctx.fillRect(x + w * .72, y - 20 * k, w * .05, 6 * k);
-    ctx.fillRect(x + w * .1, y - 11 * k, w * .45, 5 * k);
-  }
-
-  function birds() {
-    ctx.strokeStyle = 'rgba(40,16,20,.75)'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (const b of L.birds) {
-      const a = b.ph + (reduced ? 0 : t * b.sp);
-      const x = b.cx + Math.cos(a) * b.r, y = b.cy + Math.sin(a) * b.r * .4, s = b.s, f = reduced ? 0 : Math.sin(t * b.fl + b.ph) * .25;
-      ctx.lineWidth = Math.max(1.2, s * .18);
-      ctx.beginPath(); ctx.moveTo(x - s, y - s * (.15 + f)); ctx.quadraticCurveTo(x - s * .45, y - s * .45, x, y); ctx.quadraticCurveTo(x + s * .45, y - s * .45, x + s, y - s * (.15 + f)); ctx.stroke();
-    }
-  }
-
-  // now and then a few far-off birds cross the whole sky, slowly
-  const flock = { next: 7 + arnd() * 6, birds: null };
+  const WING = [['\\', 'v', '/'], ['-', 'v', '-'], ['/', '^', '\\']];
+  const bird = (x, y, s, pose, col, a) => { const w = WING[pose]; if (s < G.cw * 1.1) { put(x, y, pose === 2 ? '^' : pose ? '-' : 'v', col, a); return; } put(x - G.cw, y, w[0], col, a); put(x, y, w[1], col, a); put(x + G.cw, y, w[2], col, a); };
+  function birds() { for (const b of L.birds) { const a = b.ph + (reduced ? 0 : t * b.sp), f = reduced ? 0 : Math.sin(t * b.fl * 1.5 + b.ph); bird(b.cx + Math.cos(a) * b.r, b.cy + Math.sin(a) * b.r * .4, b.s, f > .4 ? 0 : f < -.4 ? 2 : 1, '#3a1c1f', .9 * (1 - eve.night * .8)); } }
+  // now and then a few far-off birds cross the whole sky, slowly, and once in a while a loose V of them
+  const flock = { next: 7 + arnd() * 6, birds: null, v: 0 };
   function farBirds(dt) {
-    if (reduced) return;
+    if (reduced || eve.night > .5) return;
     if (!flock.birds) {
-      if (t < flock.next) return;
-      const dir = arnd() < .5 ? 1 : -1, n = 2 + (arnd() < .45), y = L.hz * (.14 + arnd() * .3), u = L.u;
-      const sp = W / (42 + arnd() * 22);                   // about a minute to cross
-      flock.birds = Array.from({ length: n }, (_, i) => ({
-        x: dir > 0 ? -20 - i * (14 + arnd() * 12) * u : W + 20 + i * (14 + arnd() * 12) * u,
-        y: y + (i ? (arnd() - .5) * 18 * u : 0), v: dir * sp * (1 + (arnd() - .5) * .06),
-        s: (5.5 + arnd() * 1.5) * Math.max(u, .7), ph: arnd() * 3, fr: .15 + arnd() * .05, glide: 1 + arnd() * 2, bob: arnd() * TAU
-      }));
+      if (t < flock.next) return; const dir = arnd() < .5 ? 1 : -1, vee = ++flock.v % 4 === 3, n = vee ? (L.mob ? 5 : 7) : 2 + (arnd() < .45), y = L.hz * (.14 + arnd() * .26), sp = W / (42 + arnd() * 22), g = Math.max(L.u, .7);
+      flock.birds = Array.from({ length: n }, (_, i) => { const k = vee ? (i + 1) >> 1 : i; return { x: (dir > 0 ? -20 : W + 20) - dir * k * (vee ? 15 : 14 + arnd() * 12) * g, y: y + (vee ? (i % 2 ? -1 : 1) * k * 9 * g : i ? (arnd() - .5) * 18 * g : 0), v: dir * sp * (vee ? 1 : 1 + (arnd() - .5) * .06), ph: arnd() * 3, k }; });
     }
-    ctx.strokeStyle = 'rgba(58,24,36,.62)'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 1;
     let gone = 0;
-    for (const b of flock.birds) {
-      b.x += b.v * dt; b.ph += dt;
-      if ((b.v > 0 && b.x > W + 30) || (b.v < 0 && b.x < -30)) { gone++; continue; }
-      // three wing frames, flap for a few seconds, then hold them flat and glide
-      const cyc = b.ph % (2.6 + b.glide), pose = cyc < 2.6 ? [0, 1, 2, 1][Math.floor(cyc / b.fr) % 4] : 1;
-      const s = b.s, x = b.x, y = b.y + Math.sin(b.ph * .9 + b.bob) * 1.5 * L.u;
-      const tip = [-.62, -.12, .34][pose], elb = [-.3, -.26, -.06][pose];
-      ctx.beginPath();
-      ctx.moveTo(x - s, y + tip * s); ctx.lineTo(x - s * .42, y + elb * s); ctx.lineTo(x, y);
-      ctx.lineTo(x + s * .42, y + elb * s); ctx.lineTo(x + s, y + tip * s); ctx.stroke();
-    }
+    for (const b of flock.birds) { b.x += b.v * dt; b.ph += dt; if ((b.v > 0 && b.x > W + 30) || (b.v < 0 && b.x < -30)) { gone++; continue; } const f = Math.sin(b.ph * 5 - b.k); bird(b.x, b.y, 0, b.ph % 5 > 3 ? 1 : f > .35 ? 0 : f < -.35 ? 2 : 1, '#3a1824', .75); }
     if (gone === flock.birds.length) { flock.birds = null; flock.next = t + 24 + arnd() * 34; }
   }
-
-  // short sparks on the glitter path: a few frames each, then somewhere new
-  function sparks(dt) {
-    if (reduced) return;
-    const { hz, shore, sunX, sunR } = L, cols = ['#fff4e6', '#ffe9b0', '#ffd36b'];
-    for (const s of L.sparks) {
-      s.age += dt;
-      if (s.age >= s.life) {
-        const yf = arnd() ** 1.5, half = sunR * (.16 + .5 * yf);  // narrow at the horizon, wider near the shore
-        s.y = hz + 3 + yf * (shore - hz - 6);
-        s.x = sunX + (arnd() + arnd() - 1) * half;
-        s.w = P * (1.5 + arnd() * 2.5 + yf * 3.5);
-        s.c = yf < .3 ? 0 : yf < .7 ? 1 : 2;
-        s.life = .07 + arnd() * .12; s.age = -arnd() * .35;
-      }
-      if (s.age < 0) continue;
-      ctx.globalAlpha = .55 + .45 * Math.sin(Math.PI * s.age / s.life);
-      ctx.fillStyle = cols[s.c]; ctx.fillRect(s.x - s.w / 2, s.y, s.w, P);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-
-  /* ---------- little lives on the beach (round 10) ---------- */
-  const px = (v) => Math.round(v / P) * P;
-  // depth: the sky drifts with the mouse, the palms move the other way, the sea stays put
-  const par = { x: 0, y: 0, tx: 0, ty: 0 };
-  // a seagull now and then, close enough to see it is white
   const gull = { next: 4 + arnd() * 4, b: null };
   function gulls(dt) {
-    if (reduced) return;
-    if (!gull.b) {
-      if (t < gull.next) return;
-      const dir = arnd() < .5 ? 1 : -1, u = Math.max(L.u, .6);
-      gull.b = { x: dir > 0 ? -40 : W + 40, y: L.hz * (.5 + arnd() * .28), v: dir * W / (11 + arnd() * 5), s: (11 + arnd() * 4) * u, ph: arnd() * 3, dir };
-    }
-    const b = gull.b; b.x += b.v * dt; b.ph += dt;
-    if ((b.v > 0 && b.x > W + 50) || (b.v < 0 && b.x < -50)) { gull.b = null; gull.next = t + 16 + arnd() * 22; return; }
-    const cyc = b.ph % 3.4, pose = cyc < 1.6 ? [0, 1, 2, 1][Math.floor(cyc / .13) % 4] : 1;
-    const s = b.s, x = b.x, y = b.y + Math.sin(b.ph * 1.3) * 3 * L.u;
-    const tip = [-.55, -.1, .3][pose], elb = [-.32, -.22, -.02][pose];
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const wing = (lw, col, a) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
-      ctx.moveTo(x - s * a, y + tip * s * a); ctx.lineTo(x - s * .4, y + elb * s); ctx.lineTo(x, y);
-      ctx.lineTo(x + s * .4, y + elb * s); ctx.lineTo(x + s * a, y + tip * s * a); ctx.stroke(); };
-    wing(Math.max(P * 2.2, s * .2), '#3a1c1f', 1.02);
-    wing(Math.max(P * 1.2, s * .12), '#fff4e6', .86);
-    ctx.fillStyle = '#fff4e6'; ctx.fillRect(px(x - s * .22), px(y - P), px(s * .44), px(P * 2.2));
-    ctx.fillStyle = '#ffab3f'; ctx.fillRect(px(x + b.dir * s * .26), px(y - P * .5), P, P);
+    if (reduced || eve.night > .5) return;
+    if (!gull.b) { if (t < gull.next) return; const dir = arnd() < .5 ? 1 : -1; gull.b = { x: dir > 0 ? -40 : W + 40, y: L.hz * (.5 + arnd() * .28), v: dir * W / (11 + arnd() * 5), ph: arnd() * 3, dir }; }
+    const b = gull.b; b.x += b.v * dt; b.ph += dt; if ((b.v > 0 && b.x > W + 50) || (b.v < 0 && b.x < -50)) { gull.b = null; gull.next = t + 16 + arnd() * 22; return; }
+    const cyc = b.ph % 3.4, p = cyc < 1.6 ? [0, 1, 2, 1][Math.floor(cyc / .16) % 4] : 1, s = [['\\', '_', 'o', '_', '/'], ['-', '=', 'o', '=', '-'], ['/', '"', 'o', '"', '\\']][p], y = b.y + Math.sin(b.ph * 1.3) * 3 * L.u;
+    s.forEach((q, i) => put(b.x + (i - 2) * G.cw, y, q, '#fff4e6')); put(b.x + b.dir * G.cw * 3, y, b.dir > 0 ? '>' : '<', '#c4501c');
   }
-  // a crab that scuttles sideways, stops, and scuttles back
-  const CRAB = [
-    ['r.r.......r.r', 'rrr.......rrr', '.r..e...e..r.', '..r.e...e.r..', '...rrrrrrr...', '..rrhrrrhrr..', '.r.rrrrrrr.r.', 'r..r.r.r.r..r'],
-    ['r.r.......r.r', 'rrr.......rrr', '.r..e...e..r.', '..r.e...e.r..', '...rrrrrrr...', '..rrhrrrhrr..', '.r.rrrrrrr.r.', '.r.r.r.r.r.r.']
-  ];
-  const CC = { r: '#c43a2a', e: '#1e0e0d', h: '#ffb76b' };
-  const crab = { x: NaN, home: 0, to: 0, wait: 2, frame: 0, key: '', st: '', sink: 0, pk: 0, hole: 0 };
-  /* fx-02: the crab keeps a burrow. A pointer or a tap that comes near sends it running for it; it sinks in,
-     after a while two eyes come up to look, and if nobody is close it climbs back out. */
-  const BURROW = ['..ll.l.', '.ddddd.', 'm.ddd.m'], BC = { l: '#6a3328', d: '#1e0e0d', m: '#5e2d26' };
-  function crabNear(x, y) {
-    if (reduced || isNaN(crab.x)) return;
-    const k = Math.max(1, Math.round(L.u * 1.6)) * P, cy = L.shore + (H - L.shore) * (L.mob ? .52 : .56) - 4 * k;
-    if (Math.hypot(x - crab.x, (y - cy) * 1.3) > 70 * Math.max(L.u, .7)) return;
-    if (!crab.st || crab.st === 'out') { crab.st = 'flee'; crab.to = crab.hole; }
-    else if (crab.st === 'peek') { crab.st = 'in'; crab.wait = 2.5 + frnd() * 2; }
+  function moon() {
+    if (eve.moon <= .01) return; const x = W / 2, y = lerp(-60, L.moonY || 150, ss(0, 1, eve.moon)), R = (L.mob ? 30 : 36), cx = Math.round(x / G.cw), cy = Math.round(y / G.ch), rx = R / G.cw, ry = R / G.ch;
+    for (let r = Math.floor(-ry * 1.7); r <= ry * 1.7; r++) for (let c = Math.floor(-rx * 1.7); c <= rx * 1.7; c++) { const q = Math.hypot(c / rx, r / ry), C = cx + c, Rr = cy + r; if (C < 0 || Rr < 0 || C >= G.cols || Rr >= G.rows) continue;
+      if (q > 1) { if (q < 1.7 && h2(c, r, 77) > .45) G.put(C, Rr, code(q < 1.3 ? ':' : '.'), rgb('#c4566a'), null, .5 * (1.7 - q)); continue; }
+      const lit = clamp(.62 - (c / rx) * .28 - (r / ry) * .34), cr = vn(c * .55 + 9, r * .9 + 4, 71), hole = cr > .60; const col = mix([150, 140, 176], [255, 246, 226], lit + .25 - (hole ? .3 : 0)), s = hole ? (cr > .7 ? '@' : 'o') : lit > .7 ? '.' : lit > .45 ? ':' : lit > .25 ? '+' : '#';
+      G.put(C, Rr, code(s), mix(col, [120, 100, 150], .42), col); }
   }
-  function crabby(dt) {
-    const k = Math.max(1, Math.round(L.u * 1.6)) * P, y = L.shore + (H - L.shore) * (L.mob ? .52 : .56), sp = Math.max(L.u, .7);
-    if (crab.key !== sizeKey) {   // fx-02: home moved out from behind the basket; set again on every layout
-      crab.key = sizeKey; crab.home = W * (L.mob ? .34 : .8); crab.hole = crab.home + 26 * sp;
-      crab.x = crab.to = crab.home; crab.st = ''; crab.sink = 0;
+
+  /* ---------- water ---------- */
+  function sea() {
+    const { cols, cw, ch } = G, { sunX, sunR, hz, shore } = L, sinkN = 1 - eve.night * .72;
+    for (let r = rhz; r < rsh + 1 && r < G.rows; r++) { const y = (r + .5) * ch, u = clamp((y - hz) / (shore - hz)), z = 1 / (.10 + u), k = 2.2 * z, sp = (.35 + .9 * u);
+      const spread = sunR * (.30 + .30 * u), gy = clamp(1 - (y - hz) / (sunR * 1.8));
+      for (let c = 0; c < cols; c++) { const i = r * cols + c, j = i * 3, e = E(c, r), x = (c + .5) * cw, X = x - sunX;
+        let R = lerp(base[j], late[j], e), Gg = lerp(base[j + 1], late[j + 1], e), Bb = lerp(base[j + 2], late[j + 2], e);
+        const q = Math.sqrt(X * X * .8 + (y - hz) * (y - hz)) / (sunR * 1.9); if (q < 1) { const z = ss(0, .7, q), a = .72 * (1 - ss(0, 1, q)) * (1 - e * .82); R += (lerp(252, 186, z) - R) * a; Gg += (lerp(150, 76, z) - Gg) * a; Bb += (lerp(98, 104, z) - Bb) * a; }
+        // swell: three trains of waves, squeezed toward the horizon; the crest decides the character
+        const px = x / W * (L.mob ? 9 : 18), w = Math.sin(px * (1.2 + k * .16) + r * 2.4 + t * sp) * .5 + Math.sin(px * 2.7 - r * 1.7 + t * sp * .8) * .3 + (vn(px * 1.6 + t * .15, r * .9 + t * .05, 21) - .5) * 1.1;
+        let s = w > .62 ? 6 : w > .36 ? 5 : w > .10 ? 4 : w > -.12 ? 2 : w > -.34 ? 1 : 0; const lift = (w * 26 + 30) * (1 - e * .5);
+        let f0 = R + lift + 10, f1 = Gg + lift * .75 + 6, f2 = Bb + lift * .8 + 8;
+        // the road of light: loose dashes that open and close, close together at the horizon and scattered nearer the beach
+        const wide = sunR * (.34 + .34 * u), path = Math.exp(-1.6 * ((X + w * 16 * L.u) / wide) ** 2), run = Math.round(5 - 1 * u), slot = Math.floor((c + r * 7 + Math.floor(h2(r, 5, 33) * 9)) / run), life = h2(slot, r, 31) + .34 * Math.sin(t * (.7 + h2(slot, r, 32)) + slot * 2.1), gl = path * (1.02 - .42 * u) - (1 - life) * .62;
+        if (gl > .12 && path > .14 && !((c + r * 7 + Math.floor(h2(r, 5, 33) * 9)) % run === run - 1 && u > .12)) { const h = ss(.12, .5, gl), hot = u < .16 ? [255, 233, 176] : u < .42 ? [255, 207, 138] : u < .7 ? [255, 183, 107] : [240, 148, 98]; if (e) { hot[0] = lerp(hot[0], 216, e); hot[1] = lerp(hot[1], 138, e); hot[2] = lerp(hot[2], 98, e); }
+          const m = (.10 + .26 * h) * (1 - .35 * u); R += (hot[0] - R) * m; Gg += (hot[1] - Gg) * m; Bb += (hot[2] - Bb) * m; cell(i, R, Gg, Bb, GLINT[h > .7 ? 2 : h > .3 ? 1 : 0], Math.min(255, hot[0] + 14), Math.min(255, hot[1] + 14), Math.min(255, hot[2] + 20)); continue; }
+        cell(i, R, Gg, Bb, SEAC[s], Math.min(255, f0), Math.min(255, f1), Math.min(255, f2)); }
     }
-    if (!reduced) {
-      if (crab.st === 'flee') {
-        const d = crab.to - crab.x, st = Math.sign(d) * Math.min(Math.abs(d), 150 * sp * dt);
-        crab.x += st; crab.frame += Math.abs(st) / (k * 1.2);
-        if (Math.abs(crab.to - crab.x) < .5) { crab.x = crab.to; crab.st = 'in'; crab.sink = 0; crab.wait = 3.5 + frnd() * 3; }
-      } else if (crab.st === 'in') {
-        crab.sink = Math.min(1, crab.sink + dt * 4); crab.wait -= dt;
-        if (crab.wait <= 0 && crab.sink >= 1) { crab.st = 'peek'; crab.pk = 0; crab.wait = 1.6 + frnd() * 1.2; }
-      } else if (crab.st === 'peek') {
-        crab.pk = Math.min(1, crab.pk + dt * 5); crab.wait -= dt;
-        if (crab.wait <= 0) crab.st = 'out';
-      } else if (crab.st === 'out') {
-        crab.sink = Math.max(0, crab.sink - dt * 2);
-        if (!crab.sink) { crab.st = ''; crab.to = crab.x; crab.wait = 1 + frnd() * 2; }
-      } else if (crab.x === crab.to) {
-        crab.wait -= dt;
-        if (crab.wait <= 0) { crab.to = crab.home + (arnd() - .5) * 80 * sp; crab.wait = 2.5 + arnd() * 5; }
-      } else {
-        const d = crab.to - crab.x, st = Math.sign(d) * Math.min(Math.abs(d), 34 * sp * dt);
-        crab.x += st; crab.frame += Math.abs(st) / (k * 1.5);
-        if (Math.abs(crab.to - crab.x) < .5) crab.x = crab.to;
-      }
-    }
-    const bx = px(crab.hole - 3.5 * k), by = px(y - 2 * k);
-    const burrow = () => { for (let r = 0; r < 3; r++) for (let c = 0; c < 7; c++) { const ch = BURROW[r][c]; if (ch === '.') continue; ctx.fillStyle = BC[ch]; ctx.fillRect(bx + c * k, by + r * k, k, k); } };
-    burrow();
-    const s = Math.round(crab.sink * 8), x0 = px(crab.x - 6.5 * k), y0 = px(y - 8 * k);
-    if (crab.st === 'peek') {      // two stalks with a speck of sunset in each eye, blinking now and then
-      const h = Math.round(crab.pk * 3), blink = (t % 1.3) < .12;
-      for (const c of [4, 8]) for (let r = 0; r < h; r++) {
-        ctx.fillStyle = r ? '#c44a3a' : blink ? '#1e0e0d' : '#ffe9b0'; ctx.fillRect(x0 + c * k, by - (h - r) * k, k, k);
-      }
-      return;
-    }
-    if (s >= 8) return;
-    const rows = CRAB[Math.floor(crab.frame) % 2];
-    if (!s) { ctx.fillStyle = 'rgba(30,14,13,.35)'; ctx.fillRect(x0 + k, y0 + 8 * k, 11 * k, k); }
-    for (let r = 0; r + s < 8; r++) for (let c = 0; c < 13; c++) {
-      const ch = rows[r][c]; if (ch === '.') continue;
-      ctx.fillStyle = CC[ch]; ctx.fillRect(x0 + c * k, y0 + (r + s) * k, k, k);
+    // the line where sea meets sky, and the sun melting into it
+    const r = rhz; for (let c = 0; c < cols; c++) { const e = E(c, r), n = Math.exp(-Math.pow((c * cw - sunX) / sunR, 2)); G.put(c, r, code((c * 7 + (t * 1.5 | 0)) % 9 < 2 ? '-' : '='), mix([255, 214, 160], [200, 122, 90], e), null, (.42 + .5 * n) * (1 - e * .4)); }
+    const dy = L.sunD * .16 - L.sink; if (Math.abs(dy) < sunR) { const half = Math.sqrt(sunR * sunR - dy * dy); for (let k = 0; k < (L.mob ? 2 : 3); k++) { const hw = half * (.92 - k * .26) * (reduced ? 1 : 1 + .05 * Math.sin(t * .45 + k * 2.4)), wob = reduced ? 0 : Math.sin(t * (.6 + k * .21) + k * 1.9) * cw * (1 + k), a = Math.round((sunX - hw + wob) / cw), b = Math.round((sunX + hw + wob) / cw);
+      for (let c = a; c <= b; c++) { const q = Math.abs((c - (a + b) / 2) / ((b - a) / 2 || 1)); if (k && (c + k * 3) % 5 === 0) continue; G.put(c, r + k, code(q > .72 ? '~' : '='), rgb(q > .72 ? '#f0561c' : q > .36 ? '#ffab3f' : '#ffe9b0'), null, (1 - eve.night * .5) * (k > 1 ? .8 : 1)); { const j = ((r + k) * G.cols + c) * 4, B = G.bg(); if (c >= 0 && c < G.cols) for (let z = 0; z < 3; z++) B[j + z] += (rgb(q > .72 ? '#d9603c' : q > .36 ? '#f58a34' : '#ffc262')[z] - B[j + z]) * (.55 - k * .14) * (1 - q * .6) * (1 - eve.night * .5); } } } }
+  }
+  const sparks = []; function spark() {
+    if (reduced) return; for (let i = 0; i < (L.mob ? 8 : 14); i++) { const p = Math.floor(t * 5 + i * 1.37), u = h2(p, i, 41) ** 1.5, q = (t * 5 + i * 1.37) % 1; if (q > .6) continue; const half = L.sunR * (.16 + .5 * u); put(L.sunX + (h2(p, i, 42) + h2(p, i, 43) - 1) * half, L.hz + 8 + u * (L.shore - L.hz - 16), q < .2 ? '+' : '*', '#fff4e6', (1 - eve.night * .7)); }
+  }
+
+  /* ---------- sand ---------- */
+  const edge = (x, r, tt = t) => L.shore + r + Math.sin(x * .012 + tt * .4) * 3 + Math.sin(x * .031 - tt * .23) * 2;
+  let wetW = 0, peak = { r: 0, t: 0 }, prevW = 0;
+  function sand(wv, reach, dt) {
+    const { cols, cw, ch } = G, { sunX, sunR, shore } = L, band = H - shore, rw = band * .16; wetW = Math.max(wv, wetW - dt * .07); if (reduced) wetW = .9;
+    if (wv < prevW && prevW > .9) { peak.r = rw * prevW; peak.t = t; } prevW = wv; const age = t - peak.t;
+    for (let c = 0; c < cols; c++) { const x = (c + .5) * cw, X = x - sunX, eg = edge(x, reach), wg = edge(x, rw * wetW), tg = edge(x, peak.r || rw * .9, peak.t);
+      for (let r = Math.max(rsh, 0); r < G.rows; r++) { const i = r * cols + c, j = i * 3, y = (r + .5) * ch, e = E(c, r), f = clamp((y - shore) / band); let R = lerp(base[j], late[j], e), Gg = lerp(base[j + 1], late[j + 1], e), Bb = lerp(base[j + 2], late[j + 2], e);
+        if (y < eg) {   // water running up
+          const d = eg - y, w = vn(x / 40 + t * .5, r * .8 - t * .3, 51); { const z = .35 + .65 * clamp(d / (ch * 2.2)); R = lerp(R, lerp(126, 40, e), z); Gg = lerp(Gg, lerp(56, 26, e), z); Bb = lerp(Bb, lerp(92, 52, e), z); } const m = Math.exp(-((X / (sunR * .62)) ** 2)) * (1 - e * .7); R += (236 - R) * m * .5; Gg += (138 - Gg) * m * .5; Bb += (98 - Bb) * m * .5;
+          if (y + ch > eg || d < ch * .5) { const fr = clamp((eg - (y - ch / 2)) / ch), a = (.40 + .45 * wv) * (1 - e * .55) * (.55 + .6 * vn(x / 26, 3 + t * .12, 52)), s = fr < .35 ? '"' : fr < .62 ? '~' : rnA[i] > .5 ? '_' : '-'; const T = [250, 224, 204]; const wm = a * .4; R += (T[0] - R) * wm; Gg += (T[1] - Gg) * wm; Bb += (T[2] - Bb) * wm; cell(i, R, Gg, Bb, code(rnB[i] > .9 && wv > .5 ? 'o' : s), lerp(R, 255, .4 + a * .6), lerp(Gg, 240, .4 + a * .6), lerp(Bb, 224, .4 + a * .6)); }
+          else if (d < ch * 3 && rnB[i] + w * .6 > 1.05) cell(i, R, Gg, Bb, LACE[rnA[i] * 5 | 0], lerp(255, 120, e), lerp(226, 92, e), lerp(204, 130, e));
+          else cell(i, R, Gg, Bb, w > .56 ? code('~') : w > .38 ? code('-') : code('_'), R + 42 * (1 - e * .6), Gg + 34 * (1 - e * .6), Bb + 30 * (1 - e * .6)); continue; }
+        const wet = y < wg ? .5 + .5 * clamp((wg - y) / rw) : 0, sun = Math.exp(-((X / (sunR * (wet ? .55 : 1.0))) ** 2)) * clamp(1 - f / .30) * (1 - e * .85);
+        if (wet) { const k = wet * .52; R = lerp(R, 92, k); Gg = lerp(Gg, 50, k); Bb = lerp(Bb, 58, k); } R += (255 - R) * sun * (wet ? .62 : .34); Gg += (190 - Gg) * sun * (wet ? .55 : .34); Bb += (118 - Bb) * sun * (wet ? .4 : .28);
+        if (wet) { const w = vn(x / 34, r * 1.7 + Math.floor(t * 1.6) * .21, 53), a = 20 + 60 * sun; cell(i, R, Gg, Bb, w > .60 ? WET[3] : w > .46 ? WET[1] : w > .34 ? WET[0] : 0, Math.min(255, R + a), Math.min(255, Gg + a * .75), Math.min(255, Bb + a * .5)); continue; }
+        // dry: combed by the wind into low ridges near the water, loose grains nearer you
+        const rd = Math.sin(y * (.30 - .12 * f) + Math.sin(x * .008 + r * .5) * 2.2 + vn(x / 90, r * .3, 55) * 5), g = rnA[i], up = rd > .72; let s = 0, d = 0;
+        if (up && vn(x / 30, r * 2.1, 56) > .42) { s = RIPPLE[g > .8 ? 1 : g > .22 ? 0 : 3]; d = 24; } else if (g > .52 - f * .16) { s = DRY[(g * 97 | 0) % 10]; d = rnB[i] > .7 ? 34 : -30; }
+        if (Math.abs(y - tg) < ch * .55 && age < 6 && rnB[i] > .24) { s = code(rnA[i] > .5 ? '-' : '.'); d = -46 * (1 - age / 6); }
+        d *= 1 - e * .7; cell(i, R + (up ? 6 : 0) * (1 - e), Gg + (up ? 4 : 0) * (1 - e), Bb, s, clamp(R + d, 0, 255), clamp(Gg + d * .85, 0, 255), clamp(Bb + d * .7, 0, 255)); }
     }
   }
-  // lamps: a light on the far ship, a lantern on the canoe, and two boats out on the horizon
-  function lamps() {
-    const tw = (ph, sp) => (reduced ? 1 : .55 + .45 * Math.sin(t * sp + ph));
-    const dot = (x, y, a, r) => { ctx.globalAlpha = .3 * a; ctx.fillStyle = '#ffd36b'; ctx.fillRect(px(x - r), px(y - r), px(r * 2 + P), px(r * 2 + P));
-      ctx.globalAlpha = a; ctx.fillStyle = '#fff4e6'; ctx.fillRect(px(x), px(y), P, P); ctx.globalAlpha = 1; };
-    for (const [xf, ph] of [[L.mob ? .15 : .3, 0], [L.mob ? .86 : .72, 2.1], [L.mob ? .62 : .82, 4]]) dot(W * xf, L.hz - P, tw(ph, 1.1), P);
-    const c = L.canoe, k = c.k, cy = c.y + (reduced ? 0 : Math.sin(t * 1.2) * 2 * k);
-    const fl = reduced ? 1 : .8 + .2 * Math.sin(t * 9) * Math.sin(t * 2.3);
-    dot(c.x - 40 * k, cy - 14 * k, fl, 2.5 * P);
-    ctx.fillStyle = INK; ctx.fillRect(px(c.x - 40 * k), px(cy - 10 * k), P, px(8 * k));
+  // long evening shadows fall toward you and lean away from the sun: the sand's own characters, darker
+  function shade(x, y, w, len, a = .8) {
+    if (eve.night > .6) return; a *= .62 * (1 - eve.night); const lean = (x - L.sunX) / W * len * 1.8, F = G.fg(), B = G.bg();
+    for (let r = Math.floor(y / G.ch); r * G.ch < y + len && r < G.rows; r++) { const q = clamp(((r + .5) * G.ch - y) / len), m = x + lean * q, hw = w * (.5 + .2 * q); if (r < 0) continue;
+      for (let c = Math.floor((m - hw) / G.cw); c <= (m + hw) / G.cw; c++) { if (c < 0 || c >= G.cols) continue; const i = (r * G.cols + c) * 4, cover = clamp((Math.min((c + 1) * G.cw, m + hw) - Math.max(c * G.cw, m - hw)) / G.cw), k = a * (q < .6 ? 1 - q * .5 : (1 - q) * 1.75) * cover; if (k <= .03) continue;
+        for (let j = 0; j < 3; j++) { const T = [106, 51, 40][j]; B[i + j] += (T - B[i + j]) * k; F[i + j] = B[i + j] * (1 - .25 * k); } if (k > .3) F[i + 3] = code(q < .5 ? ':' : '.'); } }
   }
-  // fireflies by the palms once the sun is this low
-  const flies = Array.from({ length: 9 }, (_, i) => ({ side: i % 2, xf: arnd(), yf: arnd(), ph: arnd() * TAU, sp: .25 + arnd() * .3, bl: 1.4 + arnd() * 1.4 }));
-  function fireflies() {
-    if (reduced) return;
-    for (const f of flies) {
-      const zone = L.mob ? .22 : .17, bx = f.side ? W * (1 - zone + f.xf * zone) : W * f.xf * zone;
-      const x = bx + Math.sin(t * f.sp + f.ph) * 26 * L.u, y = L.hz * .78 + f.yf * (L.shore - L.hz * .78 + (H - L.shore) * .4) + Math.cos(t * f.sp * 1.3 + f.ph) * 14 * L.u;
-      const a = Math.max(0, Math.sin(t * f.bl + f.ph)); if (a < .1) continue;
-      ctx.globalAlpha = a * .3; ctx.fillStyle = '#ffd36b'; ctx.fillRect(px(x - P), px(y - P), P * 3, P * 3);
-      ctx.globalAlpha = a; ctx.fillStyle = '#ffe9b0'; ctx.fillRect(px(x), px(y), P, P);
-    }
-    ctx.globalAlpha = 1;
-  }
-  // footprints along the wet sand; the waves wash them away, then someone walks by again
-  const steps = { list: [], laid: 0, next: 1.5, path: null };
+  const steps = { list: null, laid: 0, next: 1.5 };
   function prints(dt, reach) {
-    const sh = L.shore, band = H - sh;
-    if (!steps.path && t >= steps.next) {
-      const dir = arnd() < .5 ? 1 : -1, n = L.mob ? 14 : 22, x0 = W * (dir > 0 ? .08 + arnd() * .2 : .92 - arnd() * .2);
-      const gap = (L.mob ? 15 : 19) * Math.max(L.u, .7), y0 = sh + band * (.06 + arnd() * .05), drift = band * (arnd() - .3) * .1;
-      steps.path = Array.from({ length: n }, (_, i) => ({ x: x0 + dir * i * gap, y: y0 + drift * i / n + (i % 2 ? 3 : -3) * L.u, a: 0 }));
-      steps.list = steps.path; steps.laid = 0;
-    }
-    if (!steps.path) return;
-    if (!reduced) {
-      steps.laid += dt * 1.9;
-      const shown = Math.min(steps.list.length, Math.floor(steps.laid));
-      let left = 0;
-      steps.list.forEach((s, i) => {
-        if (i < shown && !s.done) { s.a = Math.min(1, s.a + dt * 3); if (s.a >= 1) s.done = true; }
-        if (s.y - sh < reach + 2 && s.a > 0 && s.done) s.a = Math.max(0, s.a - dt * 1.6), s.wet = true;
-        else if (s.wet && s.a > 0) s.a = Math.max(0, s.a - dt * .25);
-        if (i >= shown || s.a > 0) left++;
-      });
-      if (!left) { steps.path = null; steps.next = t + 18 + arnd() * 20; return; }
-    } else steps.list.forEach((s) => { s.a = 1; });
-    const k = Math.max(1, Math.round(L.u * 1.4)) * P;
-    for (const s of steps.list) {
-      if (s.a <= 0) continue;
-      ctx.globalAlpha = .45 * s.a; ctx.fillStyle = '#1e0e0d';
-      ctx.fillRect(px(s.x), px(s.y), k * 2, k); ctx.fillRect(px(s.x + k * 2.5), px(s.y), k, k);
-    }
-    ctx.globalAlpha = 1;
+    if (!steps.list) { if (t < steps.next && !reduced) return; const dir = arnd() < .5 ? 1 : -1, n = L.mob ? 12 : 20, x0 = W * (dir > 0 ? .1 + arnd() * .2 : .9 - arnd() * .2), gap = Math.max(G.cw * 3, 19 * Math.max(L.u, .7)), y0 = L.shore + (H - L.shore) * (.14 + arnd() * .08); steps.list = Array.from({ length: n }, (_, i) => ({ x: x0 + dir * i * gap, y: y0 + (i % 2) * G.ch, a: reduced ? 1 : 0, s: dir > 0 ? (i % 2 ? ',' : "'") : (i % 2 ? '.' : '`') })); steps.laid = 0; }
+    let left = 0; steps.laid += dt * 1.9; steps.list.forEach((s, i) => { if (!reduced) { if (i < steps.laid && !s.done) { s.a = Math.min(1, s.a + dt * 3); if (s.a >= 1) s.done = true; } if (s.done && s.y < edge(s.x, reach)) s.wet = true; if (s.wet) s.a = Math.max(0, s.a - dt * 1.4); else if (s.done && steps.laid > steps.list.length + 14) s.a = Math.max(0, s.a - dt * .3); } if (i >= steps.laid || s.a > 0) left++; if (s.a > .05) put(s.x, s.y, s.s, '#4a241d', .85 * s.a * (1 - eve.night * .7)); });
+    if (!left) { steps.list = null; steps.next = t + 18 + arnd() * 20; }
   }
-  // sand the wave has just left stays dark and glossy, mirroring the sun, then dries
-  let wetW = 0;
-  function wetSand(wv, dt) {
-    wetW = Math.max(wv, wetW - dt * .07);
-    const k = Math.min(1, (wetW - wv) * 6) * (.35 + .65 * wetW);
-    if (reduced || k < .02) return;
-    const { shore, sunX, sunR } = L, rw = (H - shore) * .16, edge = (x, f) => shore + rw * f + Math.sin(x * .012 + t * .4) * 3;
-    ctx.fillStyle = `rgba(52,20,40,${.36 * k})`; ctx.beginPath();
-    for (let x = 0; x <= W; x += 24) ctx.lineTo(x, edge(x, wv));
-    for (let x = Math.floor(W / 24) * 24; x >= 0; x -= 24) ctx.lineTo(x, edge(x, wetW));
-    ctx.fill();
-    // the reflection, broken into short horizontal strokes, one every other art row
-    const y0 = edge(sunX, wv) + P, y1 = edge(sunX, wetW);
-    for (let y = y0, n = 0; y < y1; y += P * 2, n++) {
-      const j = Math.sin(n * 12.9898 + Math.floor(t * 3) * 1.7) * 43758.5453, r = j - Math.floor(j);
-      const half = sunR * (.18 + .22 * r) * (1 - .4 * (y - y0) / Math.max(1, y1 - y0));
-      ctx.fillStyle = `rgba(255,183,107,${(.2 + .16 * r) * k})`;
-      ctx.fillRect(sunX - half + (r - .5) * sunR * .1, y, half * 2, P);
-    }
+  let shells = []; const SHELL = ['@', '(', '&', '6'];
+  function shell(reach) { for (const s of shells) { const wet = edge(s.x, reach) >= s.y; put(s.x, s.y, s.s, wet ? '#b85a66' : s.k, wet ? .6 : 1 - eve.night * .6); if (!wet) put(s.x + G.cw, s.y, s.s === '(' ? ')' : '.', s.k, .7 * (1 - eve.night * .6)); } }
+
+  /* ---------- wood and rope: the fishing nets ---------- */
+  function ripple(x, y, max) { if (N.ripples.length < 40) N.ripples.push({ x, y, r: 2, max, a: .5 }); }
+  const DUSKINK = [23, 12, 24], inkAt = (c) => mix(rgb(c), DUSKINK, eve.night);
+  function frame(g, yw, col, lw, a = 1) {
+    const k = g.k, dk = yw - 58 * k, w = (v, min) => Math.max(min, v * k * lw), big = k > .5, O = { a, lit: mix(rgb(col), [138, 74, 46], a < 1 ? 0 : .75 * (1 - eve.night * .8)), fill: () => '=' };
+    const K = rgb(col), wood = (c, r, s, warm) => { if (c < 0 || r < 0 || c >= G.cols || r >= G.rows) return; const j = (r * G.cols + c) * 4, B = G.bg(); for (let z = 0; z < 3; z++) B[j + z] += (K[z] - B[j + z]) * .82; G.put(c, r, code(s), warm ? O.lit : K, null); };
+    for (let i = -3; i <= 4; i++) { if (!big && i % 2) continue; const c = Math.floor((g.P.x + i * 22 * k) / G.cw); for (let r = Math.round(dk / G.ch); r <= (yw + 6 * k) / G.ch; r++) wood(c, r, (r + i) % 4 ? '|' : 'H', 1); }
+    G.ink(col, O); G.poly([g.P.x - 75 * k, dk - 5 * k, g.P.x + 100 * k, dk - 5 * k, g.P.x + 100 * k, dk + 3 * k, g.P.x - 75 * k, dk + 3 * k]); if (!big) G.line(g.P.x - 75 * k, dk, g.P.x + 100 * k, dk, 1.6); G.done();
+    ropeStart(); rope(g.P.x - 18 * k, dk, g.P.x, g.P.y, col, .82); rope(g.P.x, g.P.y, g.P.x + 18 * k, dk, col, .82);
+    G.ink(col, { ...O, fill: () => '\\' }); G.line(g.Q.x, g.Q.y, g.S.x, g.S.y, w(8, 1.8)); G.done();
+    const ext = .35; ropeStart(); rope(g.TL.x, g.TL.y, g.S.x + (g.S.x - g.TL.x) * ext, g.S.y + (g.S.y - g.TL.y) * ext, col, .8); rope(g.TR.x, g.TR.y, g.S.x + (g.S.x - g.TR.x) * ext, g.S.y + (g.S.y - g.TR.y) * ext, col, .8);
+    const top = { x: g.P.x + (g.S.x - g.P.x) * .45, y: g.P.y + (g.S.y - g.P.y) * .45 - 30 * k };
+    ropeStart(); for (const [p, q] of [[g.P, top], [top, g.S], [top, g.TL], [top, g.TR]]) rope(p.x, p.y, q.x, q.y, col, .22);
+    for (const [f, len] of [[.35, 40], [.55, 62], [.72, 30], [.9, 52], [1, 74]]) { const x = g.P.x + (g.Q.x - g.P.x) * f, y = g.P.y + (g.Q.y - g.P.y) * f, r = Math.round((y + (len + 5) * k) / G.ch); if (!big) continue;
+      for (let q = Math.round(y / G.ch) + 1; q < r; q++) put(x, (q + .5) * G.ch, '|', inkAt('#3a1c1f')); put(x - G.cw * .5, (r + .5) * G.ch, '(', col, 1, inkAt('#2b1514')); put(x + G.cw * .5, (r + .5) * G.ch, ')', inkAt('#8a4a2e'), 1, inkAt('#2b1514')); }
+  }
+  // a rope one character thick: each cell takes the character of the rope's own slope, and a + where two cross
+  let ropes = 1, seen = null;
+  function ropeStart() { if (!seen || seen.length !== G.cols * G.rows) seen = new Uint16Array(G.cols * G.rows); ropes = (ropes + 1) & 65535 || 1; }
+  function rope(x0, y0, x1, y1, col, pad = .3, a = 1, below = 1e9) {
+    x0 /= G.cw; x1 /= G.cw; y0 /= G.ch; y1 /= G.ch; const dx = x1 - x0, dy = y1 - y0, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 1.01)), sl = dy / (Math.abs(dx) + 1e-6) * Math.sign(dx || 1), K = rgb(col), B = G.bg();
+    for (let i = 0; i <= n; i++) { const x = x0 + dx * i / n, y = y0 + dy * i / n, c = Math.floor(x), r = Math.floor(y); if (c < 0 || r < 0 || c >= G.cols || r >= G.rows || y * G.ch > below) continue; const k = r * G.cols + c, f = y - r; let s;
+      if (Math.abs(sl) < .42) s = f < .30 ? "'" : f < .72 ? '-' : '_'; else if (Math.abs(sl) > 2.4) s = '|'; else s = sl > 0 ? '\\' : '/';
+      if (seen[k] === ropes) { const was = G.fg()[k * 4 + 3], now = code(s); if (was !== now && (s === '|' || s === '-' || s === '_') !== (was === code('/') || was === code('\\')) && (Math.abs(sl) < .42) !== (was === code('-') || was === code('_') || was === code("'"))) G.put(c, r, code('+'), K, null, a); continue; } seen[k] = ropes;
+      for (let z = 0; z < 3; z++) B[k * 4 + z] += (K[z] - B[k * 4 + z]) * pad * a; G.put(c, r, code(s), K, null, a); }
+  }
+  // the two nets far off are small enough to letter by hand
+  function farNet(n) { const f = L.mob ? A.farnetS : A.farnet; at({ ...f, ink: { '.': ['#4a2030'], p: ['#4a2030', '#5a2a3c'] } }, n.x / G.cw - f.at, n.yw / G.ch - f.h + 1, .92, eve.night * .5); }
+  function drawNet(g) {
+    frame(g, L.net.yw, inkAt(INK), 1); const { R, C, pts } = N, yw = L.net.yw, wide = Math.hypot(pts[0][C].x - pts[0][0].x, pts[0][C].y - pts[0][0].y), sc = Math.max(2, Math.round(G.cw * 2.6 / (wide / C))), sr = Math.max(2, Math.round(G.ch * 1.9 / (Math.abs(pts[R][C >> 1].y - pts[0][C >> 1].y) / R + 1)));
+    ropeStart(); const K = inkAt(INK), under = pts[R][C >> 1].y > yw;
+    for (let r = sr; r <= R + sr - 1; r += sr) { const q = Math.min(r, R); for (let c = 1; c <= C; c++) rope(pts[q][c - 1].x, pts[q][c - 1].y, pts[q][c].x, pts[q][c].y, K, .16, 1, under ? yw : 1e9); }
+    for (let c = 0; c <= C; c += sc) for (let r = 1; r <= R; r++) rope(pts[r - 1][c].x, pts[r - 1][c].y, pts[r][c].x, pts[r][c].y, K, c && c < C ? .16 : .5, 1, under ? yw : 1e9);
+    for (let c = 1; c <= C; c++) rope(pts[0][c - 1].x, pts[0][c - 1].y, pts[0][c].x, pts[0][c].y, K, .5);
+    for (const f of N.fish) { const p = pts[R][f.c]; if (!reduced) f.ph += .1; const hop = Math.max(0, Math.sin(f.ph * .7)) ** 6 * 12 * g.k; word(p.x - G.cw, p.y - G.ch * .6 - hop, f.flip * (hop > 1 ? -1 : 1) > 0 ? '><>' : '<><', f.col); }
   }
 
-  /* fx-01: the sky and the sea line. The light deepens and lifts again over a few minutes,
-     the first stars come out with it, clouds are lit from below by the low sun, the sun's
-     foot melts into the sea in a few wavering slivers, and now and then a loose V of
-     birds crosses high up, its wingbeats rippling back from the lead bird. */
-  const FX = { L: null, stars: [], eve: null, sk: null, next: 0, kseed: 404 };
-  const krnd = () => ((FX.kseed = (FX.kseed * 48271) % 2147483647) / 2147483647);   // its own stream: the others never shift
-  const DUSK = 300;   // seconds for one slow breath of the evening light
-  // 0 = the golden hour the page opens on, 1 = deepest dusk; stepped so the sky re-snaps only now and then
-  const fxDusk = () => (reduced ? 0 : Math.round((1 - Math.cos(TAU * t / DUSK)) * 12) / 24);
-  function fxBuild() {
-    FX.L = L; let s = 2026;
-    const r = () => ((s = (s * 69621) % 2147483647) / 2147483647);
-    const sy = L.hz - L.sunD * .16, n = L.mob ? 7 : 12, gap = (L.mob ? 44 : 70) * Math.max(L.u, .6);
-    FX.eve = { x: W * (L.mob ? .26 : .335), y: L.hz * (L.mob ? .22 : .2) };
-    FX.stars = [];
-    for (let i = 0; i < 300 && FX.stars.length < n; i++) {
-      const x = W * (.04 + r() * .92), y = L.hz * (.08 + r() ** 1.4 * .34);
-      if (Math.hypot(x - L.sunX, (y - sy) * 1.15) < L.sunR * 1.5) continue;           // nothing shows through the glow
-      if (FX.stars.some((o) => Math.hypot(o.x - x, o.y - y) < gap) || Math.hypot(FX.eve.x - x, FX.eve.y - y) < gap) continue;
-      FX.stars.push({ x, y, on: .16 + FX.stars.length / n * .62, ph: r() * TAU, sp: .5 + r() * 1.2, c: r() < .7 ? '#fff4e6' : '#ffe9b0' });
-    }
+  /* ---------- people: a round head, cloth and limbs, dark against the light with one warm edge ---------- */
+  const sunSide = (x) => (x < L.sunX ? 1 : -1);
+  // a figure is lettered to fit its height: a head, shoulders, cloth, and legs that take four different steps
+  const WALK = [['/', '\\'], ['|', '\\'], ['|', '|'], ['/', '|']];
+  function person(x, y, h, o = {}) {
+    if (eve.night > .97) return; const n = Math.max(4, Math.round(h / G.ch)), big = n >= 7, w = big ? 2 : 1, c = Math.round(x / G.cw - w / 2), r0 = Math.round(y / G.ch) - n, a = 1 - eve.night * .35, k = sunSide(x), woman = o.look === 'woman', step = o.ph === undefined ? -1 : Math.floor(((o.ph / TAU) % 1 + 1) % 1 * 4), legs = Math.max(1, Math.round(n * (woman ? .16 : .42)));
+    const K = inkAt(INK), LIT = mix(rgb('#ffb76b'), DUSKINK, eve.night), COAT = inkAt(o.cloth || '#5a2c24');
+    const solid = (cc, r, s) => { G.put(cc, r, code(s), COAT, K, a); }, limb = (cc, r, s, warm) => { if (cc < 0 || r < 0 || cc >= G.cols || r >= G.rows) return; const B = G.bg(), j = (r * G.cols + cc) * 4; for (let z = 0; z < 3; z++) B[j + z] += (K[z] - B[j + z]) * .5 * a; G.put(cc, r, code(s), warm ? LIT : K, null, a); };
+    const arm = (r, l, rr) => { for (const [cc, s, warm] of [[c - 1, l, k < 0], [c + w, rr, k > 0]]) G.put(cc, r, code(s), warm ? LIT : COAT, K, a); }; const edgeOf = (r, l, rr) => { limb(c - 1, r, l, k < 0); limb(c + w, r, rr, k > 0); };
+    if (big) { G.put(c, r0, code('('), k < 0 ? LIT : COAT, K, a); G.put(c + 1, r0, code(')'), k > 0 ? LIT : COAT, K, a); if (woman) limb(o.dir > 0 ? c - 1 : c + 2, r0 + 1, o.dir > 0 ? ')' : '(', 0); } else G.put(c, r0, code(woman ? '@' : 'O'), LIT, K, a);
+    const top = r0 + 1, hip = r0 + n - legs;
+    for (let r = top; r < hip; r++) { const q = (r - top) / Math.max(1, hip - top - 1); for (let i = 0; i < w; i++) solid(c + i, r, (r + i) & 1 ? '#' : 'H');
+      if (r === top) edgeOf(r, '/', '\\'); else if (big && r === top + 1 && !woman) arm(r, '/', '\\'); else if (woman) { if (q > .45) edgeOf(r, '/', '\\'); } else if (!o.noArms && q < .8) { if (step === 0 || step === 3) limb(c - 1, r, '/', k < 0); else limb(c - 1, r, '|', k < 0); if (step === 0 || step === 1) limb(c + w, r, '\\', k > 0); else limb(c + w, r, '|', k > 0); } }
+    for (let r = hip; r < r0 + n; r++) { const last = r >= r0 + n - Math.max(1, legs >> 1), f = WALK[step < 0 ? 2 : step]; if (w === 1) { if (step < 0 || !last || step === 2) solid(c, r, 'H'); else { limb(c + (f[0] === '/' ? -1 : 0), r, f[0], k < 0); limb(c + (f[1] === '\\' ? 1 : 0), r, f[1], k > 0); } } else if (!last) { solid(c, r, '#'); solid(c + 1, r, 'H'); } else if (step < 0 || step === 2) { const foot = r === r0 + n - 1; limb(c - (foot ? 1 : 0), r, foot ? '_' : '|', k < 0); limb(c + (foot ? 0 : 1), r, '|', k > 0); if (foot) { limb(c + 1, r, '|', 0); limb(c + 2, r, '_', k > 0); } } else { limb(c - (f[0] === '/' ? 1 : 0), r, f[0], k < 0); limb(c + 1 + (f[1] === '\\' ? 1 : 0), r, f[1], k > 0); } }
   }
-  // a plum veil settles from the top of the sky, and the gold at the horizon blushes rose
-  function fxVeil(d) {
-    if (d <= 0) return;
-    const hz = L.hz, v = ctx.createLinearGradient(0, 0, 0, hz * .64);
-    v.addColorStop(0, `rgba(42,24,56,${.46 * d})`); v.addColorStop(1, 'rgba(42,24,56,0)');
-    ctx.fillStyle = v; ctx.fillRect(0, 0, W, hz * .64);
-    const b = ctx.createLinearGradient(0, hz * .74, 0, hz);
-    b.addColorStop(0, 'rgba(217,106,94,0)'); b.addColorStop(1, `rgba(217,106,94,${.2 * d})`);
-    ctx.fillStyle = b; ctx.fillRect(0, hz * .74, W, hz * .26 + 1);
+  function steam(x, y, n, ph, sp = .35) { if (reduced) return; for (let i = 0; i < n; i++) { const p = (t * sp + i / n + ph) % 1; put(x + Math.sin(p * 5 + i * 2) * G.cw * .9, y - p * G.ch * 2.6, "~)('"[(p * 4 + i) % 4 | 0], '#fff0e2', Math.sin(p * Math.PI) * .62); } }
+  function teaCart(p) {
+    const w = A.cart.w, c = Math.round(p.x / G.cw) - 1, r = Math.round(p.y / G.ch) - A.cart.h, h = p.h; shade(p.x + w * G.cw * .45, p.y, w * G.cw * .8, h * .5);
+    if (p.bench !== false) { const bx = p.x + h * 1.5 * 1.35; shade(bx + h * .55, p.y, h * 1.05, h * .45, .6); }
+    at(A.cart, c, r, 1, eve.night * .35); if (!L.mob || 1) { const lx = (c + 17) * G.cw, ly = (r + 4.5) * G.ch, F = G.fg(), B = G.bg(), R = h * .62; for (let y = Math.floor((ly - R) / G.ch); y <= (ly + R) / G.ch; y++) for (let x = Math.floor((lx - R) / G.cw); x <= (lx + R) / G.cw; x++) { if (x < 0 || y < 0 || x >= G.cols || y >= G.rows) continue; const q = Math.hypot((x + .5) * G.cw - lx, (y + .5) * G.ch - ly) / R; if (q > 1) continue; const a = (1 - q) ** 1.6 * (.34 + .2 * eve.night), i = (y * G.cols + x) * 4; for (let j = 0; j < 3; j++) { const T = [255, 196, 90][j]; B[i + j] += (T - B[i + j]) * a; F[i + j] += (T - F[i + j]) * a * .6; } } }
+    steam((c + 5) * G.cw, (r + 4) * G.ch, 2, 0); steam((c + 16) * G.cw, (r + 5) * G.ch, 1, .5, .31);
+    if (p.bench !== false) { const bx = Math.round((p.x + h * 1.5 * 1.35) / G.cw), y = Math.round(p.y / G.ch) - A.bench.h; at(A.bench, bx, y, 1, eve.night * .35); steam((bx + 6) * G.cw, (y + 1) * G.ch, 1, .2, .38); steam((bx + 10) * G.cw, (y + 1) * G.ch, 1, .7, .29); }
   }
-  // the evening star is out from the start; the others come one by one as the light goes
-  function fxStars(d) {
-    if (FX.L !== L) fxBuild();
-    for (const s of FX.stars) {
-      const vis = Math.min(1, (d - s.on) / .1); if (vis <= 0) continue;
-      ctx.globalAlpha = vis * (.62 + .38 * Math.sin(t * s.sp + s.ph));
-      ctx.fillStyle = s.c; ctx.fillRect(px(s.x), px(s.y), P, P);
-    }
-    const e = FX.eve, x = px(e.x), y = px(e.y), a = Math.min(1, .62 + d * .8), br = reduced ? .5 : .5 + .5 * Math.sin(t * .8);
-    ctx.globalAlpha = a; ctx.fillStyle = '#fff4e6'; ctx.fillRect(x, y, P, P);
-    ctx.globalAlpha = a * (.3 + .4 * br); ctx.fillStyle = '#ffe9b0';
-    ctx.fillRect(x - P, y, P, P); ctx.fillRect(x + P, y, P, P); ctx.fillRect(x, y - P, P, P); ctx.fillRect(x, y + P, P, P);
-    if (d > .5) {   // deep in the dusk its rays reach one pixel further
-      ctx.globalAlpha = (d - .5) * br * .7; ctx.fillStyle = '#ffcf8a';
-      ctx.fillRect(x - P * 2, y, P, P); ctx.fillRect(x + P * 2, y, P, P); ctx.fillRect(x, y - P * 2, P, P); ctx.fillRect(x, y + P * 2, P, P);
-    }
-    ctx.globalAlpha = 1;
+  function floss(cx, y, single) { const art = single ? A.puff : L.mob ? A.flossS : A.floss, c = Math.round(cx / G.cw - art.w / 2), r = Math.round(y / G.ch - art.h / 2); at(art, c, r, 1, eve.night * .6); }
+  function candy(p) {
+    const h = p.h, x = p.x, y = p.y, dx = x + h * .55, kx = dx + h * .32, kh = h * .58; shade(x, y, h * .24, h * .8); shade(dx, y, h * .24, h * .8); shade(kx, y, h * .15, h * .5);
+    person(x, y, h, { look: 'man' }); G.ink(inkAt(INK)); G.line(x + h * .12, y - h * .2, x + h * .14, y - h * 1.4, 1.4); G.done(); const tx = x + h * .14, ty = y - h * 1.45;
+    floss(tx, ty + h * .18);
+    person(dx, y, h * 1.06, { look: 'man' }); person(kx, y, kh, { look: 'man' }); G.ink(inkAt(INK)); G.line(kx + kh * .1, y - kh * .55, kx + kh * .24, y - kh * 1.05); G.done(); floss(kx + kh * .26, y - kh * 1.2, 1);
   }
-  // the low sun lights each cloud from below: a one-pixel rim on its underside, hottest on the side nearest the sun
-  const RIM = { '#9a4a6a': ['#c4566a', '#d96a5e'], '#d96a5e': ['#f08a5d', '#ffab3f'], '#ffb76b': ['#ffcf8a', '#ffe9b0'] };
-  function fxCloudRim(c, x, d) {
-    const w = c.len * W, y = px(c.y + c.th) - P, cols = RIM[c.c] || RIM['#d96a5e'];
-    const near = 1 - Math.min(1, Math.abs(x + w / 2 - L.sunX) / (W * .55));
-    ctx.globalAlpha = (.45 + .45 * near) * (1 - .4 * d);
-    ctx.fillStyle = cols[0]; ctx.fillRect(x, y, w, P);
-    if (near > .2) {   // the hot third, on the end that faces the sun
-      const hx = x + w / 2 < L.sunX ? x + w * .62 : x;
-      ctx.globalAlpha = near * (1 - .5 * d); ctx.fillStyle = cols[1]; ctx.fillRect(hx, y, w * .38, P);
-    }
-    ctx.globalAlpha = 1;
+  function kiteKid(p) {
+    const h = p.h, x = p.x, y = p.y, sw = reduced ? 0 : 1, kx = x + h * 2.6 + Math.sin(t * .7) * h * .3 * sw, ky = L.hz - H * .2 + Math.sin(t * 1.1) * h * .2 * sw; shade(x, y, h * .22, h * .8); person(x, y, h, { look: 'man' });
+    { ropeStart(); const X0 = x + h * .1, Y0 = y - h * .82, X1 = x + h * 2.2, Y1 = ky + (y - ky) * .6, Y2 = ky + G.ch * 1.6; let px = X0, py = Y0; for (let i = 1; i <= 14; i++) { const q = i / 14, a = (1 - q) ** 2, b = 2 * (1 - q) * q, c = q * q, nx = a * X0 + b * X1 + c * kx, ny = a * Y0 + b * Y1 + c * Y2; rope(px, py, nx, ny, inkAt('#4a241d'), .08, .9); px = nx; py = ny; } } at(A.kite, kx / G.cw - 1, ky / G.ch - 1);
+    for (let i = 1; i <= 4; i++) put(kx + Math.sin(t * 3 * sw + i) * G.cw * .9, ky + (i + 1.4) * G.ch, i % 2 ? '~' : "'", i % 2 ? '#c44a3a' : INK, 1 - eve.night * .5);
   }
-  // where the sun meets the sea it melts into a few wavering slivers: red at the ends, gold, a pale core
-  function fxMirage() {
-    const { hz, sunX, sunR } = L, dy = hz - (hz - L.sunD * .16 + L.sink);
-    if (Math.abs(dy) >= sunR) return;
-    const half0 = Math.sqrt(sunR * sunR - dy * dy), rows = L.mob ? 4 : 5, y0 = px(hz);
-    for (let i = 0; i < rows; i++) {
-      const wob = reduced ? 0 : Math.sin(t * (.6 + i * .21) + i * 1.9) * P * (1 + i * .6);
-      const half = half0 * (.9 - i * .17) * (reduced ? 1 : 1 + .05 * Math.sin(t * .45 + i * 2.4));
-      const x0 = px(sunX - half + wob), w = px(half * 2), y = y0 + P * (1 + i * 2);
-      ctx.globalAlpha = i < 3 ? 1 : 1.6 - i * .25;
-      ctx.fillStyle = '#f0561c'; ctx.fillRect(x0, y, w, P);
-      ctx.fillStyle = i < 2 ? '#ffab3f' : '#ff8a2a'; ctx.fillRect(x0 + px(w * .14), y, px(w * .72), P);
-      ctx.fillStyle = i < 2 ? '#ffe9b0' : '#ffd36b'; ctx.fillRect(x0 + px(w * .34), y, px(w * .32), P);
-    }
-    ctx.globalAlpha = 1;
+  function ballKids(p) {
+    const h = p.h, x = p.x, y = p.y, gap = h * 2.4, cyc = reduced ? .3 : (t * .45) % 2, q = cyc < 1 ? cyc : 2 - cyc, run = x + gap * .15 + (reduced ? 0 : Math.sin(t * .8) * h * .4); shade(run, y, h * .24, h * .8); shade(x + gap, y, h * .26, h * .75);
+    person(run, y, h, { look: 'man', ph: reduced ? undefined : t * 7 }); person(x + gap, y, h * .92, { look: 'woman', ph: reduced ? undefined : t * 5, dir: -1 }); const bx = run + (x + gap - run) * q, by = y - h * .35 - Math.sin(q * Math.PI) * h * 1.1; put(bx, by, 'O', '#fff4e6', 1 - eve.night * .4);
   }
-  // a skein of five to seven birds in a loose V, a couple of times in ten minutes
-  function fxSkein(dt) {
-    if (reduced) return;
-    if (!FX.next) FX.next = 50 + krnd() * 20;
-    if (!FX.sk) {
-      if (t < FX.next || flock.birds) return;
-      const dir = krnd() < .5 ? 1 : -1, u = Math.max(L.u, .7);
-      FX.sk = { dir, x: dir > 0 ? -70 * u : W + 70 * u, y: L.hz * ((L.mob ? .16 : .12) + krnd() * .14), v: dir * W / (62 + krnd() * 18),
-        gap: 12 * u, s: 4.6 * u, n: L.mob ? 5 : 5 + 2 * (krnd() < .5), ph: krnd() * TAU, u };
-    }
-    const b = FX.sk; b.x += b.v * dt; b.ph += dt;
-    flock.next = Math.max(flock.next, t + 6);   // the pairs of far birds wait until the V has passed
-    ctx.strokeStyle = 'rgba(43,21,20,.82)'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = P * .9;   // one art pixel: it holds up against the dusk
-    const glide = b.ph % 7.5 > 5.8;
-    let gone = 0;
-    for (let i = 0; i < b.n; i++) {
-      const rank = (i + 1) >> 1, side = i % 2 ? -1 : 1;
-      const x = b.x - b.dir * rank * b.gap * (1 + .08 * Math.sin(b.ph * .3 + i * 1.7)), y = b.y + side * rank * b.gap * .52 + Math.sin(b.ph * .41 + i * 2.3) * 1.4 * b.u;
-      if ((b.dir > 0 && x > W + 20) || (b.dir < 0 && x < -20)) { gone++; continue; }
-      const f = Math.sin(b.ph * 4.4 - rank * .95), pose = glide ? 1 : f > .35 ? 0 : f < -.35 ? 2 : 1;   // the beat ripples back down each arm
-      const s = b.s, tip = [-.62, -.12, .34][pose], elb = [-.3, -.26, -.06][pose];
-      ctx.beginPath();
-      ctx.moveTo(x - s, y + tip * s); ctx.lineTo(x - s * .42, y + elb * s); ctx.lineTo(x, y);
-      ctx.lineTo(x + s * .42, y + elb * s); ctx.lineTo(x + s, y + tip * s); ctx.stroke();
-    }
-    if (gone === b.n) { FX.sk = null; FX.next = t + 120 + krnd() * 90; }
-  }
-  /* fx-02: the edge of the sea. Foam lace rides each wave up the sand; when the wave turns, the lace is left
-     at the top and pops bubble by bubble, each pop a dark speck, and a thin dark tide line marks how far it
-     came until the sand drinks it. Little holes in the drained sand breathe out a bubble or two. A few shells
-     lie in the swash: the water darkens them, they glint wet as it leaves, and now and then the sea takes one
-     and leaves another somewhere else. Its own seeded random, so nothing else in the scene shifts. */
-  let fseed = 29;
-  const frnd = () => ((fseed = (fseed * 16807) % 2147483647) / 2147483647);
-  const FX2 = { key: '', bub: [], gaps: null, prev: 0, rising: true, peakR: 0, tPeak: 0, rec: 9, shells: [], holes: [] };
-  const edgeAt = (x, r, tt) => L.shore + r + Math.sin(x * .012 + tt * .4) * 3;
-  const SHELL = [   // r edge catching the low sun, b body, d ridge, o shadow underneath; g = where the wet glint sits
-    { rows: ['.rrr.', 'bdbdb', 'bdbdb', '.bdb.', '..o..'], c: { r: '#ffe9b0', b: '#c9b7a6', d: '#8a7068', o: '#3a1c1f' }, g: [1, 1] },
-    { rows: ['..rr..', '.rbbd.', 'rbdbbd', '.obbo.'], c: { r: '#ffb76b', b: '#b85a66', d: '#7e3a5c', o: '#2b1514' }, g: [2, 1] },
-    { rows: ['.rr.', 'bbbb', '.oo.'], c: { r: '#8a7068', b: '#6d5a54', o: '#1e0e0d' }, g: [1, 1] }
-  ];
-  function fxSetup() {
-    FX2.key = sizeKey; fseed = 29;
-    const band = (H - L.shore) * .16, depth = 3 * P * Math.max(L.u, .7);
-    // lace: tiny flattened rings of bubbles, so the foam has holes in it like lace
-    FX2.bub = [];
-    for (let i = 0, n = Math.round(AW / (L.mob ? 4 : 5)); i < n; i++) {
-      const cx = frnd() * W, cd = P + frnd() ** 1.6 * depth, r = (1 + frnd() * 1.2) * P, th = frnd(), m = 5 + (frnd() * 4 | 0);
-      for (let j = 0; j < m; j++) {
-        const a = (j / m) * TAU + frnd() * .4;
-        FX2.bub.push({ x: px(cx + Math.cos(a) * r * 1.8), dy: Math.max(P, cd + Math.sin(a) * r * .6), th: th * .8 + frnd() * .2, hi: frnd() < .45 });
-      }
-    }
-    FX2.gaps = Array.from({ length: AW + 1 }, () => frnd() < .1);
-    // shells, kept clear of the doors, the palms and the tea cart
-    const ok = L.mob ? [[.25, .33], [.48, .72]] : [[.25, .5], [.62, .79]];
-    const spot = () => { const tot = ok.reduce((a, [p, q]) => a + q - p, 0); let v = frnd() * tot;
-      for (const [p, q] of ok) { if (v < q - p) return W * (p + v); v -= q - p; } return W * ok[0][0]; };
-    FX2.place = (s) => { s.x = px(spot()); s.y = px(L.shore + 5 * P + Math.max(0, band - 5 * P) * (.1 + .85 * frnd())); s.type = frnd() * 3 | 0; s.wet = 0; };
-    FX2.shells = Array.from({ length: L.mob ? 3 : 4 }, () => { const s = { a: 1, go: false, back: false }; FX2.place(s); return s; });
-    FX2.holes = []; FX2.prev = 0; FX2.rec = 9;
-  }
-  function fxShells(dt, reach) {   // drawn before the water, so a wave over them tints them
-    if (FX2.key !== sizeKey) fxSetup();
-    const k = P;
-    for (const s of FX2.shells) {
-      const under = edgeAt(s.x, reach, t) >= s.y - 2 * P;
-      if (!reduced) {
-        if (under) s.wet = 1; else s.wet = Math.max(0, s.wet - dt / 3.5);
-        if (s.go && under) { s.a -= dt * .9; if (s.a <= 0) { FX2.place(s); s.a = 0; s.go = false; s.back = true; s.seen = false; } }
-        else if (s.back) { if (under) s.seen = true; else if (s.seen) { s.a = Math.min(1, s.a + dt * 1.6); if (s.a >= 1) s.back = false; } }
-      }
-      if (s.a <= 0) continue;
-      const sp = SHELL[s.type], w = sp.rows[0].length, x0 = px(s.x - w * k / 2), y0 = px(s.y - sp.rows.length * k);
-      ctx.globalAlpha = s.a;
-      for (let r = 0; r < sp.rows.length; r++) for (let c = 0; c < w; c++) {
-        const ch = sp.rows[r][c]; if (ch === '.') continue;
-        ctx.fillStyle = sp.c[ch]; ctx.fillRect(x0 + c * k, y0 + r * k, k, k);
-      }
-      if (s.wet > .1 && !under) {   // wet: a white glint, and the sun mirrored in the film of water below it
-        ctx.globalAlpha = s.a * s.wet; ctx.fillStyle = '#fff4e6'; ctx.fillRect(x0 + sp.g[0] * k, y0 + sp.g[1] * k, k, k);
-        ctx.globalAlpha = s.a * s.wet * .4; ctx.fillStyle = '#ffab3f'; ctx.fillRect(x0, y0 + sp.rows.length * k, w * k, k);
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-  function fxLace(wv, reach, dt) {
-    if (FX2.key !== sizeKey) fxSetup();
-    const band = (H - L.shore) * .16;
-    if (reduced) {   // a still beach: only the line the last wave left
-      ctx.globalAlpha = .3; ctx.fillStyle = '#2b1514'; ctx.beginPath();
-      for (let i = 0, x = 0; x < W; i++, x += P) if (!FX2.gaps[i]) ctx.rect(x, px(edgeAt(x, band * .9, 0)), P, P);
-      ctx.fill(); ctx.globalAlpha = 1; return;
-    }
-    FX2.rec += dt;
-    if (wv < FX2.prev && FX2.prev - wv < .2 && FX2.rising) {   // the wave has just turned
-      FX2.peakR = band * FX2.prev; FX2.tPeak = t; FX2.rec = 0;
-      FX2.holes = Array.from({ length: L.mob ? 2 : 3 }, () => ({ x: px(frnd() * W), y: px(L.shore + band * (.15 + .7 * frnd())), ph: frnd() * 3, per: 1 + frnd() * .9 }));
-      if (frnd() < .22 && !FX2.shells.some((s) => s.go || s.back)) FX2.shells[frnd() * FX2.shells.length | 0].go = true;
-    }
-    FX2.rising = wv >= FX2.prev; FX2.prev = wv;
-    const cover = (x, y) => FX2.rising && edgeAt(x, reach, t) >= y;   // only the next wave hides what the last one left
-    // the tide line, fading as the sand dries, until the next wave runs over it
-    const la = .42 * Math.max(0, 1 - FX2.rec / 5.5);
-    if (la > .01) {
-      ctx.globalAlpha = la; ctx.fillStyle = '#2b1514'; ctx.beginPath();
-      for (let i = 0, x = 0; x < W; i++, x += P) { if (FX2.gaps[i]) continue; const y = px(edgeAt(x, FX2.peakR, FX2.tPeak)); if (!cover(x, y)) ctx.rect(x, y, P, P); }
-      ctx.fill();
-    }
-    // lace stranded at the top, popping; each pop leaves a dark speck for a moment
-    if (FX2.rec < 4.2) {
-      const lit = [], dark = [];
-      for (const b of FX2.bub) {
-        const y = px(edgeAt(b.x, FX2.peakR, FX2.tPeak) - b.dy); if (y < L.shore + P || cover(b.x, y)) continue;
-        const when = b.th * 2.8, d = FX2.rec - when;
-        if (d < 0) lit.push(b.x, y, b.hi); else if (d < 1.2) dark.push(b.x, y, d);
-      }
-      for (const hi of [false, true]) {
-        ctx.globalAlpha = hi ? .62 : .4; ctx.fillStyle = hi ? '#fff4e6' : '#e9e1d4'; ctx.beginPath();
-        for (let i = 0; i < lit.length; i += 3) if (lit[i + 2] === hi) ctx.rect(lit[i], lit[i + 1], P, P);
-        ctx.fill();
-      }
-      ctx.fillStyle = '#2b1514';
-      for (let i = 0; i < dark.length; i += 3) { ctx.globalAlpha = .32 * (1 - dark[i + 2] / 1.2); ctx.fillRect(dark[i], dark[i + 1], P, P); }
-    }
-    // lace riding the wave on its way up
-    if (FX2.rising && wv > .04) {
-      for (const hi of [false, true]) {
-        ctx.globalAlpha = (hi ? .4 : .25) + .3 * wv; ctx.fillStyle = hi ? '#fff4e6' : '#e9e1d4'; ctx.beginPath();
-        for (const b of FX2.bub) { if (b.th >= .9 || b.hi !== hi) continue; const y = px(edgeAt(b.x, reach, t) - b.dy); if (y >= L.shore + P) ctx.rect(b.x, y, P, P); }
-        ctx.fill();
-      }
-    }
-    // the drained sand breathes: a dark pinhole, now and then a bubble and a tiny pop
-    if (FX2.rec < 4.3) {
-      const a = 1 - FX2.rec / 4.3;
-      for (const h of FX2.holes) {
-        if (h.y <= edgeAt(h.x, reach, t) + P) continue;
-        ctx.globalAlpha = .55 * a; ctx.fillStyle = '#1e0e0d'; ctx.fillRect(h.x, h.y, P, P);
-        const q = (t + h.ph) % h.per;
-        if (q < .16) { ctx.globalAlpha = .8 * a; ctx.fillStyle = '#e9e1d4'; ctx.fillRect(h.x, h.y - P, P, P); }
-        else if (q < .28) { ctx.globalAlpha = .45 * a; ctx.fillStyle = '#c9b7a6'; ctx.fillRect(h.x - P, h.y - P, P, P); ctx.fillRect(h.x + P, h.y - P, P, P); }
-      }
-    }
-    ctx.globalAlpha = 1;
+  function walker(p, dt) {
+    if (!reduced) { p.x += p.v * L.u * dt; if (p.x > W + 60) p.x = -60; if (p.x < -60) p.x = W + 60; } const ph = reduced ? undefined : p.x / (p.h * .5), dir = Math.sign(p.v), off = Math.max(p.h * .34, G.cw * 2.6);
+    shade(p.x, p.y, p.h * .28, p.h * .7, .7); if (p.pair) shade(p.x - dir * off, p.y + 1, p.h * .28, p.h * .65, .7); person(p.x, p.y, p.h, { look: p.look, ph, dir });
+    if (p.pair) person(p.x - dir * off, p.y + 1, p.h * .94, { look: 'woman', ph: ph === undefined ? undefined : ph + 1, dir }); if (p.kid) person(p.x - dir * off, p.y, p.h * .58, { look: 'man', ph: ph === undefined ? undefined : ph * 1.6, dir });
   }
 
-  /* ---------- cached layers ---------- */
-  const lay = { dirty: true, far: null, candy: null, tea: null, palms: [], crowns: [] };
-  const netFrame = { layer: null, a: NaN };
-  // draw once into a full-size scratch canvas, then keep only the rectangle that has ink
-  function makeLayer(fn) {
-    scratch.width = AW; scratch.height = AH;
-    const c = scratch.getContext('2d', { willReadFrequently: true });
-    Pixel.minLine(c, P * .95);
-    c.setTransform(1 / P, 0, 0, 1 / P, 0, 0); c.lineJoin = 'round'; c.lineCap = 'round';
-    const prev = ctx; ctx = c; fn(); ctx = prev;
-    const d = c.getImageData(0, 0, AW, AH).data;
-    let x0 = AW, y0 = AH, x1 = -1, y1 = -1;
-    for (let y = 0, i = 3; y < AH; y++) for (let x = 0; x < AW; x++, i += 4) if (d[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
-    if (x1 < 0) return null;
-    const lc = document.createElement('canvas'); lc.width = x1 - x0 + 1; lc.height = y1 - y0 + 1;
-    lc.getContext('2d', { willReadFrequently: true }).drawImage(scratch, x0, y0, lc.width, lc.height, 0, 0, lc.width, lc.height);
-    return { cv: lc, x: x0, y: y0 };
+  /* ---------- the crab keeps a burrow: come near and it runs for it, sinks in, peeks, and climbs back out ---------- */
+  let fseed = 29; const frnd = () => ((fseed = (fseed * 16807) % 2147483647) / 2147483647);
+  const crab = { x: NaN, home: 0, to: 0, wait: 2, frame: 0, st: '', sink: 0, hole: 0 }, crabY = () => L.shore + (H - L.shore) * (L.mob ? .52 : .56);
+  function crabNear(x, y) { if (reduced || isNaN(crab.x)) return; if (Math.hypot(x - crab.x, (y - crabY() + 8) * 1.3) > 70 * Math.max(L.u, .7)) return; if (!crab.st || crab.st === 'out') { crab.st = 'flee'; crab.to = crab.hole; } else if (crab.st === 'peek') { crab.st = 'in'; crab.wait = 2.5 + frnd() * 2; } }
+  function crabby(dt) {
+    const y = crabY(), sp = Math.max(L.u, .7), go = (v) => { const d = crab.to - crab.x, s = Math.sign(d) * Math.min(Math.abs(d), v * sp * dt); crab.x += s; crab.frame += Math.abs(s) / 7; if (Math.abs(crab.to - crab.x) < .5) crab.x = crab.to; return crab.x === crab.to; };
+    if (isNaN(crab.x) || crab.W !== W) { crab.W = W; crab.home = W * (L.mob ? .34 : .8); crab.hole = crab.home + 34 * sp; crab.x = crab.to = crab.home; crab.st = ''; crab.sink = 0; }
+    if (!reduced) { crab.wait -= crab.st === 'flee' || (!crab.st && crab.x !== crab.to) ? 0 : dt;
+      if (crab.st === 'flee') { if (go(150)) { crab.st = 'in'; crab.sink = 0; crab.wait = 3.5 + frnd() * 3; } } else if (crab.st === 'in') { crab.sink = 1; if (crab.wait <= 0) { crab.st = 'peek'; crab.wait = 1.6 + frnd() * 1.2; } } else if (crab.st === 'peek') { if (crab.wait <= 0) crab.st = 'out'; } else if (crab.st === 'out') { crab.sink = 0; crab.st = ''; crab.to = crab.x; crab.wait = 1 + frnd() * 2; } else if (crab.x === crab.to) { if (crab.wait <= 0) { crab.to = crab.home + (arnd() - .5) * 80 * sp; crab.wait = 2.5 + arnd() * 5; } } else go(34); }
+    const r = Math.round(y / G.ch) - 2, hc = Math.round(crab.hole / G.cw) - 2; at(A.burrow, hc, r); if (crab.st === 'peek') { if (t % 1.3 > .12) { G.put(hc + 1, r, code('o'), rgb('#ffe9b0'), null); G.put(hc + 2, r, code('o'), rgb('#ffe9b0'), null); } return; } if (!crab.sink) at(A.crab[Math.floor(crab.frame) & 1], crab.x / G.cw - 3, r);
   }
-  function blit(l, ox = 0) {
-    if (!l) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(l.cv, l.x + ox, l.y); ctx.setTransform(1 / P, 0, 0, 1 / P, 0, 0);
+
+  /* ---------- small lights ---------- */
+  const glow = (x, y, R, a, T = [255, 211, 107]) => { const F = G.fg(), B = G.bg(); for (let r = Math.floor((y - R) / G.ch); r <= (y + R) / G.ch; r++) for (let c = Math.floor((x - R) / G.cw); c <= (x + R) / G.cw; c++) { if (c < 0 || r < 0 || c >= G.cols || r >= G.rows) continue; const q = Math.hypot((c + .5) * G.cw - x, (r + .5) * G.ch - y) / R; if (q >= 1) continue; const k = (1 - q) ** 2 * a, i = (r * G.cols + c) * 4; for (let j = 0; j < 3; j++) { B[i + j] += (T[j] - B[i + j]) * k; F[i + j] += (T[j] - F[i + j]) * k; } } };
+  function lamps() {
+    const tw = (p, s) => (reduced ? 1 : .55 + .45 * Math.sin(t * s + p)); for (const [x, p] of [[L.mob ? .15 : .3, 0], [L.mob ? .86 : .72, 2.1], [L.mob ? .62 : .82, 4]]) { put(W * x, L.hz - G.ch * .5, '.', '#fff4e6', tw(p, 1.1)); if (eve.night > .3) { glow(W * x, L.hz - 2, 26 * L.u + 8, .4 * eve.night); put(W * x, L.hz + G.ch * 1.5, ':', '#ffb76b', .5 * eve.night * tw(p, 1.1)); } }
   }
-  function buildLayers() {
-    lay.dirty = false;
-    lay.far = makeLayer(() => L.far.forEach(farNet));
-    const cand = L.people.find((p) => p.kind === 'candy'), tea = L.people.find((p) => p.kind === 'tea');
-    lay.candy = cand ? makeLayer(() => candy(cand)) : null;
-    lay.tea = tea ? makeLayer(() => teaCart(tea)) : null;
-    lay.palms = L.palms.map((p) => makeLayer(() => trunk(p)));
-    // each palm's fronds get their own canvas, redrawn about 15 times a second
-    lay.crowns = L.palms.map((p) => {
-      const x0 = Math.max(0, Math.floor((p.x1 - p.f * 1.35) / P)), x1 = Math.min(AW, Math.ceil((p.x1 + p.f * 1.35) / P));
-      const y0 = Math.max(0, Math.floor((p.y1 - p.f) / P)), y1 = Math.min(AH, Math.ceil((p.y1 + p.f * 1.45) / P));
-      if (x1 <= x0 || y1 <= y0) return null;
-      const c = document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0;
-      const cx = c.getContext('2d', { willReadFrequently: true }); Pixel.minLine(cx, P * .95);
-      return { cv: c, c: cx, x: x0, y: y0, tick: NaN };
-    });
+  const flies = Array.from({ length: 9 }, (_, i) => ({ side: i % 2, xf: arnd(), yf: arnd(), ph: arnd() * TAU, sp: .25 + arnd() * .3, bl: 1.4 + arnd() * 1.4 }));
+  function fireflies() { if (reduced) return; for (const f of flies) { const z = L.mob ? .22 : .17, x = (f.side ? W * (1 - z + f.xf * z) : W * f.xf * z) + Math.sin(t * f.sp + f.ph) * 26 * L.u, y = L.hz * .78 + f.yf * (L.shore - L.hz * .78 + (H - L.shore) * .4) + Math.cos(t * f.sp * 1.3 + f.ph) * 14 * L.u, a = Math.max(0, Math.sin(t * f.bl + f.ph)); if (a > .12) { glow(x, y, 16, a * .4); put(x, y, a > .7 ? '*' : '.', '#ffe9b0', a); } } }
+  function canoe(k) { const y = k.y + (reduced ? 0 : Math.sin(t * 1.2) * 2 * k.k), c = k.x / G.cw - 6, r = Math.round((k.y + 2) / G.ch) - 3; at(A.canoe, c, r); const fl = reduced ? 1 : .8 + .2 * Math.sin(t * 9) * Math.sin(t * 2.3); glow((Math.round(c) + .5) * G.cw, (r + 1.5) * G.ch, 20 * k.k + 6, .5 * fl); put((Math.round(c) + .5) * G.cw, (r + 1.5) * G.ch, '*', '#fff4e6', fl); void y; }
+  function ship() { const x = ((reduced ? .78 : .74 + t * .0009) % 1.1) * W; at({ ...A.ship, ink: { '.': ['#6e3048'] } }, x / G.cw, rhz - 2, .85 * (1 - eve.night * .3)); }
+
+  /* ---------- palms: a bent trunk with ring scars, and leaves that are nothing but strokes ---------- */
+  const PALM_SP = [.6, .47, .71];
+  function trunk(p, ox) {
+    const cx = (p.x0 + p.x1) / 2 + (p.x1 - p.x0) * .35, cy = (p.y0 + p.y1) / 2, k = p.x1 < L.sunX ? 1 : -1, pt = (q) => { const a = (1 - q) ** 2, b = 2 * (1 - q) * q, c = q * q; return [a * p.x0 + b * cx + c * p.x1 + ox, a * p.y0 + b * cy + c * p.y1, Math.max(p.w * (1 - .55 * q), G.cw * .9)]; };
+    const { cw, ch } = G, B = G.bg(), K = inkAt(INK), BARK = [inkAt('#5e2d26'), inkAt('#432019'), inkAt('#c06a3c')];
+    for (let r = Math.max(0, Math.round(p.y1 / ch)); r < G.rows && (r + .5) * ch < p.y0 + ch; r++) {   // row by row: where the trunk is, how wide, and which scar is on it
+      let q = clamp((p.y0 - (r + .5) * ch) / (p.y0 - p.y1)); for (let z = 0; z < 3; z++) { const m = pt(q); q = clamp(q + (m[1] - (r + .5) * ch) / (p.y0 - p.y1)); } const m = pt(q), a = (m[0] - m[2] / 2) / cw, b = (m[0] + m[2] / 2) / cw, lo = Math.floor(a), hi = Math.floor(b), sun = k > 0 ? hi : lo;
+      for (let c = lo; c <= hi; c++) { if (c < 0 || c >= G.cols) continue; const cov = Math.min(b, c + 1) - Math.max(a, c); if (cov < .12) continue; const j = (r * G.cols + c) * 4, edge = cov < .55; for (let z = 0; z < 3; z++) B[j + z] += (K[z] - B[j + z]) * Math.min(1, cov * 1.25);
+        if (edge) G.put(c, r, code(c === lo ? (hi > lo ? ']' : '|') : '['), K, null); else { const lit = c === sun || (c === sun - k && Math.min(b, sun + 1) - Math.max(a, sun) < .55); G.put(c, r, code(lit ? (r % 3 ? (k > 0 ? ')' : '(') : '=') : r % 3 === 0 ? '=' : (c + r) & 1 ? '#' : '%'), lit ? BARK[2] : BARK[r % 3 ? 1 : 0], null); } } }
   }
-  function crown(p, i, ox = 0) {
-    const cr = lay.crowns[i];
-    if (!cr) { fronds(p, i); return; }
-    const tick = reduced ? 0 : Math.floor(t * 15);
-    if (cr.tick !== tick) {
-      cr.tick = tick;
-      const c = cr.c, prev = ctx;
-      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cr.cv.width, cr.cv.height);
-      c.setTransform(1 / P, 0, 0, 1 / P, -cr.x, -cr.y); c.lineJoin = 'round';
-      ctx = c; fronds(p, i); ctx = prev;
+  function fronds(p, i, ox) {
+    const FAN = [-1.72, -1.3, -.92, -.5, -.12, .3, .72, 1.12, 1.55, 1.9, -2.02], sp = PALM_SP[i % 3], flip = i % 2 ? -1 : 1, X0 = p.x1 + ox, side = sunSide(p.x1), K = inkAt(INK), B = G.bg(), { cw, ch } = G;
+    const dark = (c, r, s, col, pad) => { if (c < 0 || r < 0 || c >= G.cols || r >= G.rows) return; const j = (r * G.cols + c) * 4; for (let z = 0; z < 3; z++) B[j + z] += (K[z] - B[j + z]) * pad; G.put(c, r, code(s), col, null); };
+    for (let f = 0; f < FAN.length; f++) {
+      const sway = reduced ? 0 : Math.sin(t * sp + i - f % 3 * .35) * .05, ang = -Math.PI / 2 + FAN[f] * flip + sway * (1 + f % 3), ca = Math.cos(ang), sa = Math.sin(ang), len = p.f * (.86 + .16 * Math.sin(f * 2.3 + i)), hang = .34 + .3 * Math.abs(ca), mx = X0 + ca * len * .52, my = p.y1 + sa * len * .5 - len * .14, ex = X0 + ca * len, ey = p.y1 + sa * len * .42 + len * hang, warm = ca * side > .15;
+      const RIB = inkAt(warm ? '#a85a34' : '#6a3328'), n = Math.max(6, Math.round(Math.hypot(ex - X0, ey - p.y1) / cw * 1.15)); let was = -1;
+      for (let s = 0; s <= n; s++) {
+        const q = s / n, a = (1 - q) ** 2, b = 2 * (1 - q) * q, e = q * q, x = a * X0 + b * mx + e * ex, y = a * p.y1 + b * my + e * ey, dx = 2 * (1 - q) * (mx - X0) + 2 * q * (ex - mx), dy = 2 * (1 - q) * (my - p.y1) + 2 * q * (ey - my), c = Math.floor(x / cw), r = Math.floor(y / ch); if (c === was && Math.abs(dx) > Math.abs(dy)) continue; was = c;
+        const sl = dy / ch / (Math.abs(dx) / cw + .01) * Math.sign(dx || 1);
+        // the leaves hang off the rib like a comb, every other one shorter, and lean the way the branch is going
+        const ll = len * .30 * Math.sin(Math.PI * (.12 + .84 * q)) ** .8 * (s & 1 ? 1 : .62) / ch, lean = clamp(dx / (Math.abs(dy) + Math.abs(dx) + 1) * (1 - q * .55), -1, 1) * .95, leaf = lean > .30 ? '\\' : lean < -.30 ? '/' : '|';
+        if (((c + i) % 3 + 3) % 3 !== 2 || q < .14) for (let k = 1; k <= ll; k++) dark(Math.floor(x / cw + lean * k), r + k, k > ll - 1 && k > 1 ? (lean > .3 ? '`' : lean < -.3 ? "'" : "'") : leaf, K, .34 * (1 - k / (ll + 1)));
+        if (Math.abs(sl) > .9 || q < .5) dark(c, r - 1, sl > .4 ? '`' : sl < -.4 ? "'" : '"', K, .10);
+        dark(c, r, Math.abs(sl) < .42 ? (s & 1 ? '-' : '=') : Math.abs(sl) > 2.4 ? '|' : sl > 0 ? '\\' : '/', RIB, .8);
+      }
     }
-    blit(cr, ox);
+    const r = Math.round(p.y1 / G.ch), c = Math.round(X0 / G.cw); for (const [dx, dy] of [[-1, 1], [0, 1], [1, 1]]) if (p.w > 9) G.put(c + dx, r + dy, code(dx ? 'o' : 'O'), rgb(inkAt('#c98548')), inkAt(INK2));
   }
-  // someone is pulling the beam, or it is still swinging back: worth full frame rate on a phone.
-  // (The cloth itself is always drawn live: where it touches the water it keeps trembling.)
+
+  /* ---------- the wave that brings the later hour ---------- */
+  function wave() {
+    if (eve.p >= 1) return; const { cols, rows, ch } = G, up = eve.dir > 0, B2 = Math.max(4, Math.round(rows * .09));
+    for (let c = 0; c < cols; c++) { const f = front[c]; for (let k = -2; k < B2; k++) { const r = Math.round(f) + (up ? k : -k); if (r < 0 || r >= rows) continue; const n = vn(c * .21, r * .5 + t * 3, 61);
+      if (k < 0) { if (h2(c, r, (t * 9) | 0) > .82) G.put(c, r, code("'.*"[(c + r) % 3]), rgb('#fff4e6'), null, .9); continue; } if (k < 2) { G.put(c, r, code('%&8@O'[(c * 7 + r * 3 + (t * 12 | 0)) % 5]), rgb(k ? '#e98a6a' : '#b85a66'), rgb(k ? '#ffe9b0' : '#fff4e6')); continue; }
+      const q = (k - 2) / (B2 - 2); if (n > .30 + q * .5) G.put(c, r, code(q < .3 ? '=' : q < .65 ? '~' : '-'), mix([255, 233, 176], [196, 86, 106], q), mix([184, 90, 102], [75, 42, 82], q), 1 - q * .6); } }
+  }
+
+  /* ---------- a frame ---------- */
+  const DUSK = 300, dusk = () => (reduced ? 0 : (1 - Math.cos(TAU * t / DUSK)) / 2);   // one slow breath of the evening light
   const netBusy = () => N.drag || Math.abs(N.va) > .002 || Math.abs(N.a - N.target) > .002;
-
-  /* ---------- snapping to the palette, only where pixels changed ---------- */
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 - .47);
-  const QT = new Uint8Array(16 * 256);     // per dither cell: channel value -> 5-bit level, exactly as Pixel.quantize does it
-  for (let b = 0; b < 16; b++) for (let v = 0; v < 256; v++) QT[b * 256 + v] = Math.max(0, Math.min(255, v + BAYER[b] * 22)) >> 3;
-  const PACK = new Uint32Array(PAL.cols.length);
-  { const b8 = new Uint8Array(PACK.buffer); PAL.cols.forEach((c, k) => b8.set([c[0], c[1], c[2], 255], k * 4)); }
-  const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1, NOALPHA = LE ? 0x00ffffff : 0xffffff00;
-  // above the shoreline only sky, sea and sun colours are allowed: greys and sand tones sneak into the
-  // blend between orange light and plum water and turn it to mud
-  const EARTH = new Set(['#c9b7a6', '#8a7068', '#6d5a54', '#d9a066', '#a85a4a', '#5e2d26', '#e0a468', '#cf8f58', '#b97548', '#9a5a3e', '#7d4534'].map((h) => PAL.cols.findIndex((c) => c[0] === parseInt(h.slice(1, 3), 16) && c[1] === parseInt(h.slice(3, 5), 16) && c[2] === parseInt(h.slice(5, 7), 16))));
-  const SEALUT = new Uint8Array(32768).fill(255);
-  function nearest(r, g, b, sea) {
-    let best = 0, bd = Infinity;
-    for (let i = 0; i < PAL.cols.length; i++) {
-      if (sea && EARTH.has(i)) continue;
-      const c = PAL.cols[i], dr = r - c[0], dg = g - c[1], db = b - c[2];
-      const d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
-      if (d < bd) { bd = d; best = i; }
-    }
-    return best;
-  }
-  const snap = { fresh: true, prev: null, img: null, o32: null };
-  function present() {
-    if (snap.fresh || !snap.img || snap.img.width !== AW || snap.img.height !== AH) {
-      snap.img = out.createImageData(AW, AH); snap.o32 = new Uint32Array(snap.img.data.buffer);
-      snap.prev = new Uint32Array(AW * AH);
-    }
-    const full = snap.fresh; snap.fresh = false;
-    const src = wctx.getImageData(0, 0, AW, AH), s8 = src.data, s32 = new Uint32Array(s8.buffer);
-    const prev = snap.prev, o32 = snap.o32, seaRow = Math.round(L.shore / P);
-    let x0 = AW, x1 = -1, y0 = -1, y1 = -1;     // the rectangle that holds every changed pixel
-    for (let y = 0, i = 0; y < AH; y++) {
-      const row = (y & 3) << 10;                  // dither row * 4 cells * 256
-      const sea = y < seaRow, lut = sea ? SEALUT : PAL.lut;
-      let rx0 = -1, rx1 = -1;
-      for (let x = 0; x < AW; x++, i++) {
-        const v = s32[i];
-        if (v === prev[i] && !full) continue;
-        prev[i] = v;
-        if (rx0 < 0) rx0 = x; rx1 = x;
-        const j = i << 2;
-        if (s8[j + 3] < 110) { o32[i] = v & NOALPHA; continue; }
-        const q = row | ((x & 3) << 8);
-        const key = (QT[q | s8[j]] << 10) | (QT[q | s8[j + 1]] << 5) | QT[q | s8[j + 2]];
-        let k = lut[key];
-        if (k === 255) { const r5 = key >> 10, g5 = (key >> 5) & 31, b5 = key & 31; k = lut[key] = nearest(r5 * 8 + 4, g5 * 8 + 4, b5 * 8 + 4, sea); }
-        o32[i] = PACK[k];
-      }
-      if (rx0 >= 0) { if (y0 < 0) y0 = y; y1 = y; if (rx0 < x0) x0 = rx0; if (rx1 > x1) x1 = rx1; }
-    }
-    if (y0 >= 0) out.putImageData(snap.img, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-  }
-
-  /* ---------- the frame ---------- */
+  const par = { x: 0, y: 0, tx: 0, ty: 0 };
+  let tick = 0, held = null;
   function draw(dt) {
-    if (!AW) return;
-    if (lay.dirty) buildLayers();
-    ctx = wctx;
-    const { hz, shore, sunX, sunR } = L;
-    ctx.setTransform(1 / P, 0, 0, 1 / P, 0, 0);
-    // sky, streaks of cloud, and the sun
-    const sky = ctx.createLinearGradient(0, 0, 0, hz);
-    sky.addColorStop(0, '#6a2f52'); sky.addColorStop(.32, '#b44f68'); sky.addColorStop(.7, '#f08a5d'); sky.addColorStop(.93, '#ffb76b'); sky.addColorStop(1, '#ffcf8a');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 1);
-    const fxD = fxDusk(); fxVeil(fxD);   /* fx-01: the light shifts */
+    if (!G.cols || !base) return; tick++;
+    if (!CV.ok) { for (let i = 0; i < 95; i++) CV[i] = Glyph.ink(i); CV.ok = 1; }
+    if (eve.p < 1) { eve.p = Math.min(1, eve.p + dt / .78); const q = eve.p, k = q < .5 ? 2 * q * q : 1 - 2 * (1 - q) ** 2, a = G.rows * .035, top = -a * 2 - 4, bot = G.rows + a * 2 + 4; for (let c = 0; c < G.cols; c++) front[c] = (eve.dir > 0 ? lerp(bot, top, k) : lerp(top, bot, k)) + a * (.7 * Math.sin(c * .05 + t * 2) + .3 * Math.sin(c * .14 - t * 3.4)); eve.night = lerp(eve.from, eve.to, ss(.15, .85, q)); } else eve.night = eve.to;
+    if (eve.moon !== eve.moonTo) eve.moon = clamp(eve.moon + Math.sign(eve.moonTo - eve.moon) * dt / 1.1);
     if (!reduced) { const e = Math.min(1, dt * 3.5); par.x += (par.tx - par.x) * e; par.y += (par.ty - par.y) * e; }
-    const skx = px(par.x * 8 * L.u), sky_ = px(par.y * 4 * L.u), fgx = Math.round(-par.x * 12 * L.u / P);
-    ctx.save(); ctx.translate(skx, sky_);
-    fxStars(fxD);   /* fx-01: first stars, behind the clouds */
-    for (const c of L.clouds) {
-      const x = ((c.x + (reduced ? 0 : t * c.sp)) % 1.3) * W * 1.1 - W * .2;
-      ctx.fillStyle = c.c; ctx.fillRect(x, c.y, c.len * W, c.th); ctx.fillRect(x + c.len * W * .15, c.y - c.th * .6, c.len * W * .5, c.th * .6);
-      fxCloudRim(c, x, fxD);   /* fx-01: lit from below */
-    }
-    const sy0 = hz - L.sunD * .16 + L.sink;
-    const halo = ctx.createRadialGradient(sunX, sy0, sunR * .9, sunX, sy0, sunR * 1.9);
-    halo.addColorStop(0, 'rgba(255,190,110,.55)'); halo.addColorStop(.45, 'rgba(240,120,93,.34)'); halo.addColorStop(1, 'rgba(217,90,104,0)');
-    ctx.fillStyle = halo; ctx.fillRect(sunX - sunR * 2, sy0 - sunR * 2, sunR * 4, hz - (sy0 - sunR * 2));
-    const disc = ctx.createRadialGradient(sunX, sy0 - sunR * .15, 0, sunX, sy0, sunR);
-    disc.addColorStop(0, '#ffe9b0'); disc.addColorStop(.45, '#ffab3f'); disc.addColorStop(.75, '#ff8a2a'); disc.addColorStop(1, '#f0561c');
-    ctx.save(); ctx.beginPath(); ctx.rect(-skx, -sky_, W, hz); ctx.clip();
-    ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(sunX, sy0, sunR, 0, TAU); ctx.fill();
-    ctx.restore();
-    birds();
-    farBirds(dt);
-    fxSkein(dt);   /* fx-01: a loose V now and then */
-    ship();
-    ctx.restore();
-    gulls(dt);
-    // the sea
-    const sea = ctx.createLinearGradient(0, hz, 0, shore);
-    sea.addColorStop(0, '#e98a6a'); sea.addColorStop(.1, '#c4566a'); sea.addColorStop(.4, '#7e3a5c'); sea.addColorStop(.8, '#4b2a52'); sea.addColorStop(1, '#5a3050');
-    ctx.fillStyle = sea; ctx.fillRect(0, hz, W, shore - hz + 2);
-    const glow = ctx.createRadialGradient(sunX, hz, 0, sunX, hz, sunR * 1.8);
-    glow.addColorStop(0, 'rgba(255,183,107,.75)'); glow.addColorStop(.25, 'rgba(240,120,93,.6)'); glow.addColorStop(.6, 'rgba(204,84,100,.42)'); glow.addColorStop(1, 'rgba(154,60,110,0)');   // gold, coral, rose: never the muddy middle of orange over plum
-    ctx.save(); ctx.beginPath(); ctx.rect(0, hz, W, shore - hz); ctx.clip();
-    ctx.fillStyle = glow; ctx.fillRect(sunX - sunR * 2, hz, sunR * 4, sunR * 1.8);
-    ctx.restore();
-    ctx.fillStyle = 'rgba(255,214,160,.7)'; ctx.fillRect(0, hz - .5, W, 1.2);
-    fxMirage();   /* fx-01: the sun's foot on the sea */
-    // swell lines
-    ctx.lineWidth = 1;
-    for (const s of L.swell) {
-      const y = hz + s.yf * (shore - hz), x = ((s.xf + (reduced ? 0 : t * .004)) % 1) * W * 1.2 - W * .1;
-      ctx.strokeStyle = s.col || (s.col = `rgba(255,205,175,${.06 + .1 * (1 - s.yf)})`);
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s.len * W, y); ctx.stroke();
-    }
-    // glitter path under the sun
-    for (const g of L.glints) {
-      const a = reduced ? .5 : .5 + .5 * Math.sin(t * g.sp + g.ph);
-      if (a < .15) {                               // dark for a moment: come back somewhere else on the path
-        if (g.on) { g.on = false; g.xf = arnd() * 2 - 1; g.len = 6 + arnd() * 22; }
-        continue;
-      }
-      g.on = true;
-      const yy = hz + 2 + g.yf * (shore - hz - 4), half = sunR * (.32 + .3 * g.yf);
-      ctx.fillStyle = g.col || (g.col = g.yf < .16 ? '#ffe9b0' : g.yf < .42 ? '#ffcf8a' : g.yf < .7 ? '#ffb76b' : '#f08a5d'); ctx.globalAlpha = a > .4 ? 1 : .55;
-      const ww = g.len * (.4 + .6 * g.yf) * L.u * 1.4;
-      ctx.fillRect(sunX + g.xf * half - ww / 2, yy, Math.max(ww, P * 2), P * (1 + (g.yf > .5)));
-    }
-    ctx.globalAlpha = 1;
-    sparks(dt);
-    blit(lay.far);
-    canoe(L.canoe);
-    lamps();
-    // ripples
-    for (let i = N.ripples.length - 1; i >= 0; i--) {
-      const r = N.ripples[i]; r.r += 34 * dt * (L.mob ? .7 : 1); r.a = .5 * (1 - r.r / r.max);
-      if (r.a <= 0) { N.ripples.splice(i, 1); continue; }
-      ctx.strokeStyle = `rgba(255,222,190,${r.a})`; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * .2, 0, 0, TAU); ctx.stroke();
-    }
-    // the net
-    const g = stepNet(Math.min(dt, 1 / 30));
-    // once the beam has come to rest, park it exactly and keep its posts, beam and stones as a layer
-    if (netFrame.layer && N.a !== netFrame.a) netFrame.layer = null;
-    if (!netFrame.layer && !N.drag && Math.abs(N.va) < 3e-4 && Math.abs(N.a - N.target) < 3e-4) {
-      N.a = N.target; N.va = 0; netFrame.a = N.a;
-      netFrame.layer = makeLayer(() => frame(geom(N.a, L.net), L.net.yw, INK, 1));
-    }
-    drawNet(g);
-    for (let i = N.drips.length - 1; i >= 0; i--) {
-      const d = N.drips[i]; d.vy += 600 * g.k * dt; d.y += d.vy * dt;
-      if (d.y > L.net.yw) { if (rnd() < .3) ripple(d.x, L.net.yw, 12 * g.k); N.drips.splice(i, 1); continue; }
-      ctx.fillStyle = '#fff4e6'; ctx.fillRect(d.x - P / 2, d.y, P, P * 1.5);
-    }
-    for (const f of N.fish) f.life -= dt;
-    N.fish = N.fish.filter((f) => f.life > 0 && N.pts[N.R][f.c].y < L.net.yw);
-
-    // the beach and the waves running up it
-    const sand = ctx.createLinearGradient(0, shore, 0, H);
-    sand.addColorStop(0, '#b97548'); sand.addColorStop(.2, '#d69a60'); sand.addColorStop(.5, '#bf7c4e'); sand.addColorStop(1, '#7d4534');
-    ctx.fillStyle = sand; ctx.fillRect(0, shore, W, H - shore);
-    const wv = wash(t), reach = (H - shore) * .16 * wv;
-    fxShells(dt, reach);   /* fx-02: shells under the swash */
-    ctx.fillStyle = 'rgba(126,52,92,.9)'; ctx.beginPath(); ctx.moveTo(0, shore);
-    for (let x = 0; x <= W; x += 24) ctx.lineTo(x, shore + reach + Math.sin(x * .012 + t * .4) * 3);
-    ctx.lineTo(W, shore); ctx.fill();
-    ctx.strokeStyle = `rgba(255,232,210,${.35 + .4 * wv})`; ctx.lineWidth = 1.6; ctx.beginPath();
-    for (let x = 0; x <= W; x += 24) ctx.lineTo(x, shore + reach + Math.sin(x * .012 + t * .4) * 3);
-    ctx.stroke();
-    wetSand(wv, dt);
-    prints(dt, reach);
-    fxLace(wv, reach, dt);   /* fx-02: foam lace, tide line, breathing sand */
-    // wet sand mirrors a little of the sun
-    const wetH = (H - shore) * .3;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, shore, W, wetH); ctx.clip(); ctx.translate(sunX, shore); ctx.scale(sunR * 1.1, wetH);
-    const wet = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    wet.addColorStop(0, 'rgba(255,207,138,.5)'); wet.addColorStop(1, 'rgba(255,183,107,0)');
-    ctx.fillStyle = wet; ctx.fillRect(-1, 0, 2, 1); ctx.restore();
-
-    for (const p of L.people) {
-      if (p.kind === 'walk') walker(p, dt);
-      else if (p.kind === 'candy') blit(lay.candy);
-      else if (p.kind === 'kite') kiteKid(p);
-      else if (p.kind === 'ball') ballKids(p);
-      else if (p.kind === 'tea') { blit(lay.tea); teaSteam(p); }
-    }
-    crabby(dt);
-    fireflies();
-    L.palms.forEach((p, i) => { crown(p, i, fgx); blit(lay.palms[i], fgx); });
-    present();
+    const d = dusk(), skx = par.x * 8 * L.u, sky_ = par.y * 4 * L.u, ox = -par.x * 12 * L.u;
+    sky(d); starlight(d, skx, sky_); clouds(skx, sky_); moon(); birds(); farBirds(dt); ship(); gulls(dt);
+    sea(); spark(); L.far.forEach(farNet); canoe(L.canoe); lamps();
+    for (let i = N.ripples.length - 1; i >= 0; i--) { const r = N.ripples[i]; r.r += 34 * dt * (L.mob ? .7 : 1); r.a = .7 * (1 - r.r / r.max); if (r.a <= 0) { N.ripples.splice(i, 1); continue; } const n = Math.max(6, r.r / G.cw * 3 | 0); for (let k = 0; k < n; k++) { const a = k / n * TAU, c = Math.abs(Math.cos(a)); put(r.x + Math.cos(a) * r.r, r.y + Math.sin(a) * r.r * .32, c > .86 ? (Math.cos(a) > 0 ? ')' : '(') : '-', '#ffdebe', r.a); } }
+    const g = stepNet(Math.min(dt, 1 / 30)); if (!N.drag && Math.abs(N.va) < 3e-4 && Math.abs(N.a - N.target) < 3e-4) { N.a = N.target; N.va = 0; } drawNet(g);
+    for (let i = N.drips.length - 1; i >= 0; i--) { const q = N.drips[i]; q.vy += 600 * g.k * dt; q.y += q.vy * dt; if (q.y > L.net.yw) { if (rnd() < .3) ripple(q.x, L.net.yw, 12 * g.k); N.drips.splice(i, 1); continue; } put(q.x, q.y, "'", '#fff4e6'); }
+    for (const f of N.fish) f.life -= dt; N.fish = N.fish.filter((f) => f.life > 0 && N.pts[N.R][f.c].y < L.net.yw);
+    const wv = reduced ? .35 : wash(t), reach = (H - L.shore) * .16 * wv; sand(wv, reach, dt); prints(dt, reach); shell(reach);
+    for (const p of L.people) { if (p.kind === 'walk') walker(p, dt); else if (p.kind === 'candy') candy(p); else if (p.kind === 'kite') kiteKid(p); else if (p.kind === 'ball') ballKids(p); else if (p.kind === 'tea') teaCart(p); }
+    crabby(dt); doors(); fireflies(); L.palms.forEach((p, i) => { fronds(p, i, ox); trunk(p, ox); }); wave(); G.show();
+  }
+  // the basket and the bottle stand on the sand with everyone else; the links over them are placed by js/site.js
+  const hop = { projects: 0, hello: 0 };
+  function doors() {
+    const b = L.doors; if (!b) return; for (const [art, d, k] of [[A.basket, b.projects, 'projects'], [A.bottle, b.hello, 'hello']]) { const up = hop[k] > t ? 1 : 0; shade((d.c + art.w / 2) * G.cw, (d.r + art.h - .4) * G.ch, art.w * G.cw * .8, G.ch * 1.8, .7); at(art, d.c, d.r - up); }
   }
 
   function settled() {
     return Math.abs(N.va) < .002 && Math.abs(N.a - N.target) < .002 && !N.drag && !N.drips.length && !N.ripples.length && !N.fish.length;
   }
 
-  // draw only while someone can see the beach: not in a background tab, not scrolled away, not under a room
-  const canRun = () => visible && !document.hidden && !inRoom();
+  // draw only while someone can see the beach: not in a background tab
+  const canRun = () => visible && !document.hidden;
   // the clock keeps going while the loop sleeps, so the wave sound keeps its rhythm
   const liveT = () => (running || reduced || !pausedAt ? t : t + (performance.now() - pausedAt) / 1000);
   let raf = 0;
@@ -1298,13 +580,13 @@
     raf = 0;
     if (!running) return;
     if (!canRun()) { stop(); return; }
-    // 60 frames a second, but on phones the ambient life steps at 30 unless the net is moving
-    const gap = small && !netBusy() ? 1000 / 30 : 1000 / 60;
+    // characters read best at an easy pace: 24 steps a second, 12 behind an open page, and full speed only while the net or the wave moves
+    const gap = netBusy() || eve.p < 1 ? 1000 / 60 : inRoom() ? 1000 / 12 : 1000 / 24;
     if (now - last < gap - 4) { raf = requestAnimationFrame(loop); return; }
     const dt = Math.min((now - last) / 1000 || 1 / 60, .066); last = now;
     if (!reduced) t += dt;
     draw(dt);
-    if (reduced && settled()) stop();
+    if (reduced && settled() && eve.p >= 1) stop();
     else raf = requestAnimationFrame(loop);
   }
   function kick() {
@@ -1463,15 +745,13 @@
     // no waves from a background tab; back on when it's visible again, if they're wanted
     try { if (audio) { if (document.hidden) audio.pause(); else if (wantOn) play(); } } catch (e) {}
   });
-  // a room covering the beach stops the loop (the sun's sink still animates, see sinkTo); closing it restarts it
-  if (window.MutationObserver) new MutationObserver(() => { if (inRoom()) stop(); else kick(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // relayout only when the hero really changed size (phones fire resize when the address bar slides)
   let rz;
   const resized = () => {
     clearTimeout(rz);
     rz = setTimeout(() => {
       const r = hero.getBoundingClientRect();
-      if (r.width + 'x' + r.height + '@' + pickP() === sizeKey) return;
+      if (r.width + 'x' + r.height + '@' + (window.devicePixelRatio || 1) === sizeKey) return;
       layout(); draw(0); kick();
     }, 120);
   };
@@ -1495,99 +775,16 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (L.net) placeHandle(); });
   sunEl.classList.remove('fallback');
   kick();
-  // sink the sun a little when a room opens, and bring it back after
+  // a page opens or closes: the wave, the later hour, and the sun lower on the sea
   let sinkRaf = 0;
-  function sinkTo(target) {
-    cancelAnimationFrame(sinkRaf);
-    const from = L.sink || 0, to = target * L.sunD, t0 = performance.now();
+  function sinkTo(id) {
+    cancelAnimationFrame(sinkRaf); goTo(id);
+    const from = L.sink || 0, to = (id === 'hello' ? .72 : id ? .44 : 0) * L.sunD, t0 = performance.now();
     const go = (now) => {
-      const q = reduced ? 1 : Math.min(1, (now - t0) / 900), e = 1 - (1 - q) ** 3;
-      L.sink = from + (to - from) * e;
-      sunEl.style.transform = `translate(-50%, calc(-66% + ${L.sink}px))`;
-      // under a room nobody sees the beach, so draw only the final frame of the sink
-      if ((reduced || !running) && (!inRoom() || q >= 1)) draw(0);
-      if (q < 1) sinkRaf = requestAnimationFrame(go);
-      else kick();
+      const q = reduced ? 1 : clamp((now - t0) / 900), e = q * q * (3 - 2 * q); L.sink = from + (to - from) * e;
+      sunEl.style.transform = `translate(-50%, calc(-66% + ${L.sink}px))`; if (reduced || !running) draw(0); if (q < 1) sinkRaf = requestAnimationFrame(go);
     };
-    sinkRaf = requestAnimationFrame(go);
+    if (reduced) go(performance.now()); else sinkRaf = requestAnimationFrame(go); kick();
   }
-  window.Scene = { wash: () => wash(liveT()), layout: () => L, sinkTo, lowerNet };
-})();
-
-/* fx-03: arrival. The beach opens under a dusk veil, and the light spreads out from the sun in ten
-   stepped, dithered rings, along the horizon first. The sun and the name on it are clear from the very
-   first frame, so the name reads at once. Each door shows the moment the light reaches it. About 0.7 s;
-   any tap, key, resize or room ends it at once. Only when the page's head script set html.arrive:
-   never in still mode, never with prefers-reduced-motion, never on a deep link. */
-(() => {
-  const root = document.documentElement;
-  if (!root.classList.contains('arrive')) return;
-  window.__fx03 = 1;   // tells the head script's safety timer that the arrival has started
-  const cv = document.getElementById('scene'), hero = document.getElementById('hero');
-  let veil = null, raf = 0, safety = 0, over = false;
-  const ends = ['pointerdown', 'keydown', 'resize', 'hashchange'];
-  function done() {
-    if (over) return; over = true;
-    cancelAnimationFrame(raf); clearTimeout(safety);
-    ends.forEach((ev) => removeEventListener(ev, done, true));
-    document.removeEventListener('visibilitychange', wake);
-    if (veil) veil.remove();
-    root.classList.remove('arrive');
-    window.__fx03 = 2;
-    dispatchEvent(new Event('fx03:arrived'));
-  }
-  function wake() { if (!document.hidden) { document.removeEventListener('visibilitychange', wake); start(); } }
-  let start = done;
-  try {
-    const L = window.Scene && Scene.layout(), AW = cv.width, AH = cv.height;
-    if (!L || !L.sunR || !AW || !AH) { done(); return; }
-    const P = (parseFloat(cv.style.width) || AW * 2) / AW;
-    veil = document.createElement('canvas'); veil.className = 'fx03-veil'; veil.setAttribute('aria-hidden', 'true');
-    veil.width = AW; veil.height = AH; veil.style.width = cv.style.width; veil.style.height = cv.style.height;
-    cv.after(veil);
-    const c = veil.getContext('2d'), img = c.createImageData(AW, AH), o32 = new Uint32Array(img.data.buffer);
-    const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
-    const pack = (h) => { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return LE ? (255 << 24 | b << 16 | g << 8 | r) >>> 0 : (r << 24 | g << 16 | b << 8 | 255) >>> 0; };
-    const DUSK = pack('#2a1838'), EDGE2 = pack('#4b2a52'), EDGE1 = pack('#8c4060');   // the veil, and the two rings just ahead of the light
-    const N = 10, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    const sx = L.sunX / P, hz = L.hz / P, sy = (L.hz - L.sunD * .16 + (L.sink || 0)) / P, sr = L.sunR / P * 1.12, ax = 1.35, ay = .72;
-    const ell = (x, y) => Math.hypot((x - sx) / ax, (y - hz) / ay);
-    const emax = Math.max(ell(0, 0), ell(AW, 0), ell(0, AH), ell(AW, AH));
-    const stepOf = new Uint8Array(AW * AH);
-    for (let y = 0, i = 0; y < AH; y++) for (let x = 0; x < AW; x++, i++) {
-      if (y <= hz && (x - sx) ** 2 + (y - sy) ** 2 <= sr * sr) continue;   // the sun and its glow: clear from the start
-      stepOf[i] = Math.min(N, 1 + Math.floor(ell(x, y) / emax * (N - .6) + B[((y & 3) << 2) | (x & 3)] / 16 * 1.6));
-    }
-    const paintStep = (s) => {
-      for (let i = 0; i < stepOf.length; i++) { const k = stepOf[i] - s; o32[i] = k <= 0 ? 0 : k === 1 ? EDGE1 : k === 2 ? EDGE2 : DUSK; }
-      c.putImageData(img, 0, 0);
-    };
-    const doors = [...hero.querySelectorAll('.spot')];
-    const light = (s) => {
-      const h = hero.getBoundingClientRect();
-      doors.forEach((d) => {
-        if (d.classList.contains('fx03-lit')) return;
-        const r = d.getBoundingClientRect(), x = (r.left + r.right) / 2 - h.left, y = (r.top + r.bottom) / 2 - h.top;
-        if (s >= Math.min(N, 1 + Math.floor(ell(x / P, y / P) / emax * (N - .6) + .8))) d.classList.add('fx03-lit');
-      });
-    };
-    paintStep(0);
-    ends.forEach((ev) => addEventListener(ev, done, true));
-    // the sun alone for a beat while the name settles, then one ring of light every 56 ms
-    start = () => {
-      const t0 = performance.now(), HOLD = 180, STEP = 56;
-      let shown = 0;
-      safety = setTimeout(done, 4000);
-      const tick = (now) => {
-        if (over) return;
-        const s = Math.max(0, Math.min(N, Math.floor((now - t0 - HOLD) / STEP) + 1));
-        if (s !== shown) { shown = s; paintStep(s); }
-        light(s);
-        if (s >= N) { done(); return; }
-        raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    };
-    if (document.hidden) document.addEventListener('visibilitychange', wake); else start();
-  } catch (e) { done(); }
+  window.Scene = { wash: () => wash(liveT()), layout: () => L, sinkTo, lowerNet, hop: (k) => { hop[k] = t + .35; }, get grid() { return G; }, eve };
 })();
