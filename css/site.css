@@ -1301,8 +1301,8 @@ h2, h3, .info h3 { text-wrap: balance; }
   #about .wrap.narrow > .say { grid-column: 1; margin: 0 0 64px; }
   #about .wrap.narrow > .sand { grid-column: 2; grid-row: 2; position: static; width: 100%; height: calc(100% - 64px); }
   #about .wrap.narrow > .say { grid-row: 2; }
-  #about .skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 40px; max-width: none; margin: 24px 0 64px; }
-  #about .skills li { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto; gap: 20px; align-items: center; justify-items: start; text-align: left; }
+  #about .skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; max-width: none; margin: 24px 0 64px; }
+  #about .skills li { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto; gap: 16px; align-items: center; justify-items: start; text-align: left; }
   #about .skills .sk { align-items: flex-start; height: auto; text-wrap: pretty; }
   #about .skills .sk b { min-height: 0; justify-content: flex-start; font-size: 24px; line-height: 28px; }
   #about .skills .sk .proof { margin-top: 4px; }
