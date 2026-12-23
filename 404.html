@@ -10,8 +10,8 @@
 try{var m=null;try{m=localStorage.getItem('motion')}catch(e){}if(m==='off'||(m!=='on'&&window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('still')}catch(e){}</script>
 <style>
   /* the same beach as the front page (js/scene.js), a little later in the evening, with a 404 written in the sand */
-  @font-face { font-family: "Jersey 10"; font-style: normal; font-weight: 400; font-display: swap; size-adjust: 160%; src: url(/fonts/jersey10-latin.woff2) format("woff2"); }
-  @font-face { font-family: "Plex Art"; font-style: normal; font-weight: 600; font-display: swap; src: url(/fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Jersey 10"; font-style: normal; font-weight: 400; font-display: swap; size-adjust: 160%; src: url(fonts/jersey10-latin.woff2) format("woff2"); }
+  @font-face { font-family: "Plex Art"; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2"); }
   html, body { margin: 0; height: 100%; }
   body { color: #fff4e6; font: 400 16px/24px "Jersey 10", monospace; font-synthesis: none; overflow: hidden; background: #3b1d33; }
   .hero { position: fixed; inset: 0; background: linear-gradient(180deg, #3b1d33 0, #7a2f4a 34%, #e98a6a 56%, #a8425e 58%, #432750 74%, #c78a52 76%, #854831 100%); overflow: hidden; }
@@ -38,9 +38,9 @@ try{var m=null;try{m=localStorage.getItem('motion')}catch(e){}if(m==='off'||(m!=
 ####   #  #   ####
    #   #  #      #
    #   `##'      #</pre>
-<script src="/js/glyph.js" defer></script>
-<script src="/js/letters.js" defer></script>
-<script src="/js/scene.js" defer></script>
+<script src="js/glyph.js" defer></script>
+<script src="js/letters.js" defer></script>
+<script src="js/scene.js" defer></script>
 <script>addEventListener('DOMContentLoaded', () => { if (window.Scene) Scene.sinkTo('lost'); });</script>
 </body>
 </html>
