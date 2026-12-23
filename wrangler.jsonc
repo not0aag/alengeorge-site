@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "alengeorge-site",
+  "compatibility_date": "2026-12-16",
+  "preview_urls": true,
+  "workers_dev": true,
+  // plain files, no build step; an address that doesn't exist gets 404.html
+  "assets": { "directory": ".", "not_found_handling": "404-page" }
+}
