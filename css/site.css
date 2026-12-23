@@ -552,7 +552,7 @@ body { font-family: var(--pix); font-weight: 400; font-size: 16px; line-height: 
   max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; align-items: center;
   animation: playerIn .5s var(--ease) backwards;
 }
-@keyframes playerIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes playerIn { from { transform: translateY(14px); } to { transform: none; } }   /* no fade here: the room fades in by itself, and a fading parent would switch off the blur behind the words */
 .deck { position: relative; width: max(var(--vw), min(100%, 320px)); aspect-ratio: 6 / 5; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .deck::before {   /* the pixel frame around the video */
   content: ""; position: absolute; inset: -8px; background: #f1c38f; clip-path: var(--clip);
@@ -1332,6 +1332,7 @@ html.still .info .card { transition: none; }
   .info .meta { gap: 8px; }
   .info .btn.go { padding-inline: 12px; gap: 6px; }
   .info .btn.code.second { padding-inline: 8px 10px; gap: 6px; }
+  .info .num.wide { grid-template-columns: minmax(0, 1fr); gap: 2px; text-align: center; justify-items: center; }
 }
 @media (min-width: 640px) and (max-width: 1080px) and (min-aspect-ratio: 5/4) {   /* beside the video: the count comes back inside */
   .player { --side: clamp(240px, 32vw, 360px); }

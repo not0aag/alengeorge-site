@@ -109,7 +109,7 @@
         <h3>${nameHtml(p)}</h3>
         <p class="lang">${tagsOf(p).map(esc).join(' · ')}</p>
         <p class="intro">${p.intro}</p>
-        <p class="num"><b>${esc(p.num[0])}</b> <span>${esc(p.num[1])}</span></p>
+        <p class="num${p.num[0].length > 8 ? ' wide' : ''}"><b>${esc(p.num[0])}</b> <span>${esc(p.num[1])}</span></p>
         <div class="meta">${tryIt}${code}</div>
       </div>`;
   }
