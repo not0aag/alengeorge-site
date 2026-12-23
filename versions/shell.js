@@ -24,7 +24,7 @@
   const rects = (sel) => $$(sel).map((e) => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; });
   // ---- one clock per step: k home to list, d list to one project
   let k = 0, kTo = 0, d = 0, dTo = 0, fl = null, f2 = null, tap = { x: 0, y: 0 }, open = -1; const T1 = 1250, T2 = 850;
-  function show() { const a = k > 0 || kTo > 0, b = d > 0 || dTo > 0; list.hidden = !a; detail.hidden = !b; home.inert = a; list.inert = !(kTo === 1 && dTo === 0); detail.inert = dTo !== 1; }
+  function show() { const a = k > 0 || kTo > 0, b = d > 0 || dTo > 0; list.hidden = !a; document.body.classList.toggle('deep', a); detail.hidden = !b; home.inert = a; list.inert = !(kTo === 1 && dTo === 0); detail.inert = dTo !== 1; }
   function text(el, on) { el.style.opacity = on; }
   function plan() { const to = letters(list), extra = scene.decor ? scene.decor(rects('#rows button'), to.length) : [], from = scene.source(to.length + extra.length, tap); fl = new Flight(from, to.map((p) => ({ ...p, word: 1 })).concat(extra), Object.assign({ tap }, scene.flight || {})); }
   function go(e) { if (kTo === 1) return; tap = at(e, '#go'); kTo = 1; show(); list.scrollTop = 0; plan(); if (calm()) k = 1; sound('open'); history.pushState({ s: 1 }, ''); kick(); setTimeout(() => $('#rows button').focus({ preventScroll: true }), 30); }
