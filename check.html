@@ -6,7 +6,7 @@
 <body><script>
 const q = new URLSearchParams(location.search);
 const n = (k, d, lo, hi) => Math.min(hi, Math.max(lo, parseInt(q.get(k), 10) || d));
-const room = /^[a-z]{0,12}$/.test(q.get('room') || '') ? (q.get('room') || '') : '';
+const room = /^[a-zA-Z/-]{0,40}$/.test(q.get('room') || '') ? (q.get('room') || '') : '';
 const f = document.createElement('iframe');
 f.width = n('w', 390, 280, 1920); f.height = n('h', 844, 300, 1200); f.title = 'site';
 f.src = './?r=' + Date.now() + (room ? '#' + room : '');

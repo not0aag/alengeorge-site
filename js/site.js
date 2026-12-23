@@ -74,13 +74,13 @@
     const p = projects[(i + projects.length) % projects.length];
     if (!p || !p.demo || warmed.has(p.demo) || (navigator.connection && navigator.connection.saveData)) return;
     warmed.add(p.demo);
-    const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'video'; l.href = `vid/${p.demo}.mp4`; document.head.append(l);
+    const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'video'; l.href = `vid/${p.demo}.mp4?v=2`; document.head.append(l);
   }
   function slideFor(i) {
     const p = projects[i], el = document.createElement('div');
     el.className = 'slide';
     if (p.demo) {
-      el.innerHTML = `<video muted loop playsinline ${still ? 'preload="metadata"' : 'autoplay preload="auto"'} poster="vid/${p.demo}.png" aria-label="${esc('A short video of ' + (p.title || p.name))}"><source src="vid/${p.demo}.mp4" type="video/mp4"></video>`;
+      el.innerHTML = `<video muted loop playsinline ${still ? 'preload="metadata"' : 'autoplay preload="auto"'} poster="vid/${p.demo}.png?v=2" aria-label="${esc('A short video of ' + (p.title || p.name))}"><source src="vid/${p.demo}.mp4?v=2" type="video/mp4"></video>`;
       const v = el.querySelector('video');
       v.muted = true; v.defaultMuted = true; v.playsInline = true;   // silent and inline: the only way phones let a video start on its own
       v.addEventListener('playing', () => { el.classList.add('live'); if (!el.classList.contains('out')) screen.classList.remove('paused'); });

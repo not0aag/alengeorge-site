@@ -1,7 +1,7 @@
 Fonts in this folder (latin subset):
 
   jersey10-latin.woff2       Jersey 10, by Sarah Cadigan-Fried (SIL Open Font License 1.1)
-  galmuri7-latin.woff2       Galmuri7, by Minseo Lee (quiple) (no longer used)
+
   patrick-hand-latin.woff2   Patrick Hand, by Patrick Wagesreiter (used only for the name in the sun)
 
 Copyright &copy; 2019–2025 Lee Minseo (quiple@quiple.dev)
