@@ -86,7 +86,7 @@
     const sky = SKY0.slice(), sea = SEAS[0].slice(), sand = SANDS[0].slice(); let mixed = '0'; const ev = Object.assign({}, EVE[0]), env = { t: 0, W, H, hy, sun: { x: sx, y: sy, R }, day: 1, dim: 1, ptr: null, shore: (x) => E[clamp(x / cw | 0, 0, cols - 1)], wetTo: (x) => WT[clamp(x / cw | 0, 0, cols - 1)], wind: (x) => SW[clamp(x / cw | 0, 0, cols - 1)], gust: (x) => GL[clamp(x / cw | 0, 0, cols - 1)], left: () => 0, room: 0, k: 0, word };
     const share = (r) => (room === r ? K : from === r ? 1 - K : 0), leaves = (r) => { const q = share(r); return q <= 0 ? none0 : q >= 1 ? () => 1 : r === room ? gone : at0(q); }, rings = []; let lastRing = 0, net = null;
     const TW = 7.4;   // seconds between waves
-    const name = tall ? { x: W * .5, y: H * .075, size: Math.min(64, W * .155), color: '#fff1e4', one: true } : { x: W * .475, y: H * .135, size: Math.min(104, W * .070), color: '#fff1e4', one: true };
+    const name = tall ? { x: W * .5, y: H * .075, size: Math.min(64, W * .155), color: '#fff1e4', one: true } : { x: W * .445, y: H * .135, size: Math.min(104, W * .070), color: '#fff1e4', one: true };
 
     function frame(f, t, dt, k, rm, ptr, fr0 = 0) {
       const { ch, rgb, wrgb, lit, size, rot, ox, oy, em } = f; f.ownWash = true; if (k > 0 && rm) room = rm; if (k <= 0 && !fr0) room = 0; from = fr0; K = k;
