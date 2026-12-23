@@ -52,7 +52,7 @@
     curve(N.b, [lerp(N.b[0], N.a[0], .42), lerp(N.b[1], N.a[1], .56)], N.a, tall ? 44 : 62, 26, 0); curve([N.b[0] + N.s * .30, N.b[1] + 4], [lerp(N.b[0], N.a[0], .62), lerp(N.b[1], N.a[1], .52)], N.a, tall ? 38 : 52, 24, 0); curve(N.a, [lerp(N.a[0], N.e[0], .5), lerp(N.a[1], N.e[1], .5) + 10], N.e, 15, 15, 0); curve(N.a, [lerp(N.a[0], N.e[0], .5), lerp(N.a[1], N.e[1], .5) + N.s * .16], [N.e[0], N.e[1] + N.s * .3], 13, 13, 0);
     const petals = []; for (let i = 0; i < (tall ? 54 : 100); i++) petals.push([hash(i, 1, 9), hash(i, 2, 9), hash(i, 3, 9), hash(i, 4, 9)]);
     const edge = new Float32Array(cols).fill(1e6); for (let y = hz; y < rows; y++) for (let x = 0; x < cols; x++) if (fl[y * cols + x] >= 0) edge[x] = (y + 1) * chh;
-    const S = { name: { x: sx, y: sy - R * (tall ? .30 : .16), size: Math.min(R * (tall ? .425 : .46), tall ? 78 : 124), color: '#5c1638', color2: '#fff1e4' } };
+    const S = { name: { x: sx, y: sy - R * (tall ? .30 : .16), size: Math.min(R * (tall ? .425 : .46), tall ? 78 : 124), color: '#5c1638', color2: '#fff1e4', flip: .62 } };
     const gust = (t, p) => .5 * Math.sin(t * .8 - p * .010) + .28 * Math.sin(t * 1.9 - p * .023) + 1.1 * Math.pow(Math.max(0, Math.sin(t * .27 - p * .0035)), 5), GN = 256, G = new Float32Array(GN), span = W + H;
     S.frame = (f, t, dt, k, d, ptr) => {
       const { ch, rgb, wrgb, lit, size, rot, ox, oy } = f, grow = ss(.03, .62, k), Rk = R * (1 + .012 * Math.sin(t * .5)) * (1 + .22 * ss(0, .22, k)) + grow * grow * far * 1.25, gone = ss(.02, .40, k), dusk = ss(.24, .98, k), back = ss(.12, .8, k), sA = t * .85, sB = t * 1.9; let i = 0;
