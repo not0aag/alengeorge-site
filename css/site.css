@@ -550,7 +550,7 @@ body { font-family: var(--pix); font-weight: 400; font-size: 16px; line-height: 
 .player {
   --vw: min(100%, 860px, calc((100svh - 400px) * 1.2));
   max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; align-items: center;
-  animation: playerIn .5s var(--ease) both;
+  animation: playerIn .5s var(--ease) backwards;
 }
 @keyframes playerIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .deck { position: relative; width: max(var(--vw), min(100%, 320px)); aspect-ratio: 6 / 5; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
@@ -1327,6 +1327,12 @@ html.still .info .card { transition: none; }
   .info::before { top: 56px; }
   .info .count { margin-bottom: 22px; }
 }
+@media (max-width: 600px) {   /* both buttons stay on one line inside the box */
+  .info { padding-inline: 12px; }
+  .info .meta { gap: 8px; }
+  .info .btn.go { padding-inline: 12px; gap: 6px; }
+  .info .btn.code.second { padding-inline: 8px 10px; gap: 6px; }
+}
 @media (min-width: 640px) and (max-width: 1080px) and (min-aspect-ratio: 5/4) {   /* beside the video: the count comes back inside */
   .player { --side: clamp(240px, 32vw, 360px); }
   .info { padding: 16px 16px 18px; }
@@ -1334,7 +1340,7 @@ html.still .info .card { transition: none; }
   .info .count { margin-bottom: 0; }
 }
 @media (min-width: 1081px) and (min-aspect-ratio: 5/4) {
-  .player { --side: clamp(330px, 27vw, 430px); }
+  .player { --side: clamp(310px, 27vw, 430px); --arrows: 150px; }
   .info { padding: 24px 24px 28px; }
 }
 @media print { .info::before { display: none; } }
