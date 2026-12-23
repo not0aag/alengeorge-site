@@ -367,7 +367,7 @@
       const withImage = () => {
         const F = window.FLAGS;
         if (!F || !F.url || !Array.isArray(F.list) || F.list.length < 3 || !(F.w > 0) || !(F.h > 0) || !(F.cols > 0)) { fail(); return; }
-        const img = new Image();
+        const img = new Image(); img.crossOrigin = 'anonymous';   // its colours are read, so it has to come with permission to
         img.onload = () => done({ img, F, list: F.list.map(([code, name], i) => ({ code, name, i })) });
         img.onerror = fail;
         img.src = F.url;
@@ -445,7 +445,7 @@
         all = a ? a.list : [];
         q.textContent = 'Whose flag is this?';
         if (all.length < 3) { res.textContent = 'The flags didn\'t load this time. Try again later.'; return; }
-        deck = []; round();
+        deck = []; try { round(); } catch (e) { all = []; res.textContent = 'The flags didn\'t load this time. Try again later.'; }
       });
       return loading;
     }
