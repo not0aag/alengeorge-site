@@ -12,7 +12,7 @@
   @font-face { font-family: "Jersey 10"; font-style: normal; font-weight: 400; font-display: swap; size-adjust: 160%; src: url(/fonts/jersey10-latin.woff2) format("woff2"); }
   html, body { margin: 0; height: 100%; }
   body { min-height: 100vh; min-height: 100svh; position: relative; overflow: hidden; color: #fff4e6; font: 400 16px/24px "Jersey 10", monospace; font-synthesis: none;
-    background: linear-gradient(180deg, #3b1d33 0, #7a2f4a 34%, #e98a6a 56%, #3a2147 58%, #22172f 74%, #4a241d 76%, #2b1514 100%); }
+    background: linear-gradient(180deg, #3b1d33 0, #7a2f4a 34%, #e98a6a 56%, #a8425e 58%, #432750 74%, #c78a52 76%, #854831 100%); }
   canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
   main { position: relative; z-index: 1; text-align: center; padding: max(48px, 9vh) 24px 0; }
   h1 { font: 400 32px/40px "Jersey 10", monospace; margin: 0 0 8px; text-shadow: 2px 2px 0 #2a1018; }
@@ -38,8 +38,8 @@
   const still = document.documentElement.classList.contains('still') || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   let W = 0, H = 0, P = 2, HZ = 0, SH = 0, bg = null, t = 0, raf = 0, last = 0;
   const SKY = ['#3b1d33', '#4b2240', '#5a2848', '#6a2c4c', '#7a2f4a', '#8c3a56', '#a8425e', '#c4566a', '#d96a5e', '#e98a6a', '#f2b06b'];
-  const SEA = ['#6e3554', '#5a2c4c', '#4b2a52', '#3a2147', '#33203f', '#2c1d3a', '#261a34', '#22172f'];
-  const SAND = ['#8a4a2e', '#6a3328', '#5e2d26', '#4a241d', '#3a1c1f', '#2b1514'];
+  const SEA = ['#c4566a', '#a8425e', '#8c3a56', '#7a3a5c', '#6a3258', '#5a2c54', '#4b2a52', '#432750'];
+  const SAND = ['#cf9158', '#c78a52', '#bd7c48', '#b0693f', '#9c5838', '#854831'];
   const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   let g = c;
   const px = (x, y, col, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
@@ -60,6 +60,11 @@
   const LEGS = ['..d.d...d.d..', '.d.d.....d.d.'], CK = { e: '#fff4e6', k: '#3a1c1f', c: '#c44a3a', h: '#f0561c', s: '#c44a3a', d: '#8a2a22' };
   const SX = () => Math.round(W * .64);
   const writ = ['.###...###...###', '.#.#..#..#..#.#.', '#..#..#..#.#..#.', '####..#..#.####.', '...#..#..#....#.', '...#...##.....#.'];
+  const INK = '#1e0e14', treeH = () => Math.round(Math.min(H - HZ * .62, H * .62, 300));
+  function trunk() {   // drawn again over the wash, so the waves run behind it
+    const pxx = Math.round(W * .05), TH = treeH();
+    for (let i = 0; i < TH; i++) px(Math.round(pxx + i * i / (TH * 3.2)), H - 1 - i, i % 5 === 4 ? '#2b1514' : INK, i < TH * .5 ? 5 : 4, 1);
+  }
   function paintBg() {
     bg = document.createElement('canvas'); bg.width = W; bg.height = H; g = bg.getContext('2d');
     const img = g.createImageData(W, H);
@@ -73,19 +78,27 @@
       px(sx + x, HZ + y, d > R - 1.5 && x + y < -R * .5 ? '#ffe9b0' : hl < R * .55 ? '#ffab3f' : d > R - 1.5 && x > -R * .3 ? '#f0561c' : '#ff8a2a');
     }
     // a palm on the left, all one dark ink, its crown up against the bright sky
-    const pxx = Math.round(W * .05), ink = '#1e0e14', TH = Math.round(Math.min(H - HZ * .62, H * .62, 300));
-    for (let i = 0; i < TH; i++) px(Math.round(pxx + i * i / (TH * 3.2)), H - 1 - i, i % 5 === 4 ? '#2b1514' : ink, i < TH * .5 ? 5 : 4, 1);
+    trunk();
+    const ink = INK, pxx = Math.round(W * .05), TH = treeH();
     const tx = Math.round(pxx + TH / 3.2) + 2, ty = H - TH, FS = Math.max(1.6, TH / 70);
-    for (const [fx, fy, dr] of [[-16, 2, 10], [-12, -5, 9], [-5, -9, 6], [4, -9, 6], [11, -5, 9], [16, 1, 10]]) for (let k = 1; k <= 34; k++) {
-      const f = k / 34, x = Math.round(tx + fx * f * FS), y = Math.round(ty + fy * f * FS + f * f * dr * FS);
-      px(x, y, ink, 2, f < .55 ? 3 : f < .85 ? 2 : 1);
-      if (f > .4 && f < .95 && k % 3 === 0) px(x - Math.sign(fx), y + 2, ink, 1, 2 + (k % 2));
-    }
+    const L = FS * 21, line = (x0, y0, x1, y1, w) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))) || 1; for (let q = 0; q <= n; q++) px(Math.round(x0 + (x1 - x0) * q / n), Math.round(y0 + (y1 - y0) * q / n), ink, w, 1); };
+    [-1.72, -1.3, -.92, -.5, -.12, .3, .72, 1.12, 1.55, 1.9].forEach((fan, k) => {
+      const a = fan - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), len = L * (.86 + .16 * Math.sin(k * 2.3));
+      const mx = tx + ca * len * .52, my = ty + sa * len * .5 - len * .14, ex = tx + ca * len, ey = ty + sa * len * .42 + len * (.34 + .3 * Math.abs(ca));
+      let ox = tx, oy = ty;
+      for (let n = 1; n <= 20; n++) {
+        const q = n / 20, x = (1 - q) ** 2 * tx + 2 * (1 - q) * q * mx + q * q * ex, y = (1 - q) ** 2 * ty + 2 * (1 - q) * q * my + q * q * ey;
+        const d = Math.hypot(x - ox, y - oy) || 1, ux = (x - ox) / d, uy = (y - oy) / d, ll = len * .27 * Math.sin(Math.PI * (.14 + .8 * q)) ** .8;
+        line(ox, oy, x, y, 2);
+        for (const v of [1, -1]) line(x, y, x + (ux * .75 - uy * v * .8) * ll, y + (uy * .75 + ux * v * .8) * ll * .8 + ll * (.35 + .35 * q), 1);
+        ox = x; oy = y;
+      }
+    });
     px(tx - 2, ty + 1, '#2b1514', 3, 3); px(tx + 1, ty + 2, '#3a1c1f', 3, 3);
     // 404, scratched into the dry sand above the reach of the waves
     const wx = Math.round(W * .46 - 32), wy = SH + Math.round((H - SH) * .5);
-    writ.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { px(wx + i * 4, wy + j * 4, '#2b1514', 4, 3); px(wx + i * 4, wy + j * 4, '#1e0e0d', 4, 1); px(wx + i * 4, wy + j * 4 + 3, '#8a4a2e', 4, 1); } });
-    for (let i = 0; i < W / 18; i++) { const x = Math.floor(hash(i, 3) * W), y = SH + 8 + Math.floor(hash(i, 9) * (H - SH - 8)); px(x, y, hash(i, 4) < .5 ? '#a85a4a' : '#6d5a54'); }
+    writ.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') { px(wx + i * 4, wy + j * 4, '#6a3328', 4, 3); px(wx + i * 4, wy + j * 4, '#4a241d', 4, 1); px(wx + i * 4, wy + j * 4 + 3, '#e0a868', 4, 1); } });
+    for (let i = 0; i < W / 18; i++) { const x = Math.floor(hash(i, 3) * W), y = SH + 8 + Math.floor(hash(i, 9) * (H - SH - 8)); px(x, y, hash(i, 4) < .5 ? '#e0a868' : '#8a4a2e'); }
     g = c;
   }
   function size() {
@@ -118,14 +131,15 @@
     for (let x = 0; x < W; x++) {
       const wob = Math.sin(x * .045 + t * .7) * 2 + Math.sin(x * .13) * 1;
       const e = Math.round(SH + wv * reach + wob), ew = Math.round(SH + wet * reach + wob), dep = Math.max(0, e - SH);
-      if (ew > e) px(x, e, '#3a1c1f', 1, ew - e);
+      if (ew > e) px(x, e, '#96543a', 1, ew - e);
       // shallow water thins toward its edge: sea colour, then a lighter sheen where the sand shows through
       const a1 = Math.round(dep * .45), a2 = Math.round(dep * .8);
-      px(x, SH, '#2c1d3a', 1, a1); px(x, SH + a1, '#3a2147', 1, a2 - a1); px(x, SH + a2, '#4b2a52', 1, dep - a2);
-      if (dep > 6 && hash(x / 7 | 0, Math.floor(t * .5)) > .6) px(x, SH + Math.round(dep * .6), '#6e3554');   // lace left by the last wave
+      px(x, SH, '#432750', 1, a1); px(x, SH + a1, '#5a2c54', 1, a2 - a1); px(x, SH + a2, '#7a3a5c', 1, dep - a2);
+      if (dep > 6 && hash(x / 7 | 0, Math.floor(t * .5)) > .6) px(x, SH + Math.round(dep * .6), '#a8425e');   // lace left by the last wave
       px(x, e - 1, (x + Math.floor(t * 5)) % 9 < 6 ? '#fff4e6' : '#c9b7a6');
       if ((x + st) % 5 === 0) px(x, e - 2, '#c9b7a6');
     }
+    trunk();
     // a crab, side-stepping along the wet sand, stopping now and then
     const cyc = still ? 0 : t % 14, walk = cyc < 5 ? cyc / 5 : cyc < 7 ? 1 : cyc < 12 ? 1 - (cyc - 7) / 5 : 0;
     const moving = !still && (cyc < 5 || (cyc >= 7 && cyc < 12)), leg = moving ? Math.floor(t * 8) % 2 : 0;

@@ -74,13 +74,13 @@
     const p = projects[(i + projects.length) % projects.length];
     if (!p || !p.demo || warmed.has(p.demo) || (navigator.connection && navigator.connection.saveData)) return;
     warmed.add(p.demo);
-    const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'video'; l.href = `vid/${p.demo}.mp4`; document.head.append(l);
+    const l = document.createElement('link'); l.rel = 'prefetch'; l.as = 'video'; l.href = `vid/${p.demo}.mp4?v=2`; document.head.append(l);
   }
   function slideFor(i) {
     const p = projects[i], el = document.createElement('div');
     el.className = 'slide';
     if (p.demo) {
-      el.innerHTML = `<video muted loop playsinline ${still ? 'preload="metadata"' : 'autoplay preload="auto"'} poster="vid/${p.demo}.png" aria-label="${esc('A short video of ' + (p.title || p.name))}"><source src="vid/${p.demo}.mp4" type="video/mp4"></video>`;
+      el.innerHTML = `<video muted loop playsinline ${still ? 'preload="metadata"' : 'autoplay preload="auto"'} poster="vid/${p.demo}.png?v=2" aria-label="${esc('A short video of ' + (p.title || p.name))}"><source src="vid/${p.demo}.mp4?v=2" type="video/mp4"></video>`;
       const v = el.querySelector('video');
       v.muted = true; v.defaultMuted = true; v.playsInline = true;   // silent and inline: the only way phones let a video start on its own
       v.addEventListener('playing', () => { el.classList.add('live'); if (!el.classList.contains('out')) screen.classList.remove('paused'); });
@@ -101,15 +101,16 @@
   function infoFor(i) {
     const p = projects[i];
     const code = p.code === false ? ''   // finished, but the repo is still private: no button until it's public
-      : `<a class="btn code" href="${GH}${p.name}" target="_blank" rel="noopener"><canvas data-sprite="codeicon" aria-hidden="true"></canvas>Open the code${NEWTAB}</a>`;
-    const tryIt = p.demoUrl ? `<a class="btn" href="${p.demoUrl}" target="_blank" rel="noopener">Try me${NEWTAB}</a>` : '';
+      : `<a class="btn code${p.demoUrl ? ' second' : ''}" href="${GH}${p.name}" target="_blank" rel="noopener"><canvas data-sprite="codeicon" aria-hidden="true"></canvas>Open the code${NEWTAB}</a>`;
+    // a demo you can press beats a repo you have to read: it leads whenever there is one
+    const tryIt = p.demoUrl ? `<a class="btn go" href="${p.demoUrl}" target="_blank" rel="noopener">Try me${NEWTAB}</a>` : '';
     return `<div class="card">
         <p class="count" aria-hidden="true">${i + 1} / ${projects.length}</p>
         <h3>${nameHtml(p)}</h3>
         <p class="lang">${tagsOf(p).map(esc).join(' · ')}</p>
         <p class="intro">${p.intro}</p>
-        <p class="num">${p.num}</p>
-        <div class="meta">${code}${tryIt}</div>
+        <p class="num${p.num[0].length > 8 ? ' wide' : ''}"><b>${esc(p.num[0])}</b> <span>${esc(p.num[1])}</span></p>
+        <div class="meta">${tryIt}${code}</div>
       </div>`;
   }
   function showP(i, dir) {
@@ -142,6 +143,8 @@
     const chip = chips[i];
     if (chip && strip.scrollTo) strip.scrollTo({ left: chip.offsetLeft + chip.offsetWidth / 2 - strip.clientWidth / 2, behavior: old ? 'smooth' : 'auto' });
     at = i;
+    // every project has its own address, so one can be sent to someone on its own
+    if (current && current.id === 'projects' && old) history.replaceState(history.state, '', '#projects/' + projects[i].name);
     warm(i + 1); warm(i - 1);
     if (dir) haptic(8);
   }
@@ -765,19 +768,13 @@
   const PDF = cvLink.dataset.href, PREVIEW = PDF.replace(/\.pdf$/, '.webp');
   const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const inlinePdf = () => navigator.pdfViewerEnabled && !isIOS && matchMedia('(min-width: 700px)').matches;
-  let hasPdf = null, hasPreview = false, cvTimer = 0;
+  let cvTimer = 0;
   const calm = () => document.documentElement.classList.contains('still');
   function fillSheet() {
-    $('#cvBar').classList.toggle('nopdf', hasPdf === false);
-    if (hasPdf === false) {
-      cvSheet.innerHTML = '<div class="cvsoon"><canvas data-sprite="scroll" data-anim="0" aria-hidden="true"></canvas><p class="t">Fresh copy on the way</p><p>I\'m polishing my resume right now. Send me a note and I\'ll mail it to you the same day.</p><p><a class="btn main" href="mailto:contact@alengeorge.com?subject=Resume">Ask for my resume</a></p></div>';
-      if (window.Sprites) cvSheet.querySelectorAll('canvas[data-sprite]').forEach((c) => { try { Sprites.paint(c, c.dataset.sprite, 3, 0); } catch (_) {} });
-    } else if (inlinePdf()) {
+    if (inlinePdf()) {
       if (!cvSheet.querySelector('iframe')) cvSheet.innerHTML = `<iframe src="${PDF}#view=FitH&toolbar=0" title="Alen George's resume (PDF)"></iframe>`;
-    } else if (hasPreview) {
-      cvSheet.innerHTML = `<img src="${PREVIEW}" alt="Page 1 of Alen George's resume. The full text is in the PDF: use Open in new tab.">`;
     } else {
-      cvSheet.innerHTML = `<p class="cvfallback"><a class="btn main" href="${PDF}" target="_blank" rel="noopener">Open the PDF<span class="sr"> (opens in new tab)</span></a></p>`;
+      cvSheet.innerHTML = `<img src="${PREVIEW}" alt="Page 1 of Alen George's resume. The full text is in the PDF: use Open in new tab.">`;
     }
   }
   function unroll() {
@@ -788,8 +785,7 @@
   cvLink.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;   // new-tab clicks still open the file
     e.preventDefault();
-    if (hasPdf === null) fetch(PDF, { method: 'HEAD' }).then((r) => { hasPdf = r.ok; }, () => { hasPdf = false; }).then(unroll);
-    else unroll();
+    unroll();
   });
   function rollUp() {
     if (!cvDlg.open) return;
@@ -802,14 +798,6 @@
   cvDlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); rollUp(); } });   // Esc rolls the scroll, not the whole room
   cvDlg.addEventListener('cancel', (e) => { e.preventDefault(); rollUp(); });
   cvDlg.addEventListener('close', () => { cvDlg.classList.remove('rolling'); cvLink.focus({ preventScroll: true }); });
-
-  /* ---------- contact: the resume check runs the first time it opens ---------- */
-  let contactAwake = false;
-  function wakeContact() {
-    if (contactAwake) return; contactAwake = true;
-    fetch(PDF, { method: 'HEAD' }).then((r) => { hasPdf = r.ok; }, () => { hasPdf = false; });
-    fetch(PREVIEW, { method: 'HEAD' }).then((r) => { hasPreview = r.ok; }, () => {});
-  }
 
   /* ---------- copy the email ---------- */
   const copy = $('#copy'), copied = $('#copied');
@@ -1065,7 +1053,7 @@
       kp(bx - 4, by, INK, 9, 1); kp(bx - 3, by + 1, INK, 7, 1); kp(bx, by - 4, INK, 1, 4); kp(bx + 1, by - 3, INK, 2, 1);
       return o;
     }
-    // palms drawn the same way as the beach's own: a tapering curved trunk, then nine fronds with leaflets on both sides
+    // palms drawn the same way as the beach's own: a tapering curved trunk, then its fronds
     let F = 18;
     function palm(x0, lean, top, sway, flip) {
       const P = { x0, y0: h + 4, x1: x0 + lean, y1: top, w: Math.max(3, F * .2) };
@@ -1076,26 +1064,27 @@
       pts.forEach((p, i) => { const n = nrm(i); c.lineTo(p.x + n.x * p.w / 2, p.y + n.y * p.w / 2); });
       for (let i = pts.length - 1; i >= 0; i--) { const n = nrm(i), p = pts[i]; c.lineTo(p.x - n.x * p.w / 2, p.y - n.y * p.w / 2); }
       c.fill();
-      c.strokeStyle = INK; c.lineCap = 'round';
-      const fr = 9;
-      for (let f = 0; f < fr; f++) {
-        const ang = -Math.PI / 2 + (f / (fr - 1) - .5) * Math.PI * 1.9 + sway * (1 + f % 3) + (flip > 0 ? -.1 : .1);
-        const len = F * (.75 + .25 * Math.sin(f * 2.3 + flip));
-        const droop = .55 + .3 * Math.abs(Math.cos(ang));
-        const ex = P.x1 + Math.cos(ang) * len, ey = P.y1 + Math.sin(ang) * len * .55 + len * droop * .5;
-        const mx = P.x1 + Math.cos(ang) * len * .55, my = P.y1 + Math.sin(ang) * len * .55 - len * .08;
-        c.lineWidth = Math.max(1.2, P.w * .4);
+      c.strokeStyle = c.fillStyle = INK; c.lineCap = 'round';
+      // the same leaves as the beach's palms: a spine that arches and hangs, with filled leaflets
+      const FAN = [-1.72, -1.3, -.92, -.5, -.12, .3, .72, 1.12, 1.55, 1.9];
+      for (let f = 0; f < FAN.length; f++) {
+        const ang = -Math.PI / 2 + FAN[f] * flip + sway * (1 + f % 3), ca = Math.cos(ang), sa = Math.sin(ang);
+        const len = F * (.86 + .16 * Math.sin(f * 2.3 + flip)), hang = .34 + .3 * Math.abs(ca);
+        const mx = P.x1 + ca * len * .52, my = P.y1 + sa * len * .5 - len * .14, ex = P.x1 + ca * len, ey = P.y1 + sa * len * .42 + len * hang;
+        c.lineWidth = Math.max(1.2, P.w * .3);
         c.beginPath(); c.moveTo(P.x1, P.y1); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
-        c.lineWidth = 1; c.beginPath();
-        for (let k = 1; k <= 14; k++) {
-          const q = k / 15, A = (1 - q) ** 2, B = 2 * (1 - q) * q, C = q * q;
+        c.beginPath();
+        for (let k = 1; k <= 18; k++) {
+          const q = k / 18.5, A = (1 - q) ** 2, B = 2 * (1 - q) * q, C = q * q;
           const x = A * P.x1 + B * mx + C * ex, y = A * P.y1 + B * my + C * ey;
           const dx = 2 * (1 - q) * (mx - P.x1) + 2 * q * (ex - mx), dy = 2 * (1 - q) * (my - P.y1) + 2 * q * (ey - my);
-          const d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, ll = len * .22 * (1 - q * .6);
-          c.moveTo(x, y); c.lineTo(x + (nx - dx / d * .6) * ll, y + (ny - dy / d * .6) * ll + ll * .35);
-          c.moveTo(x, y); c.lineTo(x + (-nx - dx / d * .6) * ll, y + (-ny - dy / d * .6) * ll + ll * .35);
+          const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, ll = len * .27 * Math.sin(Math.PI * (.14 + .8 * q)) ** .8;
+          for (const side of [1, -1]) {
+            c.moveTo(x - ux * .6, y - uy * .6); c.lineTo(x + ux * .6, y + uy * .6);
+            c.lineTo(x + (ux * .75 - uy * side * .8) * ll, y + (uy * .75 + ux * side * .8) * ll * .8 + ll * (.35 + .35 * q)); c.closePath();
+          }
         }
-        c.stroke();
+        c.fill();
       }
     }
     function draw() {
@@ -1276,6 +1265,9 @@
   /* ---------- rooms: each door opens a page over the beach ---------- */
   const rooms = [...document.querySelectorAll('.room')];
   const isRoom = (id) => rooms.some((r) => r.id === id);
+  // "#projects/umbra" is the Projects room, opened on umbra
+  const parts = () => location.hash.slice(1).split('/');
+  const HOME_TITLE = document.title, ROOM_TITLE = { projects: 'Projects', about: 'About', hello: 'Say hi' };
   let current = null, opener = null, closing = false;
   function show(id) {
     const room = rooms.find((r) => r.id === id) || null;
@@ -1287,6 +1279,7 @@
     if (prev && prev.id === 'projects') playerClose();   // no video keeps playing in a closed room
     if (prev) { prev.classList.remove('open'); setTimeout(() => { if (prev !== current) prev.hidden = true; }, 360); }
     current = room;
+    document.title = room ? ROOM_TITLE[room.id] + ' \u00b7 Alen George' : HOME_TITLE;
     document.body.classList.toggle('in-room', !!room);
     bar.classList.toggle('solid', !!room);
     hero.inert = !!room;
@@ -1296,7 +1289,7 @@
       hidePoints();
       room.hidden = false;
       prep(room);
-      if (room.id === 'hello') wakeContact();
+      if (room.id === 'hello') new Image().src = PREVIEW;
       if (room.id === 'about') revealAbout();
       if (room.id === 'projects') playerOpen();   // the first video starts as the room opens (a tap or click opened it, so it may play)
       requestAnimationFrame(() => { room.classList.add('open'); reletter(room); room.scrollTop = 0; room.querySelector('.back').focus({ preventScroll: true }); });
@@ -1310,8 +1303,13 @@
   const depth = () => (history.state && history.state.room ? history.state.depth || 0 : 0);
   const toBeach = () => { history.replaceState(null, '', location.pathname + location.search); show(null); };
   const fromHash = () => {
-    if (closing) { closing = false; if (isRoom(location.hash.slice(1))) { toBeach(); return; } }
-    show(location.hash.slice(1));
+    const [id, name] = parts();
+    if (closing) { closing = false; if (isRoom(id)) { toBeach(); return; } }
+    if (id === 'projects' && name) {
+      const k = projects.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+      if (k >= 0) { if (current && current.id === 'projects') request(k, k > at ? 1 : -1); else jumpTo = k; }
+    }
+    show(id);
   };
   addEventListener('popstate', fromHash);
   addEventListener('hashchange', fromHash);
