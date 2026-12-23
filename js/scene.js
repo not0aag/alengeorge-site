@@ -327,7 +327,7 @@
     if (eve.moon <= .01) return; const x = W / 2, y = lerp(-60, L.moonY || 150, ss(0, 1, eve.moon)), R = (L.mob ? 30 : 36), cx = Math.round(x / G.cw), cy = Math.round(y / G.ch), rx = R / G.cw, ry = R / G.ch;
     for (let r = Math.floor(-ry * 1.7); r <= ry * 1.7; r++) for (let c = Math.floor(-rx * 1.7); c <= rx * 1.7; c++) { const q = Math.hypot(c / rx, r / ry), C = cx + c, Rr = cy + r; if (C < 0 || Rr < 0 || C >= G.cols || Rr >= G.rows) continue;
       if (q > 1) { if (q < 1.7 && h2(c, r, 77) > .45) G.put(C, Rr, code(q < 1.3 ? ':' : '.'), rgb('#c4566a'), null, .5 * (1.7 - q)); continue; }
-      const lit = clamp(.62 - (c / rx) * .28 - (r / ry) * .34), cr = vn(c * .55 + 9, r * .9 + 4, 71), hole = cr > .60; const col = mix([150, 140, 176], [255, 246, 226], lit + .25 - (hole ? .3 : 0)), s = hole ? (cr > .7 ? '@' : 'o') : lit > .7 ? '.' : lit > .45 ? ':' : lit > .25 ? '+' : '#';
+      const lit = clamp(.62 - (c / rx) * .28 - (r / ry) * .34), cr = vn(c * .55 + 9, r * .9 + 4, 71), hole = cr > .60; const col = mix([150, 140, 176], [255, 246, 226], clamp(lit + .25 - (hole ? .3 : 0))), s = hole ? (cr > .7 ? '@' : 'o') : lit > .7 ? '.' : lit > .45 ? ':' : lit > .25 ? '+' : '#';
       G.put(C, Rr, code(s), mix(col, [120, 100, 150], .42), col); }
   }
 
@@ -346,7 +346,7 @@
         // the road of light: loose dashes that open and close, close together at the horizon and scattered nearer the beach
         const wide = sunR * (.34 + .34 * u), path = Math.exp(-1.6 * ((X + w * 16 * L.u) / wide) ** 2), run = Math.round(5 - 1 * u), slot = Math.floor((c + r * 7 + Math.floor(h2(r, 5, 33) * 9)) / run), life = h2(slot, r, 31) + .34 * Math.sin(t * (.7 + h2(slot, r, 32)) + slot * 2.1), gl = path * (1.02 - .42 * u) - (1 - life) * .62;
         if (gl > .12 && path > .14 && !((c + r * 7 + Math.floor(h2(r, 5, 33) * 9)) % run === run - 1 && u > .12)) { const h = ss(.12, .5, gl), hot = u < .16 ? [255, 233, 176] : u < .42 ? [255, 207, 138] : u < .7 ? [255, 183, 107] : [240, 148, 98]; if (e) { hot[0] = lerp(hot[0], 216, e); hot[1] = lerp(hot[1], 138, e); hot[2] = lerp(hot[2], 98, e); }
-          const m = (.10 + .26 * h) * (1 - .35 * u); R += (hot[0] - R) * m; Gg += (hot[1] - Gg) * m; Bb += (hot[2] - Bb) * m; cell(i, R, Gg, Bb, GLINT[h > .7 ? 2 : h > .3 ? 1 : 0], Math.min(255, hot[0] + 14), Math.min(255, hot[1] + 14), Math.min(255, hot[2] + 20)); continue; }
+          const m = (.10 + .26 * h) * (1 - .35 * u) * (1 - .55 * e); R += (hot[0] - R) * m; Gg += (hot[1] - Gg) * m; Bb += (hot[2] - Bb) * m; cell(i, R, Gg, Bb, GLINT[h > .7 ? 2 : h > .3 ? 1 : 0], lerp(Math.min(255, hot[0] + 14), R, e * .45), lerp(Math.min(255, hot[1] + 14), Gg, e * .45), lerp(Math.min(255, hot[2] + 20), Bb, e * .45)); continue; }
         cell(i, R, Gg, Bb, SEAC[s], Math.min(255, f0), Math.min(255, f1), Math.min(255, f2)); }
     }
     // the line where sea meets sky, and the sun melting into it
@@ -557,8 +557,8 @@
     for (let i = N.drips.length - 1; i >= 0; i--) { const q = N.drips[i]; q.vy += 600 * g.k * dt; q.y += q.vy * dt; if (q.y > L.net.yw) { if (rnd() < .3) ripple(q.x, L.net.yw, 12 * g.k); N.drips.splice(i, 1); continue; } put(q.x, q.y, "'", '#fff4e6'); }
     for (const f of N.fish) f.life -= dt; N.fish = N.fish.filter((f) => f.life > 0 && N.pts[N.R][f.c].y < L.net.yw);
     const wv = reduced ? .35 : wash(t), reach = (H - L.shore) * .16 * wv; sand(wv, reach, dt); prints(dt, reach); shell(reach);
-    for (const p of L.people) { if (p.kind === 'walk') walker(p, dt); else if (p.kind === 'candy') candy(p); else if (p.kind === 'kite') kiteKid(p); else if (p.kind === 'ball') ballKids(p); else if (p.kind === 'tea') teaCart(p); }
-    crabby(dt); doors(); fireflies(); L.palms.forEach((p, i) => { fronds(p, i, ox); trunk(p, ox); }); wave(); G.show();
+    for (const p of L.people) { if (eve.night > .7 && p.kind !== 'tea') continue; if (p.kind === 'walk') walker(p, dt); else if (p.kind === 'candy') candy(p); else if (p.kind === 'kite') kiteKid(p); else if (p.kind === 'ball') ballKids(p); else if (p.kind === 'tea') teaCart(p); }
+    if (eve.night < .7) { crabby(dt); doors(); } fireflies(); L.palms.forEach((p, i) => { fronds(p, i, ox); trunk(p, ox); }); wave(); G.show();
   }
   // the basket and the bottle stand on the sand with everyone else; the links over them are placed by js/site.js
   const hop = { projects: 0, hello: 0 };
@@ -659,7 +659,7 @@
   // A real recording of waves on a beach with gulls overhead, looped seamlessly (audio/shore.*; see audio/CREDITS.txt).
   // It plays through an <audio> element, not Web Audio, because iPhones keep media playing when the
   // ring switch is on silent, and Web Audio goes quiet there. The loop starts downloading once the page has loaded,
-  // so the first click or tap can start it at once instead of waiting on the download.
+  // and only for someone who asked for it.
   let audio = null, fadeRaf = 0;
   function startSound() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -683,18 +683,17 @@
     fadeRaf = requestAnimationFrame(step);
   }
   const LEVEL = .75;
-  // Waves play by default. Browsers only allow sound after the visitor does something,
-  // so they start on the first tap, click or key press. The note icon turns them off,
-  // and the choice is remembered for the next visit.
+  // Quiet until someone turns it on with this switch. The choice is remembered: a visitor who left it on
+  // hears the waves again after their first tap, click or key press, since browsers allow no sound before that.
   const sbtn = document.getElementById('sound');
   const icon = document.createElement('canvas'); icon.setAttribute('aria-hidden', 'true');
   sbtn.innerHTML = ''; sbtn.append(icon);
-  let wantOn = true;
-  try { wantOn = localStorage.getItem('waves') !== 'off'; } catch (e) {}
+  let wantOn = false;
+  try { wantOn = localStorage.getItem('sea') === 'on'; } catch (e) {}
   sbtn.setAttribute('aria-label', 'Beach sound'); sbtn.title = 'Beach sound';   // one fixed name; aria-pressed carries on/off
   const showState = () => {
     sbtn.setAttribute('aria-pressed', wantOn);
-    if (window.Sprites) Sprites.paint(icon, 'note', 2, wantOn ? 0 : 1);
+    if (window.Sprites) { icon.dataset.f = 0; Sprites.paint(icon, wantOn ? 'wavebar' : 'wavebar-off', 0); clearInterval(icon.beat); if (wantOn && !reduced) icon.beat = setInterval(() => { if (!document.hidden && audio && !audio.paused) Sprites.paint(icon, 'wavebar', icon.dataset.f = (+icon.dataset.f + 1) % 4); }, 260); }
   };
   const play = () => {
     if (!audio) audio = startSound();
@@ -733,7 +732,7 @@
     // the switch as the very first interaction: sound is meant to be on but hasn't started, so start it
     if (wantOn && (!audio || audio.paused)) { play(); return; }
     wantOn = !wantOn;
-    try { localStorage.setItem('waves', wantOn ? 'on' : 'off'); } catch (e) {}
+    try { localStorage.setItem('sea', wantOn ? 'on' : 'off'); } catch (e) {}
     if (!wantOn) sbtn.classList.remove('waiting');
     showState(); apply();
   });

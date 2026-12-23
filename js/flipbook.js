@@ -38,7 +38,7 @@
       wide = two(); el.classList.toggle('fb-one', !wide);
       pages = []; starts = [];
       const note = (data.note ? '<p class="fb-cn">' + esc(data.note) + '</p>' : '') + '<p class="fb-hint">Tap ▶ or swipe to turn the page</p>';
-      const cover = '<canvas class="fb-art" aria-hidden="true"></canvas>' +   /* fx-07: the pixel cover picture */
+      const cover = '<canvas class="fb-art" aria-hidden="true"></canvas>' +   /* the cover picture */
         '<p class="fb-ct">' + esc(data.title) + '</p><p class="fb-ca">' + esc(data.author) + '</p>';
       // wide: the cover on the left and the note on the inside page next to it, so no spread opens half empty
       if (wide) pages.push({ cls: 'fb-cover', html: cover }, { cls: 'fb-gap fb-inside', html: note });
@@ -148,64 +148,9 @@
     }));
   }
 
-  /* fx-07: the cover picture, original pixel art: a beetle seen from above, dark against a low sun with a
-     solid 1-px ring, lit from the upper left (rim light on the lit edges, plum shadow on the far ones).
-     Every few seconds its legs flicker, the way the first page says. 48x44 art pixels at 2 CSS px. */
-  const BEETLE = [];
-  function beetle(f) {
-    if (BEETLE[f]) return BEETLE[f];
-    const W = 48, H = 44, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const c = cv.getContext('2d'), dot = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); };
-    if (!c) return null;
-    const cx = 24, cy = 22, d = (x, y) => Math.hypot(x + .5 - cx, y + .5 - cy);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const r = d(x, y);
-      if (r < 16.5) dot(x, y, d(x - 1, y - 1) >= 16.5 ? '#ffcf8a' : d(x + 1, y + 1) >= 16.5 ? '#e98a6a' : '#f2b06b');
-      else if (r >= 18.5 && r < 19.5) dot(x, y, '#ffcf8a');
-    }
-    const line = (x0, y0, x1, y1) => {   // Bresenham, so legs stay one clean pixel wide
-      let dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy;
-      for (;;) { dot(x0, y0, '#2a1838'); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
-    };
-    const poly = (pts, mirror) => { for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [p, q] = pts[i]; mirror ? line(47 - a, b, 47 - p, q) : line(a, b, p, q); } };
-    const t = f === 1;   // frame 1: a tripod of legs shifted, and the feelers flicked
-    poly([[18, 13], [14, 11], t ? [12, 9] : [13, 8]]); poly([[18, 13], [14, 11], [13, 8]], 1);
-    poly([[17, 21], [13, 20], [11, 23]]); poly([[17, 21], [13, 20], t ? [10, 22] : [11, 23]], 1);
-    poly([[18, 29], [14, 31], t ? [12, 34] : [13, 35]]); poly([[18, 29], [14, 31], [13, 35]], 1);
-    poly([[21, 7], [19, 5], t ? [18, 3] : [17, 4]]); poly([[21, 7], [19, 5], [17, 4]], 1);
-    const inE = (x, y) => ((x + .5 - 24) / 8) ** 2 + ((y + .5 - 26) / 10) ** 2 < 1;
-    const inP = (x, y) => ((x + .5 - 24) / 6.5) ** 2 + ((y + .5 - 14.5) / 3.6) ** 2 < 1;
-    const inH = (x, y) => ((x + .5 - 24) / 3.5) ** 2 + ((y + .5 - 9) / 2.6) ** 2 < 1;
-    const part = (x, y) => (inP(x, y) ? 'p' : inE(x, y) ? 'e' : inH(x, y) ? 'h' : '');
-    for (let y = 4; y < 38; y++) for (let x = 14; x < 34; x++) {
-      const k = part(x, y); if (!k) continue;
-      let col = k === 'e' ? '#4b2a52' : k === 'p' ? '#3a2147' : '#2a1838';
-      if (k === 'e' && x === 23 && y > 17) col = '#2a1838';
-      else if (k === 'e' && x === 24 && y > 17) col = '#6e3554';
-      if (k === 'e' && part(x, y - 1) === 'p') col = '#2a1838';
-      if (k === 'p' && part(x, y - 1) === 'h') col = '#1e0e14';
-      if (k === 'e' && x === 19 && y >= 20 && y <= 27) col = y === 21 || y === 22 ? '#b85a66' : '#8c4060';
-      if (k === 'e' && x === 27 && y >= 21 && y <= 23) col = '#6e3554';
-      if (k === 'p' && y === 13 && (x === 21 || x === 22)) col = '#6e3554';
-      if (!part(x + 1, y) || !part(x, y + 1)) col = '#1e0e14';
-      else if (!part(x - 1, y) || !part(x, y - 1)) col = '#8c4060';
-      dot(x, y, col);
-    }
-    for (const [x, y] of [[5, 6], [42, 9], [44, 36]]) dot(x, y, '#ffe9b0');
-    return (BEETLE[f] = cv);
-  }
-  const ORN = ['..........#..........', '...#.....###.....#...', '#######.#####.#######', '...#.....###.....#...', '..........#..........'];
-  function ornament(cv) {
-    cv.width = ORN[0].length; cv.height = ORN.length; cv.style.width = cv.width * 2 + 'px'; cv.style.height = cv.height * 2 + 'px';
-    const c = cv.getContext('2d'); if (!c) return; c.fillStyle = '#8a3b1c';
-    ORN.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') c.fillRect(x, y, 1, 1); });
-  }
-  function drawBeetle(cv, f) {
-    const c = cv.getContext && cv.getContext('2d'); if (!c) return;
-    const src = beetle(f); if (!src) return;
-    if (cv.width !== src.width) { cv.width = src.width; cv.height = src.height; cv.style.width = src.width * 2 + 'px'; cv.style.height = src.height * 2 + 'px'; }
-    c.clearRect(0, 0, cv.width, cv.height); c.drawImage(src, 0, 0);
-  }
+  // the cover picture and the small ornament at the end are set in characters (js/art/marks.js)
+  const ornament = (cv) => { if (window.Sprites) Sprites.paint(cv, 'orn'); };
+  const drawBeetle = (cv, f) => { if (window.Sprites) Sprites.paint(cv, 'cover', f); };
   // the flicker: a long rest, then four quick frames; only while the cover is on screen and motion is on
   const twitch = new Set(); let twRaf = 0, twT0 = 0;
   const TW = [[0, 2800], [1, 140], [0, 120], [1, 140], [0, 0]];

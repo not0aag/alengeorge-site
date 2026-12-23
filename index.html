@@ -14,24 +14,31 @@
 <meta property="og:image" content="https://alengeorge.com/img/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A pixel-art beach at sunset with the name Alen George written across the sun.">
+<meta property="og:image:alt" content="A beach at sunset drawn in text characters, with the name Alen George written across the sun.">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Alen George","url":"https://alengeorge.com/","jobTitle":"Software engineer","sameAs":["https://github.com/not0aag","https://www.linkedin.com/in/alenaijugeorge"]}</script>
 <meta name="theme-color" content="#c4566a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/touch-icon.png">
-<script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}
-/* fx-03: the arrival (js/scene.js) plays only with motion on, no deep link and no reduced-motion wish; if it never starts, the page shows plainly after 4 s */
-try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!location.hash&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){fx.classList.add('arrive');setTimeout(function(){if(!window.__fx03)fx.classList.remove('arrive')},4000)}}catch(e){}</script>
+<script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}</script>
 <link rel="preload" href="fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jersey10-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=1798001717">
-<link rel="stylesheet" href="css/flipbook.css?v=1798001717">
-<noscript><style>.room[hidden] { display: block !important; } .room { position: static; opacity: 1; transform: none; pointer-events: auto; } .player, .back, .sand, #copy { display: none; }</style></noscript>
+<link rel="preload" href="fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css?v=1798060001">
+<link rel="stylesheet" href="css/flipbook.css?v=1798060001">
+<link rel="stylesheet" href="css/ascii.css?v=1798060001">
+<noscript><style>
+body { background: #2a1838; } .hero { min-height: 0; height: 92vh; }
+.room[hidden] { display: block !important; } .room { position: static; opacity: 1; background: #2a1838; pointer-events: auto; overflow: visible; padding-top: 40px; } .room .rv { opacity: 1; }
+.player, .back, .sand, #copy, #sound, #motion, .points, #scene, .net-handle, .hint, .sky, canvas, .try, .spot, .scrollview { display: none !important; }
+#about .wrap.narrow { display: block; } .hero .sun { z-index: 1; }
+.plainlist { list-style: none; margin: 0 auto; padding: 0; max-width: 760px; } .plainlist li { padding: 18px 0; border-bottom: 2px dashed #6a3a5c; } .plainlist h3 { font-size: 24px; line-height: 32px; margin: 0; } .plainlist p { margin: 4px 0; }
+.bar .home { opacity: 1; transform: none; }
+</style></noscript>
 </head>
 <body>
 <header class="bar" id="bar">
-  <button class="sound" id="sound" type="button" aria-pressed="true" aria-label="Wave sound" title="Wave sound"></button>
+  <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Wave sound" title="Wave sound"></button>
   <button class="motion" id="motion" type="button" aria-pressed="false" aria-label="Pause motion" title="Pause motion"><span class="mi" aria-hidden="true"></span></button>
   <a class="home" href="#" data-close><span class="full">Alen George</span><span class="mono" aria-hidden="true">AG</span></a>
   <nav aria-label="Sections">
@@ -44,17 +51,80 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
 <main id="top">
   <section class="hero" id="hero" aria-label="Introduction" style="padding:0">
     <canvas id="scene" role="img" aria-label="Illustration of a warm beach evening at sunset: a big fishing net standing in the sea, coconut palms, families walking on the sand, kids playing, a cotton candy seller and a tea cart."></canvas>
-    <div class="sunclip"><div class="sun fallback" id="sun"><h1 data-lines="Alen|George">Alen George</h1></div></div>
+    <noscript><pre class="plain" aria-hidden="true">
+~~---........-----.......................---~~~~----... \.    ..-\\...--~~-    ~~=  .~......           ~/    ,,,,//         ....     .........           ..--...
+---------~~~~~~~~-----~~~~~~~~~~-----.........        ... .\-.-\~--===~~~--~~~~~=~~~~~~~~~~~....-~    ///-       ....      .........      ......................
+~~~----------------~~~~~~~~=====~~-----....               \\.\\..\=\~~~~-..---..-.~===~----~---/--,/-,,,./  ....................                  ...........
+==~~~---....          ..----------......----~~~~----....\\\\~-.=\=~~~~-.---------...-~==---~~=/=//-~/~//////,----~~~~-------...                           ...---
+....--..--..........--.....----------...\......       ..\\\.\~\=\~..-----------...-=======~/.,-.,.,.,//--//,,,,,--...------..../----... .......              .--
+~~-~~   ....-----------~~====~~~~~~~--.\\\           ..\...\~......\==~---~~====~~-........--/~//-..,//...,,,,,/..........----~/~~~~~~~~~---...
+~====~==~==~====~==~=--~~~~=====~~~----\\\----\\...\\+\...-.....\=\\=~----.-~~~...-~~~===--/-....,,,,///----////.....\v/------//~~~====~~~---...
+.......    '      ...-.......--------~~\\\~~~-\\..\\\\\.\\.....~\--\~---..-.-~~---...===~~~-.,,,,..,///,,///,////......-------------------....
+~~~~~~~--"`'`.-'-.""".           .     \\\.\\\\\.\\\\..\\.......\\\~..~~..-~~~--.......-----.-/~=//~///,,,,,,,,///////..........           ...............
+....../-==\|\`'''"=-=-=....        .... ...\\\-\\\\...\....-\..\\\...\~___,"````````",___.----v-/////,,,,,,,~-~~-~~~-~~-~~~-~~-.                .............---
+    '/|-=//'||"""""""\\\.--...\\....---~~~\\\\--\\\.\\\.\\\\...\\.__"``\\~~~=====~~~=~~~~``"__~///////--~==~==~====~==~==~====~==~==~====~=-         ....   ..-~
+...'/////'""""""""""""--\``~~|\\---------\\\.\\\\\.\\\..\\\\..._"`~\=\\~~~====~~====~~~~~~~//~`"_/////////,,,//////////,,,/~~---...      ..---~~~~~~~~~~~--...'.
+/-='|/''""=--=[==--="""=\\\`\\\.-------\\\\\.\\\\\\\...\\\\\_"`\\\~=====~=~===~~=~~~-~~~/~,,/////""_//\v////,///~-~~-~~~-~~-~~~-^~-.......---~~~~~~~~~~~-"".' /-
+//'/|''/-=/./)Oo.\\\=-=``\\\`.\.....'.\\\\\...\\\\\\..\\.\_`\\\\~~~\~\\~==~~--~~~~==-~~//~~///=/////"_,,,,--=~==~====~==~==~====~==~==~====~==~--~~~~'"/=-='/`/'
+''/''///./'.])..`..\`\\=\\\\`------.'\\\\\\\..\\\\\.\\\\_`\\\\\\\\\\\\\\~=~---~~~~==~~///=////,///////"_,,,,//////////------.:///~~~~~~~~~~~~--.    .'////='\"""
+'/.// /...--]=......`.\`\\\\\`~~~~:'.\\.||\\.\\\\\\\\\_"\\\\\\\\\\\\\\\\=====~~~~~~-.-~--/,///,///,,////"_,,,//////////------/|//|~~~~~~------..   =-/-'/""""=""
+|///|       ])       .`.\\-\\\-\\\\'-..'\:|\.\\\\\\\\_`\\\\\\\\\\\\\~\\\~...---------~/,,/~////,/////////"_////,,///,,,''~~~-~~-~~~-~~-~====~~-..//"''/'"==--([-
+'/||' ......#).....-----~`\\\\|`\\\:~~\..\\'.\\\\\\\_\\\\\\\\'\\\\\\''\--...-~---~-.-~/~/~/////,///////////,////,,///--==~==~====~==~==~====~=='/||//''-='///([o
+/`.'`'"-----=[~~~---------`:||\\\::\--\''\..':\\\\\"\\\\\\\\\''\\\\\''\'--'....----.----,,,..,,,,/,,////////"//:/||/|||/|//,''|/|::|     ..-|''//'/''///..'..=[
+```|`/=-\\` )[      ...----\:'|\\||:\|\.....:\\':'[\\\\\'\\\\\\\\''\\\\-.'---..---...,-,-,..,/,,,,,~~~-~~-~~~]/,'|/||/||/|||:|||/:/..........//'//|///'    ..([.
+"""|`"\\\|`])[   .':-':.|...---|-\\`||:'.'.|::..\]\\|\\\|'\\\\\\\\.''..''........---..,..,,.,,,--~==~====~==~==~===-::'/||:/:---....   /:' ../|//'/ / .......([.
+""""""""\'\"=====~'---....   :|:||\\||:'|:'\:..'_`\||\|||\\\\\\\'..'''...'....-..............,,,,,/////,|/|//|`_,^'//',,||'''               /|'.//|----------=[-
+==])=--="=\`\`.............-':|||||:|||.|::|\:'|`|\\|\||\\\\|':\\'...'''...   *      .....,..,,,,,:///||::///||]&lt;+&gt;:::''/||::             //| ''/|'----------([-
+./]).\`\-\ \\\`      ..--:'|:|||||'::||'|:::||'_||\||:|''|||:''''..''... *:   : :       ,,,,,,,'..|/,::,:|||/|||_v||||'''||:::|||||    --'~|==//='~==~====~==(#=
+~-]=.. `\\\\\\\\ `     .|:'||||'||:'|:|'::::|||[||||||:|:||''\::'.''''' :*   ** : *:  :  ......''':::||:::::||:|]~||||||||||::|||||:     /       ......... ..==-
+..])... ` `|\\\|\\`   ..---||||':||'|:|'':::||:`||||||||::::':'':.'':'    *:    :**     : ..''.::,:||:':||||||||`|'|:::|||||::'''|..||....    ......     ....](-
+  ])      ])|\\ `\\  ..-~~~~~~|:'||:||'''::|||]||:|||||:::||:||''::'' ::       *     :::   '''':::::::::::||||||||~||::|||||||:::---|||.....:.-~~-~~~-~~-~~~-](-
+   =      ==  \` |\\   .......||'|||:|:''|:'||]||||||:||||||''':'''''         *          ::''''''::::|||::|||||||':::::|||''|||::|.....--==~====~==~==~====~=]==
+...)      %)   \  '|\`  ..|||..|::::|||::|||||]|||||||||||'':::''''''  **   ::: * ::     **''::::|||':||:|::|||||['''||:::'''''::'           ..--~~----------](=
+~~-)[-...])[         \  .||||'-|:::|||::||:||:]|||||||||''''|||''''''       *::* :*:**     ''::'':::::||::|||||||['''||:::'''''''''''        ....---~~~~~~~~~]([
+~~-=[....]=[.     ...-''|'|||'~:::|||'||||:||'"|||||||||::'''::''::'.       :*    *        ''''.':::::||::|||||||`:::::||''''':::'':::|                  ....]=[
+---)[---.%)...-----.---'|'`*._|:'__,::|||::::''/|||||||||/|''||,,,,,'' :*    *  ::       *''..''::||::::||||||||||||''':::::'':::::||||......                 ([
+---)[----#)---...:----~:'==/|\`"-&lt;__|||||:::'|'[|||||::|||,.'':.:,',,..  :: :   ::       .'..'::\:|\|'|::||||||||:|||||''::_|_[]|||::|||''====~~~~~~~~~~~~~~~~([
+...=[._.]=[_,    :.----|'|/_|_\_.-`\|`--.__:,||"./|//|||,:|/,:,,,,,,...,,::: ::        .......'''.''':||:::||\||`::.|||\_=======_/|.'--|||----~~========~~~~~~==
+-==#)|\`])[__-====-===-===|:+:+:+|==`.==-=`-._===-~~~~~~~~~==========================================~~~~~~~~~=|-====-===-====-===-====-===-====-===-====-===-(#
+ .-%)|_\#)-`\-`--.__ .----\+:+:+:/  ==========--.....----~~~~~-~~~~.====~====*========= ====~===~.~~~~   .--~==|===_--.   ..-----~~==~~-.      .-------..    .(%
+---]=+:]==|--`.~~~=`-._~---`:+:+' ..-|-|-|-|.|..----------~~===~-~~~~.=============*=====-~~~..-------~~~~~----|-----_-----_--..       ..-----~~~~~--..       ==
+.  ]):+])[/============         ---~=|=|=|-|.|       ..--~~===~--.~~--      ~*---~=+=====-.    ..  ...--~~~~~~|~----_---------_______-------------..     ..---(%
+===]):+#)'..  | | | |-|-------------------------...------------..       -=*= ~~~~======~--. =--~     .-~=====_|--'''_______----------'''-_....-----.      ...-](
+---]=[]==.....|.|-|-|~|=~~--..... ()  / .--~=======~--.          ..-====~-=+=.====-====-~~-------------~=\\--'|'''''        '-_``"__`"/__-'--_  .......-------]=
+.--])[])[=====~-.            *--~/##\/~---.     .------------------~~~~-==== -=== ==== .--~~~===~~~---.   \\\||----------...---'-_~~//`"__`"__'-_ ..----~~~~~~](
+..  )[#)[ .----...----~~-----\____##/___/       .---~=======~------    .--===------~----==--.~..           \\/+---~~~==~~--..     //    .--``"__`'-__----------(
+  .-====--...--~~~~--.        `~~~~~~~~`====~~--.     ..........      ~-+.==========-----.         ..------\\/-|'\__...------.__\+/.---------~===```'-`"___    =
+~~~~#))[-.        .....--~====~---..------------.         .-~===~~~==~---==     ==--===-..--~~~~~~~~~~~~----/\\\-.\'+'-\--\--+_/++/====~-.        .-/-\```,_["_(
+    %))--~=========~-------...              .-----~~----..        ..-----*===-===-~~~~=--====~~--.          /\\\\\\--\--\--\_-'//~~-------..~vvvvvv/vvv\vvvvv``(
+----===.~====~~--..      ..--~~=========~--                    -==--==========~=== --- -~~ -~~------..-----/-~\\\'+--____--' ////------~========|~---|...-|----=
+    ])[      .---~~=====~~----...  ..------......------~~======~---.    --- --=.===-=------~~~~==~~-----. /     \\+-_+.\\_++'//===~~------------H--. |    H----]
+~~~]])[-----------------..         .--~========~---.        .....     ~~~ ===-====~~~==~---...=--   .----~/~~----\&lt;&gt;&lt;''++-+-//~~---.     .---~~=|====|==~-|....]
+---=]=[-----..     .--~~=======~~-------........          .--~~@~~~=~~~--===.---      ...=--~~~~~~~------/------.. '-'''''-- .O-O~~====@~~~-----|----H----|.   ]
+  .%)%)========~-------......-............---------~~--~~~--../#\- ..~.===--O~@===-~~~----~~~~~~---.    /      .------------./#\#\----/#\.        ..---~~======~
+-=]#)#)=====~~~~~~~~.================.=================--_____/.%&amp;.-----~~~/H/H\~~~~~~~~~_          __~/~~~_--_&amp;.-@--_----_-__H-H--___/H\~~__      __-==========
+.-==[==-.---.....- /##################\.-.- '   ','. '.--'....(@%)(&amp;%)'.---.H/#\;. .-.--------._-;-. -./.-.========6._____----|\:\----/-\.-.. .--. --.-..-...'--
+,]%).#)[:    . -.-."|"'"""""""""""""|"  , :   :,~-~.-,~~~    (&amp;@)(%@&amp;)  . .:H/|: ; .( ~[=====]  )##.~~/~.~-.--    .~..-. . .--- ,:.. ,-&gt;&lt;&gt;-&lt;&gt;&lt;-.    ;..   '  ; ~
+ %)['])[ '. ;..  :  |.'~ ,.()-~-   .|., .            . :   ..'(%&amp;@)(%)  :  :: :' .   '--------'~: :,;/;   .   :     ..    ;      ' '(&lt;&gt;&lt; &gt;&lt;&gt; &lt;&gt;* ),.  ',
+]==.~]==~~~~~   .   |' _  /##\. ; )*|)   ,  ')   )~-~~~~-~~-~.-`(@%)`O~~~~,'  .-.~.-.............. O/  ::,   : ,  ;.  ,  ,    .~..~V[============]    ;    :
+#%)   #) .  '    .: |~(_)|'##'| - . ~ ~ ~().-..  .() . '    .  /#[  /#\  (%). .:      , .  : .    //\' ,  '...~.-.~~ :.,  .~-.'    `|#=#=#=#=#=#=|.           .
+%)~~~.%)  .    . . [====================/##\_u u_/##\.  '   .   H[;  H  O_['  ' . .;'  , '. . .   :H :  ,.     :: ;  ' , O  ;  . . :|=#=#=#=#=#=#|   :, :  '   ,
+=='  ;==[. .. ',  ~~|HHHHHHHHHHHHHHHHHH||## .  ,  ##|: , ~~.~~.~H[~~~H-/#] : ;.. '      '  .',.    H    ..   .,     :;  /#\.,  ..; , '=========='  .   .    ',
+)[ .  %)[ '' .'  .  |HHHHHHHHHHHHHHHHHH|(###===,,===###).,:.   ;H[' ;H ,H ' ~~.~~~~.~-~~-.   .-~~~-:~.   ..  ;  . :  ~.-~H.~~ .  : ~-.............~..~-.. . ,
+).'.  ]%) :.    '.: '"/@\""""""""""/@\'[===============] ;     :H .::H::H: ;         ., :  .      .. .  ,:, .        ;   H.. '  ;::   /|;:  : .     ':   '    .
+[;    ]== ,;;-.~~~~-::\_/::::::::::\_/::||:::|::|.~~||.~~..~~~-::~.~:::~:  :   : . .    .    :;    ..~~-.~.~~~~~  ,.;  ' ;:-  , : .   ; :  ;    -~~~      , ,  ,
+.   ,. %).:      ' ::::::::::::::::::::::::::::::. . .. ,  :, :::: ':: '. ;   ''.   :;  ' ;  : :  . ;  :.;.   ''   :  . . ';,   .;'..;,. :  ;' , ..    ,  ,~.-~~</pre></noscript>
+    <div class="sunclip"><div class="sun fallback" id="sun"><h1>Alen<br> George</h1></div></div>
     <div class="net-handle" id="netHandle" aria-hidden="true"></div>
     <!-- the net needs no instructions: drag or tap it. This button is for keyboards and screen readers, and shows only when focused -->
     <button class="hint" id="lower" type="button">Pull the net down</button>
     <!-- the three doors carry no words until someone points at one or tabs to it: then a small sign says where it leads -->
-    <a class="spot" id="spotProjects" href="#projects" aria-label="Projects"><canvas data-sprite="basket" aria-hidden="true"></canvas><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">Projects</span></a>
-    <a class="spot cart" id="spotAbout" href="#about" aria-label="About"><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">About</span></a>
-    <a class="spot" id="spotHello" href="#hello" aria-label="Say hi"><canvas data-sprite="bottle" aria-hidden="true"></canvas><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">Say hi</span></a>
-    <!-- for the first few seconds: one hand-lettered "check it out!" and a chalk arrow at each door (placed by js/site.js) -->
+    <a class="spot" id="spotProjects" href="#projects" aria-label="Projects"><canvas class="spark" data-sprite="spark" data-anim="620" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">Projects</span></a>
+    <a class="spot cart" id="spotAbout" href="#about" aria-label="About"><canvas class="spark" data-sprite="spark" data-anim="620" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">About</span></a>
+    <a class="spot" id="spotHello" href="#hello" aria-label="Say hi"><canvas class="spark" data-sprite="spark" data-anim="620" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">Say hi</span></a>
+    <!-- for the first few seconds: one "check it out!" and an arrow at each door (placed by js/site.js) -->
     <div class="points" id="points" aria-hidden="true" hidden>
-      <span class="lbl" id="lookLbl" data-lines="check it out!">check it out!</span>
+      <span class="lbl" id="lookLbl">check it out!</span>
       <canvas class="arw" data-for="spotProjects" data-sprite="arrow" data-anim="160"></canvas>
       <canvas class="arw" data-for="spotAbout" data-sprite="arrow" data-anim="170"></canvas>
       <canvas class="arw" data-for="spotHello" data-sprite="arrow" data-anim="150"></canvas>
@@ -63,7 +133,7 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
 
   <section class="room" id="projects" aria-labelledby="work-h" role="dialog" hidden>
     <button class="back" type="button" data-close>Back to the beach</button>
-    <!-- one project at a time: its video plays on its own; arrows, swipe, arrow keys or the little frames move between them.
+    <!-- one project at a time: its film plays on its own; arrows, swipe, arrow keys or the little frames move between them.
          Everything is built by js/site.js from js/projects.js, in that order. -->
     <div class="player" id="player">
       <h2 id="work-h" class="sr">Projects</h2>
@@ -75,16 +145,26 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
       <div class="info" id="info" aria-live="polite"></div>
       <ol class="strip" id="strip" aria-label="All projects"></ol>
     </div>
-    <noscript><p>My projects need JavaScript to play here. The code for all of them is on <a href="https://github.com/not0aag">GitHub</a>.</p></noscript>
+    <noscript><ul class="plainlist">
+      <li><h3>VisualTaste</h3><p>Python · PyTorch · FastAPI</p><p>A picture feed that learns what you like to look at, running entirely on your own computer.</p><p><b>47% to 71%</b> pictures a simulated user likes, before it learns and at its best</p><p><a href="https://not0aag.github.io/VisualTaste/">Try VisualTaste</a> or <a href="https://github.com/not0aag/VisualTaste">open its code</a></p></li>
+      <li><h3>everything-is-fine</h3><p>Rust · Raft</p><p>A small database cluster on a fake clock that I break on purpose: crashed servers, cut cables, lost messages. Any failure can be replayed from one number.</p><p><b>10,000</b> simulated breakdowns run in 3.9 seconds</p><p><a href="https://not0aag.github.io/try/everything-is-fine">Try everything-is-fine</a> or <a href="https://github.com/not0aag/everything-is-fine">open its code</a></p></li>
+      <li><h3>BenchFinder</h3><p>TypeScript · Expo · PostGIS</p><p>A map of public benches: where they are, what shape they are in, and whether they have a backrest, shade or a view.</p><p><b>2,863</b> real benches loaded so far, and built to stay fast with far more</p><p><a href="https://github.com/not0aag/benchfinder">open its code</a></p></li>
+      <li><h3>umbra</h3><p>Rust</p><p>Works out solar eclipses from NASA's raw planet data, down to where the Moon's shadow lands on Earth.</p><p><b>2.7 seconds</b> at most from the U.S. Naval Observatory's own eclipse times</p><p><a href="https://not0aag.github.io/try/umbra">Try umbra</a> or <a href="https://github.com/not0aag/umbra">open its code</a></p></li>
+      <li><h3>caustics</h3><p>Rust</p><p>Designs a clear acrylic block that bends sunlight into a picture on the wall. Simulated so far.</p><p><b>3.3%</b> off the picture it was designed for, in a simulation with ideal light</p><p><a href="https://not0aag.github.io/try/caustics">Try caustics</a> or <a href="https://github.com/not0aag/caustics">open its code</a></p></li>
+      <li><h3>echo-lab</h3><p>Go</p><p>Works out how sound moves down a real street: echoes off walls and pavement, bending round corners, softened by the air. Then it plays what you would hear there.</p><p><b>63 of 63</b> echoes in a test room matched an independent check</p><p><a href="https://github.com/not0aag/echo-lab">open its code</a></p></li>
+      <li><h3>missed-it</h3><p>Rust</p><p>Trip planners assume the bus is on time. This one rides your plan 2,000 times with simulated delays and tells you how often you make the transfer.</p><p><b>60%</b> of simulated rides make a change with 1.6 minutes to spare</p><p><a href="https://not0aag.github.io/try/missed-it">Try missed-it</a> or <a href="https://github.com/not0aag/missed-it">open its code</a></p></li>
+      <li><h3>where-did-my-disk-go</h3><p>Rust</p><p>Snapshots a folder and shows what was kept, moved, freed or new since last time, not just how big things are.</p><p><b>99.96%</b> of a file still recognised after adding one byte to it</p><p><a href="https://github.com/not0aag/where-did-my-disk-go">open its code</a></p></li>
+      <li><h3>deja-view</h3><p>Rust</p><p>Finds copies of a photo even after they were cropped, mirrored, rotated or saved again, and outlines the part they share.</p><p><b>85%</b> of copies found, with no false matches</p><p><a href="https://not0aag.github.io/try/deja-view">Try deja-view</a> or <a href="https://github.com/not0aag/deja-view">open its code</a></p></li>
+    </ul></noscript>
     <ul class="builtwith" aria-label="Languages I build with"><li title="Rust"><canvas data-sprite="lang-rust" aria-hidden="true"></canvas><span class="sr">Rust</span></li><li title="Python"><canvas data-sprite="lang-python" aria-hidden="true"></canvas><span class="sr">Python</span></li><li title="TypeScript"><canvas data-sprite="lang-ts" aria-hidden="true"></canvas><span class="sr">TypeScript</span></li><li title="Kotlin"><canvas data-sprite="lang-kotlin" aria-hidden="true"></canvas><span class="sr">Kotlin</span></li><li title="Go"><canvas data-sprite="lang-go" aria-hidden="true"></canvas><span class="sr">Go</span></li><li title="SQL"><canvas data-sprite="lang-sql" aria-hidden="true"></canvas><span class="sr">SQL</span></li></ul>
-    <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2027 Alen George</p></footer>
+    <footer class="shorefoot"><p class="sfname">© 2027 Alen George</p></footer>
   </section>
 
   <section class="room" id="about" aria-labelledby="about-h" role="dialog" hidden>
     <button class="back" type="button" data-close>Back to the beach</button>
     <div class="wrap narrow">
       <h2 id="about-h" class="hand">Hey, I'm Alen.</h2>
-      <!-- fx-06b: a patch of wet sand beside the heading; draw in it and a wave washes it away (js/site.js) -->
+      <!-- a patch of wet sand beside the heading; draw in it and a wave washes it away (js/site.js) -->
       <canvas class="sand" aria-hidden="true"></canvas>
       <p class="say">I'm a software engineer at a bank in Toronto, and my favourite work is fixing things that break in tools customers rely on. Outside work, I build small apps for everyday annoyances, like one that finds every copy of the same photo on your laptop.</p>
 
@@ -97,7 +177,7 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
       </ul>
 
       <h3 id="langs-h" class="hand-s">Languages I write</h3>
-      <!-- each language: a 40x40 logo sprite from js/sprites.js (shown at 2x) and its name as plain text -->
+      <!-- each language: a logo set in characters (js/art/icons.js) and its name as plain text -->
       <ul class="langs" aria-labelledby="langs-h">
         <li><canvas data-sprite="lang-rust" aria-hidden="true"></canvas><span>Rust</span></li>
         <li><canvas data-sprite="lang-python" aria-hidden="true"></canvas><span>Python</span></li>
@@ -110,7 +190,7 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
       <h2 id="clock-h" class="hand">Off the clock</h2>
       <!-- To add a hobby, copy one line below and change the sprite name and the word:
              <li><canvas data-sprite="SPRITE-NAME" data-anim="260" aria-hidden="true"></canvas><span>Word</span></li>
-           SPRITE-NAME is a sprite in js/sprites.js (draw it there, about 64x64). data-anim is ms per frame; leave it out for a still picture. -->
+           SPRITE-NAME is a picture in js/art/things.js (set it there, about 21 characters by 12). data-anim is ms per frame; leave it out for a still picture. -->
       <ul class="things" aria-labelledby="clock-h">
         <li><canvas data-sprite="barbell" data-anim="300" aria-hidden="true"></canvas><span>Gym</span></li>
         <li class="geo"><button class="geobtn" type="button" data-book-open aria-expanded="false" aria-controls="peekBook"><canvas data-sprite="book" data-anim="140" data-hold="0:2400,6:2600" aria-hidden="true"></canvas><span>Reading</span><span class="try">Take a peek</span></button></li>
@@ -129,19 +209,17 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
       </div>
       <div class="bookgame" id="peekBook" data-flipbook data-src="books/book.json" role="region" aria-label="A book to flip through" hidden></div>
     </div>
-    <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2027 Alen George</p></footer>
+    <footer class="shorefoot"><p class="sfname">© 2027 Alen George</p></footer>
   </section>
 
   <section class="room contact" id="hello" aria-labelledby="hello-h" role="dialog" hidden>
-    <svg class="stars" id="stars" aria-hidden="true"></svg>
     <button class="back" type="button" data-close>Back to the beach</button>
     <div class="wrap">
       <div class="sky" aria-hidden="true">
-        <canvas class="moon" data-sprite="moon"></canvas>
         <canvas class="plane" data-sprite="paper-plane" data-anim="200"></canvas>
       </div>
       <h2 id="hello-h" class="hand center">Got an adventure?</h2>
-      <!-- fx-08: the note that came out of the bottle: the quip and the address on paper, a stamp lands on it when the address is copied -->
+      <!-- the note that came out of the bottle: the quip and the address on paper, a stamp lands on it when the address is copied -->
       <div class="note" id="note">
         <canvas class="stamp" data-sprite="stamp" aria-hidden="true"></canvas>
         <p class="quip">I'm always looking for the next challenge, a new opportunity, and room to keep growing. If you have something in mind, I'd love to hear about it.</p>
@@ -170,15 +248,25 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
       </div>
     </dialog>
     <ul class="builtwith" aria-label="Languages I build with"><li title="Rust"><canvas data-sprite="lang-rust" aria-hidden="true"></canvas><span class="sr">Rust</span></li><li title="Python"><canvas data-sprite="lang-python" aria-hidden="true"></canvas><span class="sr">Python</span></li><li title="TypeScript"><canvas data-sprite="lang-ts" aria-hidden="true"></canvas><span class="sr">TypeScript</span></li><li title="Kotlin"><canvas data-sprite="lang-kotlin" aria-hidden="true"></canvas><span class="sr">Kotlin</span></li><li title="Go"><canvas data-sprite="lang-go" aria-hidden="true"></canvas><span class="sr">Go</span></li><li title="SQL"><canvas data-sprite="lang-sql" aria-hidden="true"></canvas><span class="sr">SQL</span></li></ul>
-    <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2027 Alen George</p></footer>
+    <details class="credits">
+      <summary>Credits</summary>
+      <p>The pictures are drawn by this site's own code. Ideas about brush strokes, matching a character to a shape, and drawing a whole grid at once came from reading <a href="https://github.com/alpersahin13/ascii-starry-night" target="_blank" rel="noopener">ascii-starry-night</a> by Alper Şahin, <a href="https://github.com/alexharri/website" target="_blank" rel="noopener">Alex Harri's site</a>, <a href="https://github.com/pursurer/ascii-koi" target="_blank" rel="noopener">ascii-koi</a> by pursurer and <a href="https://github.com/yusen-dev/living-ascii" target="_blank" rel="noopener">living-ascii</a> by Yusen, all with MIT-licensed code. None of it is copied here.</p>
+      <p>Fonts: IBM Plex Mono, Jersey 10 and Patrick Hand (SIL Open Font License). Flag colours: flag-icons (MIT). Beach sound: see <a href="audio/CREDITS.txt">its credits</a>.</p>
+    </details>
+    <footer class="shorefoot"><p class="sfname">© 2027 Alen George</p></footer>
   </section>
 </main>
 
-<script src="js/pixel.js?v=1798001717" defer></script>
-<script src="js/sprites.js?v=1798001717" defer></script>
-<script src="js/projects.js?v=1798001717" defer></script>
-<script src="js/scene.js?v=1798001717" defer></script>
-<script src="js/site.js?v=1798001717" defer></script>
-<script src="js/flipbook.js?v=1798001717" defer></script>
+<script src="js/glyph.js?v=1798060001" defer></script>
+<script src="js/letters.js?v=1798060001" defer></script>
+<script src="js/sprites.js?v=1798060001" defer></script>
+<script src="js/art/marks.js?v=1798060001" defer></script>
+<script src="js/art/icons.js?v=1798060001" defer></script>
+<script src="js/art/things.js?v=1798060001" defer></script>
+<script src="js/projects.js?v=1798060001" defer></script>
+<script src="js/films.js?v=1798060001" defer></script>
+<script src="js/scene.js?v=1798060001" defer></script>
+<script src="js/site.js?v=1798060001" defer></script>
+<script src="js/flipbook.js?v=1798060001" defer></script>
 </body>
 </html>
