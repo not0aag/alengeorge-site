@@ -137,7 +137,7 @@ window.Glyph = (() => {
       if (gl) gl.sheet();
     }
     function start() {
-      let c = null; try { c = opt.flat ? null : cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' }); } catch (e) {}
+      if (opt.flat || !Glyph.webgl()) return null; let c = null; try { c = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' }); } catch (e) {}
       if (!c) return null;
       const sh = (t, s) => { const x = c.createShader(t); c.shaderSource(x, s); c.compileShader(x); return x; }, p = c.createProgram();
       c.attachShader(p, sh(c.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}'));
@@ -145,7 +145,7 @@ window.Glyph = (() => {
 precision highp float;precision highp int;uniform sampler2D F,B,A;uniform ivec2 S;uniform int H;out vec4 o;
 void main(){ivec2 p=ivec2(int(gl_FragCoord.x),H-1-int(gl_FragCoord.y));ivec2 c=p/S;vec4 f=texelFetch(F,c,0),b=texelFetch(B,c,0);int g=int(f.a*255.+.5);
 float a=texelFetch(A,ivec2(g%16,g/16)*S+p-c*S,0).r;o=vec4(mix(b.rgb,f.rgb,a),1);}`));
-      c.linkProgram(p); if (!c.getProgramParameter(p, c.LINK_STATUS)) return null;
+      c.linkProgram(p); if (!c.getProgramParameter(p, c.LINK_STATUS)) return { c, lost: true, sheet() {}, show() {} };
       const tex = (u) => { const t = c.createTexture(); c.activeTexture(c.TEXTURE0 + u); c.bindTexture(c.TEXTURE_2D, t); for (const [k, v] of [[c.TEXTURE_MIN_FILTER, c.NEAREST], [c.TEXTURE_MAG_FILTER, c.NEAREST], [c.TEXTURE_WRAP_S, c.CLAMP_TO_EDGE], [c.TEXTURE_WRAP_T, c.CLAMP_TO_EDGE]]) c.texParameteri(c.TEXTURE_2D, k, v); return t; };
       c.useProgram(p); tex(0); tex(1); tex(2); ['F', 'B', 'A'].forEach((s, i) => c.uniform1i(c.getUniformLocation(p, s), i)); c.pixelStorei(c.UNPACK_ALIGNMENT, 1);
       const uS = c.getUniformLocation(p, 'S'), uH = c.getUniformLocation(p, 'H'); let size = '';
@@ -168,12 +168,15 @@ float a=texelFetch(A,ivec2(g%16,g/16)*S+p-c*S,0).r;o=vec4(mix(b.rgb,f.rgb,a),1);
     };
     G.redress = () => { atlasKey = ''; paper = null; if (G.cols) { measure(); sheet(); if (gl && gl.c && gl.c.isContextLost && gl.c.isContextLost()) gl = null; } };
     cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }); cv.addEventListener('webglcontextrestored', () => { gl = null; paper = null; atlasKey = ''; sheet(); G.show(); });
-    listeners.push(() => { G.redress(); if (opt.again) opt.again(); });
+    const heard = () => { G.redress(); if (opt.again) opt.again(); }; listeners.push(heard);
+    G.free = () => { listeners = listeners.filter((f) => f !== heard); };
     return G;
   }
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   // the sheet is drawn with the page's own font as soon as it is there
   let ready = false;
   if (document.fonts && document.fonts.load) document.fonts.load(face(20)).then(() => { ready = true; cover = null; listeners.forEach((f) => f()); }, () => {});
-  return { make, rgb, mix, code, ink: (g) => (cover || measure(), ink[g]), face, match, FIRST };
+  // try the graphics chip once, on a canvas of its own, so the page's canvas can still be painted the plain way
+  let chip; const webgl = () => { if (chip === undefined) { try { const c = document.createElement('canvas').getContext('webgl2'); chip = !!c && !c.isContextLost(); const x = c && c.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { chip = false; } } return chip; };
+  return { make, webgl, rgb, mix, code, ink: (g) => (cover || measure(), ink[g]), face, match, FIRST };
 })();

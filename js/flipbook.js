@@ -5,8 +5,7 @@
    JSON: { "title", "author", "note", "parts": [ { "label", "paras": ["...", ...] } ] } */
 (function (root) {
   'use strict';
-  const still = () => document.documentElement.classList.contains('still') ||
-    (root.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const still = () => document.documentElement.classList.contains('still');
   const buzz = (p) => { try { if (root.haptic) root.haptic(p); } catch (e) {} };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

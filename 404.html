@@ -6,7 +6,8 @@
 <title>Page not found · Alen George</title>
 <meta name="theme-color" content="#3b1d33">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}</script>
+<script>/* motion: the visitor's own choice first, then what their device asks for */
+try{var m=null;try{m=localStorage.getItem('motion')}catch(e){}if(m==='off'||(m!=='on'&&window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('still')}catch(e){}</script>
 <style>
   /* the same beach as the front page (js/scene.js), a little later in the evening, with a 404 written in the sand */
   @font-face { font-family: "Jersey 10"; font-style: normal; font-weight: 400; font-display: swap; size-adjust: 160%; src: url(/fonts/jersey10-latin.woff2) format("woff2"); }
@@ -24,7 +25,7 @@
   pre { position: fixed; left: 0; right: 0; bottom: 7vh; margin: 0; text-align: center; font: 600 12px/12px "Plex Art", monospace; color: #3a1a1c; z-index: 1; }
 </style>
 </head>
-<body>
+<body class="lost">
   <section class="hero" id="hero"><canvas id="scene" role="img" aria-label="The beach later in the evening, drawn in text characters, with 404 written in the sand."></canvas>
     <div class="off" aria-hidden="true"><div id="sun"></div><div id="netHandle"></div><button id="lower" type="button" tabindex="-1"></button><button id="sound" type="button" tabindex="-1"></button></div></section>
   <main>

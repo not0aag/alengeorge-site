@@ -4,7 +4,7 @@
    K speaks in cells: x is a column, y is a row, both may be fractions for lines and shapes. */
 window.Films = window.Films || {};
 window.FilmStage = (cv) => {
-  const C = 90, R = 45, G = Glyph.make(cv, { again: () => last && show(...last) }); let last = null;
+  const C = 90, R = 45, G = Glyph.make(cv, { flat: true, again: () => last && show(...last) }); let last = null;
   const K = {
     C, R, G, rgb: Glyph.rgb, mix: Glyph.mix,
     // the whole stage, or a block of it: character by function or string, ink, paper
@@ -25,5 +25,5 @@ window.FilmStage = (cv) => {
   // always exactly 90 x 45 cells, set a touch larger than shown, so the page scales them down cleanly
   function size(w) { const d = window.devicePixelRatio || 1, X = Math.ceil(w / C * d), Y = Math.round(X * 1.667); G.size(C * X / d - .01, R * Y / d - .01, X / d); cv.style.width = cv.style.height = ''; }
   function show(film, t) { last = [film, t]; if (!G.cols) return; film.draw(K, t); G.show(); }
-  return { size, show, K };
+  return { size, show, K, free: () => G.free() };
 };

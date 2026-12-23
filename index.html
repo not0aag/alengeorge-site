@@ -20,19 +20,20 @@
 <meta name="theme-color" content="#c4566a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/touch-icon.png">
-<script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}</script>
+<script>/* motion: the visitor's own choice first, then what their device asks for */
+try{var m=null;try{m=localStorage.getItem('motion')}catch(e){}if(m==='off'||(m!=='on'&&window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('still')}catch(e){}</script>
 <link rel="preload" href="fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jersey10-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=1798060002">
-<link rel="stylesheet" href="css/flipbook.css?v=1798060002">
-<link rel="stylesheet" href="css/ascii.css?v=1798060002">
+<link rel="stylesheet" href="css/site.css?v=1798060004">
+<link rel="stylesheet" href="css/flipbook.css?v=1798060004">
+<link rel="stylesheet" href="css/ascii.css?v=1798060004">
 <noscript><style>
-body { background: #2a1838; } .hero { min-height: 0; height: 92vh; }
-.room[hidden] { display: block !important; } .room { position: static; opacity: 1; background: #2a1838; pointer-events: auto; overflow: visible; padding-top: 40px; } .room .rv { opacity: 1; }
+body { background: #2a1838; } .bar { background: #1c0f26; } .hero { min-height: 0; height: 92vh; }
+.room[hidden] { display: block !important; } .room { position: static; opacity: 1; background: #2a1838; pointer-events: auto; overflow: visible; padding-top: 96px; } .room .rv { opacity: 1; }
 .player, .back, .sand, #copy, #sound, #motion, .points, #scene, .net-handle, .hint, .sky, canvas, .try, .spot, .scrollview { display: none !important; }
 #about .wrap.narrow { display: block; } .hero .sun { z-index: 1; }
-.plainlist { list-style: none; margin: 0 auto; padding: 0; max-width: 760px; } .plainlist li { padding: 18px 0; border-bottom: 2px dashed #6a3a5c; } .plainlist h3 { font-size: 24px; line-height: 32px; margin: 0; } .plainlist p { margin: 4px 0; }
+.plainhead { max-width: 760px; margin: 0 auto; } .geobtn { pointer-events: none; } .plainlist { list-style: none; margin: 0 auto; padding: 0; max-width: 760px; } .plainlist li { padding: 18px 0; border-bottom: 2px dashed #6a3a5c; } .plainlist h3 { font-size: 24px; line-height: 32px; margin: 0; } .plainlist p { margin: 4px 0; }
 .bar .home { opacity: 1; transform: none; }
 </style></noscript>
 </head>
@@ -145,7 +146,7 @@ body { background: #2a1838; } .hero { min-height: 0; height: 92vh; }
       <div class="info" id="info" aria-live="polite"></div>
       <ol class="strip" id="strip" aria-label="All projects"></ol>
     </div>
-    <noscript><ul class="plainlist">
+    <noscript><h2 class="plainhead">Projects</h2><ul class="plainlist">
       <li><h3>VisualTaste</h3><p>Python · PyTorch · FastAPI</p><p>A picture feed that learns what you like to look at, running entirely on your own computer.</p><p><b>47% to 71%</b> pictures a simulated user likes, before it learns and at its best</p><p><a href="https://not0aag.github.io/VisualTaste/">Try VisualTaste</a> or <a href="https://github.com/not0aag/VisualTaste">open its code</a></p></li>
       <li><h3>everything-is-fine</h3><p>Rust · Raft</p><p>A small database cluster on a fake clock that I break on purpose: crashed servers, cut cables, lost messages. Any failure can be replayed from one number.</p><p><b>10,000</b> simulated breakdowns run in 3.9 seconds</p><p><a href="https://not0aag.github.io/try/everything-is-fine">Try everything-is-fine</a> or <a href="https://github.com/not0aag/everything-is-fine">open its code</a></p></li>
       <li><h3>BenchFinder</h3><p>TypeScript · Expo · PostGIS</p><p>A map of public benches: where they are, what shape they are in, and whether they have a backrest, shade or a view.</p><p><b>2,863</b> real benches loaded so far, and built to stay fast with far more</p><p><a href="https://github.com/not0aag/benchfinder">open its code</a></p></li>
@@ -257,16 +258,16 @@ body { background: #2a1838; } .hero { min-height: 0; height: 92vh; }
   </section>
 </main>
 
-<script src="js/glyph.js?v=1798060002" defer></script>
-<script src="js/letters.js?v=1798060002" defer></script>
-<script src="js/sprites.js?v=1798060002" defer></script>
-<script src="js/art/marks.js?v=1798060002" defer></script>
-<script src="js/art/icons.js?v=1798060002" defer></script>
-<script src="js/art/things.js?v=1798060002" defer></script>
-<script src="js/projects.js?v=1798060002" defer></script>
-<script src="js/films.js?v=1798060002" defer></script>
-<script src="js/scene.js?v=1798060002" defer></script>
-<script src="js/site.js?v=1798060002" defer></script>
-<script src="js/flipbook.js?v=1798060002" defer></script>
+<script src="js/glyph.js?v=1798060004" defer></script>
+<script src="js/letters.js?v=1798060004" defer></script>
+<script src="js/sprites.js?v=1798060004" defer></script>
+<script src="js/art/marks.js?v=1798060004" defer></script>
+<script src="js/art/icons.js?v=1798060004" defer></script>
+<script src="js/art/things.js?v=1798060004" defer></script>
+<script src="js/projects.js?v=1798060004" defer></script>
+<script src="js/films.js?v=1798060004" defer></script>
+<script src="js/scene.js?v=1798060004" defer></script>
+<script src="js/site.js?v=1798060004" defer></script>
+<script src="js/flipbook.js?v=1798060004" defer></script>
 </body>
 </html>

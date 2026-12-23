@@ -10,21 +10,21 @@ window.Letters = (() => {
       '  .================.  ',
       ' /##################\\ ',
       ' "|"""""""""""""""|"  ',
-      '  |      ()      .|.  ',
-      '  |  _  /##\\    (*|)  ',
+      '  |      ()   .^. |   ',
+      '  |  _  /##\\  (*) |  ',
       '  |~(_)|\'##\'| u u u u ',
       ' [====================]',
       '  |HHHHHHHHHHHHHHHHHH|',
       '  |HHHHHHHHHHHHHHHHHH|',
-      '  \'"/@\\""""""""""/@\\\'"',
+      '  \'"/@\\"""||"""""/@\\\'"',
       '    \\_/          \\_/'
     ], [
       '  gggggggggyyyyyyyyy  ',
       ' KwwwwwwwwwwwwwwwwwwK ',
       ' kkkkkkkkkkkkkkkkkgk  ',
-      '  k      MM      lgl  ',
-      '  k  s  MMMM    lLgl  ',
-      '  ksSSSMMMMMMM t t t t ',
+      '  k      MM   lll g   ',
+      '  k  s  MMMM  lLl g  ',
+      '  ksSSSMMMMMM t t t t ',
       ' ggggggggggggyyyyyyyyyy',
       '  bbbbbbbbbbbbbbbbbbbb',
       '  bbbbbbbbbbbbbbbbbbbb',
@@ -69,19 +69,21 @@ window.Letters = (() => {
 
     // candy floss on its pole
     floss: T([
-      '  .%&. ',
-      ' (@%)(&%)',
-      '(&@)(%@&)',
-      ' (%&@)(%)',
-      '  `(@%)` '
+      '   (@)   ',
+      '(%)   (&)',
+      '   (@)   ',
+      '(&) | (%)',
+      '  (%)(@) ',
+      '    |    '
     ], [
-      '  lplp ',
-      ' lppdlppd',
-      'lppdlpppd',
-      ' lpppdlpd',
-      '  dlppdd '
-    ], { l: ['#fff0f6', '#ee86b6'], p: ['#ffd3e6', '#e874aa'], d: ['#a83a72', '#d95c98'] }),
-    flossS: T([' .%&. ', '(@%)&)', '(&@%@)', ' `(%)`'], [' lplp ', 'lppdpd', 'lppppd', ' dlpdd'], { l: ['#fff0f6', '#ee86b6'], p: ['#ffd3e6', '#e874aa'], d: ['#a83a72', '#d95c98'] }),
+      '   lpd   ',
+      'lpd   lpd',
+      '   lpd   ',
+      'lpd k lpd',
+      '  lpdlpd ',
+      '    k    '
+    ], { l: ['#ffffff', '#f3a3c8'], p: ['#ffe3ef', '#ee86b6'], d: ['#fbd0e2', '#d9609a'], k: ['#2b1514'] }),
+    flossS: T([' (@)  ', '(%)(&)', ' (@)| ', '(&)(%)', '   |  '], [' lpd  ', 'lpdlpd', ' lpdk ', 'lpdlpd', '   k  '], { l: ['#ffffff', '#f3a3c8'], p: ['#ffe3ef', '#ee86b6'], d: ['#fbd0e2', '#d9609a'], k: ['#2b1514'] }),
     puff: T(['(%)'], ['lpd'], { l: ['#fff0f6', '#ee86b6'], p: ['#ffd3e6', '#e874aa'], d: ['#a83a72', '#d95c98'] }),
 
     // the basket of fish (Projects)
@@ -103,19 +105,21 @@ window.Letters = (() => {
 
     // the bottle with a letter in it (Say hi)
     bottle: T([
-      '  .--------._ ',
-      ' ( ~[=====]  )##',
-      "  '--------'~ "
+      ' .--------._    ',
+      '/ ~[======] `---.',
+      "\\   ~~  ~~  ,---'#",
+      " '--------'\"    "
     ], [
-      '  aaaaaaaaaaa ',
-      ' ahhnnnnnnnhhacc',
-      '  dddddddddss '
-    ], { a: ['#a8e0c4', '#1f5a62'], h: ['#eaf4f4', '#2f8a84'], n: ['#6d5a54', '#ffe9b0'], c: ['#ffcf8a', '#8a4a2e'], d: ['#5fb8a0', '#173a44'], s: ['#5e2d26'] }),
+      ' aaaaaaaaaaa    ',
+      'ahhnnnnnnnnhhhhha',
+      'addddddddddddddsac',
+      ' sssssssssss    '
+    ], { a: ['#8fcbb4'], h: ['#cfe9e0', '#4f7f78'], n: ['#6d5a54', '#f3dcae'], d: ['#8fcbb4', '#355f62'], s: ['#2f5a5c'], c: ['#ffcf8a', '#8a4a2e'] }),
 
     crab: [T(['V.oo.V', "'(==)'"], ['rrkkrr', 'rRRRRr'], { r: ['#c43a2a'], k: ['#1e0e0d', null], R: ['#ffb76b', '#a83224'] }), T(['V.oo.V', '`(==)`'], ['rrkkrr', 'rRRRRr'], { r: ['#c43a2a'], k: ['#1e0e0d', null], R: ['#ffb76b', '#a83224'] })],
     burrow: T(['.__.', '(@@)'], ['mmmm', 'mkkm'], { m: ['#5e2d26'], k: ['#4a241d', '#1e0e0d'] }),
     ship: T(['    _ _[]', '\\_=======_/'], null, { '.': ['#6e3048'] }),
-    canoe: T(['     ()  /', "    /##\\/ ", '\\____##/___/', ' `~~~~~~~~`'], ['     kk  k', '    kKKkk ', 'kkkkkKKkkkkk', ' rrrrrrrrrr'], { k: [K], K: [W, K], r: ['#e9a27e'] }),
+    canoe: T(['          /', '     ()  /', "    /##\\/ ", '\\____##/___/', ' `~~~~~~~~`'], ['          k', '     kk  k', '    kKKkk ', 'kkkkkKKkkkkk', ' rrrrrrrrrr'], { k: [K], K: [W, K], r: ['#e9a27e'] }),
     kite: T([' ^ ', '<+>', ' v '], [' y ', 'ryr', ' r '], { y: ['#2b1514', '#f2c46b'], r: ['#ffd36b', '#c44a3a'] })
   };
 })();

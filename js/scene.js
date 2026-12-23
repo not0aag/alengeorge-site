@@ -12,13 +12,12 @@
   const sunEl = document.getElementById('sun');
   const handle = document.getElementById('netHandle');
   const hint = document.getElementById('lower') || document.getElementById('hint');   // "Pull the net down": hidden until a keyboard focuses it
-  // motion stops when the visitor presses the pause button (html.still) or asked their device for less of it
-  const reduced = document.documentElement.classList.contains('still') || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const reduced = document.documentElement.classList.contains('still');   // set by the pause button, or by a device that asks for less motion (index.html)
   const A = window.Letters, { rgb, mix, code } = Glyph;
   const INK = '#1e0e0d', INK2 = '#2b1514';
   const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), ss = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); }, lerp = (a, b, t) => a + (b - a) * t;
   let W = 0, H = 0, L = {}, t = 0, last = 0, running = false, visible = true;
-  const G = Glyph.make(cv, { again: () => { if (W) { grain(); draw(0); } } });
+  const G = Glyph.make(cv, { again: () => { CV.ok = 0; if (W) { grain(); draw(0); } } });
   let small = false, sizeKey = '', pausedAt = 0;
   const inRoom = () => document.body.classList.contains('in-room');
 
@@ -246,7 +245,7 @@
   const bitsOf = (m) => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
   const c_ = (s) => [...s].map(code);
   const AIR = c_(' .-~='), RING = [c_('.-~='), c_(',///'), c_("':||"), c_('.\\\\\\\\')], FIRE = [c_('.-~=='), c_('.,///'), c_("':|||"), c_(".'\\\\\\\\\\\\")], CORE = c_(' .:*+');
-  const SEAC = c_(" .-~-~="), GLINT = c_('~-='), DRY = c_("    .,.:';"), RIPPLE = c_('~-_.'), WET = c_('_-~='), LACE = c_("o.*'°".replace('°', 'c'));
+  const SEAC = c_(" .-~-~="), GLINT = c_('~-='), DRY = c_("    .,.:';"), RIPPLE = c_('~-_.'), WET = c_('_-~='), LACE = c_("'.~.'");
 
   /* ---------- air and sun ---------- */
   function sky(d) {
@@ -368,7 +367,7 @@
       for (let r = Math.max(rsh, 0); r < G.rows; r++) { const i = r * cols + c, j = i * 3, y = (r + .5) * ch, e = E(c, r), f = clamp((y - shore) / band); let R = lerp(base[j], late[j], e), Gg = lerp(base[j + 1], late[j + 1], e), Bb = lerp(base[j + 2], late[j + 2], e);
         if (y < eg) {   // water running up
           const d = eg - y, w = vn(x / 40 + t * .5, r * .8 - t * .3, 51); { const z = .35 + .65 * clamp(d / (ch * 2.2)); R = lerp(R, lerp(126, 40, e), z); Gg = lerp(Gg, lerp(56, 26, e), z); Bb = lerp(Bb, lerp(92, 52, e), z); } const m = Math.exp(-((X / (sunR * .62)) ** 2)) * (1 - e * .7); R += (236 - R) * m * .5; Gg += (138 - Gg) * m * .5; Bb += (98 - Bb) * m * .5;
-          if (y + ch > eg || d < ch * .5) { const fr = clamp((eg - (y - ch / 2)) / ch), a = (.40 + .45 * wv) * (1 - e * .55) * (.55 + .6 * vn(x / 26, 3 + t * .12, 52)), s = fr < .35 ? '"' : fr < .62 ? '~' : rnA[i] > .5 ? '_' : '-'; const T = [250, 224, 204]; const wm = a * .4; R += (T[0] - R) * wm; Gg += (T[1] - Gg) * wm; Bb += (T[2] - Bb) * wm; cell(i, R, Gg, Bb, code(rnB[i] > .9 && wv > .5 ? 'o' : s), lerp(R, 255, .4 + a * .6), lerp(Gg, 240, .4 + a * .6), lerp(Bb, 224, .4 + a * .6)); }
+          if (y + ch > eg || d < ch * .5) { const fr = clamp((eg - (y - ch / 2)) / ch), a = (.40 + .45 * wv) * (1 - e * .55) * (.55 + .6 * vn(x / 26, 3 + t * .12, 52)), s = fr < .35 ? '"' : fr < .62 ? '~' : rnA[i] > .5 ? '_' : '-'; const T = [250, 224, 204]; const wm = a * .4; R += (T[0] - R) * wm; Gg += (T[1] - Gg) * wm; Bb += (T[2] - Bb) * wm; cell(i, R, Gg, Bb, code(s), lerp(R, 255, .4 + a * .6), lerp(Gg, 240, .4 + a * .6), lerp(Bb, 224, .4 + a * .6)); }
           else if (d < ch * 3 && rnB[i] + w * .6 > 1.05) cell(i, R, Gg, Bb, LACE[rnA[i] * 5 | 0], lerp(255, 120, e), lerp(226, 92, e), lerp(204, 130, e));
           else cell(i, R, Gg, Bb, w > .56 ? code('~') : w > .38 ? code('-') : code('_'), R + 42 * (1 - e * .6), Gg + 34 * (1 - e * .6), Bb + 30 * (1 - e * .6)); continue; }
         const wet = y < wg ? .5 + .5 * clamp((wg - y) / rw) : 0, sun = Math.exp(-((X / (sunR * (wet ? .55 : 1.0))) ** 2)) * clamp(1 - f / .30) * (1 - e * .85);
@@ -395,7 +394,7 @@
     if (!left) { steps.list = null; steps.next = t + 18 + arnd() * 20; }
   }
   let shells = []; const SHELL = ['@', '(', '&', '6'];
-  function shell(reach) { for (const s of shells) { const wet = edge(s.x, reach) >= s.y; put(s.x, s.y, s.s, wet ? '#b85a66' : s.k, wet ? .6 : 1 - eve.night * .6); if (!wet) put(s.x + G.cw, s.y, s.s === '(' ? ')' : '.', s.k, .7 * (1 - eve.night * .6)); } }
+  function shell(reach) { for (const s of shells) { const wet = edge(s.x, reach) >= s.y; put(s.x, s.y, s.s, wet ? '#b85a66' : s.k, wet ? .6 : 1 - eve.night * .6); if (!wet && s.s === '(') put(s.x + G.cw, s.y, ')', s.k, .7 * (1 - eve.night * .6)); } }
 
   /* ---------- wood and rope: the fishing nets ---------- */
   function ripple(x, y, max) { if (N.ripples.length < 40) N.ripples.push({ x, y, r: 2, max, a: .5 }); }
@@ -405,11 +404,11 @@
     const K = rgb(col), wood = (c, r, s, warm) => { if (c < 0 || r < 0 || c >= G.cols || r >= G.rows) return; const j = (r * G.cols + c) * 4, B = G.bg(); for (let z = 0; z < 3; z++) B[j + z] += (K[z] - B[j + z]) * .82; G.put(c, r, code(s), warm ? O.lit : K, null); };
     for (let i = -3; i <= 4; i++) { if (!big && i % 2) continue; const c = Math.floor((g.P.x + i * 22 * k) / G.cw); for (let r = Math.round(dk / G.ch); r <= (yw + 6 * k) / G.ch; r++) wood(c, r, (r + i) % 4 ? '|' : 'H', 1); }
     G.ink(col, O); G.poly([g.P.x - 75 * k, dk - 5 * k, g.P.x + 100 * k, dk - 5 * k, g.P.x + 100 * k, dk + 3 * k, g.P.x - 75 * k, dk + 3 * k]); if (!big) G.line(g.P.x - 75 * k, dk, g.P.x + 100 * k, dk, 1.6); G.done();
-    ropeStart(); rope(g.P.x - 18 * k, dk, g.P.x, g.P.y, col, .82); rope(g.P.x, g.P.y, g.P.x + 18 * k, dk, col, .82);
-    G.ink(col, { ...O, fill: () => '\\' }); G.line(g.Q.x, g.Q.y, g.S.x, g.S.y, w(8, 1.8)); G.done();
-    const ext = .35; ropeStart(); rope(g.TL.x, g.TL.y, g.S.x + (g.S.x - g.TL.x) * ext, g.S.y + (g.S.y - g.TL.y) * ext, col, .8); rope(g.TR.x, g.TR.y, g.S.x + (g.S.x - g.TR.x) * ext, g.S.y + (g.S.y - g.TR.y) * ext, col, .8);
+    ropeStart(); rope(g.P.x - 18 * k, dk, g.P.x, g.P.y, col, big ? .6 : .2); rope(g.P.x, g.P.y, g.P.x + 18 * k, dk, col, big ? .6 : .2);
+    ropeStart(); if (big) { const h = Math.max(4 * k * lw, G.ch * .42); rope(g.Q.x, g.Q.y - h, g.S.x, g.S.y - h * .5, col, .5); rope(g.Q.x, g.Q.y + h, g.S.x, g.S.y + h * .5, col, .85); } else rope(g.Q.x, g.Q.y, g.S.x, g.S.y, col, .5);
+    const ext = .35; ropeStart(); rope(g.TL.x, g.TL.y, g.S.x + (g.S.x - g.TL.x) * ext, g.S.y + (g.S.y - g.TL.y) * ext, col, big ? .5 : .15); rope(g.TR.x, g.TR.y, g.S.x + (g.S.x - g.TR.x) * ext, g.S.y + (g.S.y - g.TR.y) * ext, col, big ? .5 : .15);
     const top = { x: g.P.x + (g.S.x - g.P.x) * .45, y: g.P.y + (g.S.y - g.P.y) * .45 - 30 * k };
-    ropeStart(); for (const [p, q] of [[g.P, top], [top, g.S], [top, g.TL], [top, g.TR]]) rope(p.x, p.y, q.x, q.y, col, .22);
+    ropeStart(); for (const [p, q] of [[g.P, top], [top, g.S], [top, g.TL], [top, g.TR]]) rope(p.x, p.y, q.x, q.y, col, .06);
     for (const [f, len] of [[.35, 40], [.55, 62], [.72, 30], [.9, 52], [1, 74]]) { const x = g.P.x + (g.Q.x - g.P.x) * f, y = g.P.y + (g.Q.y - g.P.y) * f, r = Math.round((y + (len + 5) * k) / G.ch); if (!big) continue;
       for (let q = Math.round(y / G.ch) + 1; q < r; q++) put(x, (q + .5) * G.ch, '|', inkAt('#3a1c1f')); put(x - G.cw * .5, (r + .5) * G.ch, '(', col, 1, inkAt('#2b1514')); put(x + G.cw * .5, (r + .5) * G.ch, ')', inkAt('#8a4a2e'), 1, inkAt('#2b1514')); }
   }
@@ -426,11 +425,11 @@
   // the two nets far off are small enough to letter by hand
   function farNet(n) { const f = L.mob ? A.farnetS : A.farnet; at({ ...f, ink: { '.': ['#4a2030'], p: ['#4a2030', '#5a2a3c'] } }, n.x / G.cw - f.at, n.yw / G.ch - f.h + 1, .92, eve.night * .5); }
   function drawNet(g) {
-    frame(g, L.net.yw, inkAt(INK), 1); const { R, C, pts } = N, yw = L.net.yw, wide = Math.hypot(pts[0][C].x - pts[0][0].x, pts[0][C].y - pts[0][0].y), sc = Math.max(2, Math.round(G.cw * 2.6 / (wide / C))), sr = Math.max(2, Math.round(G.ch * 1.9 / (Math.abs(pts[R][C >> 1].y - pts[0][C >> 1].y) / R + 1)));
+    frame(g, L.net.yw, inkAt(INK), 1); const { R, C, pts } = N, yw = L.net.yw, wide = Math.hypot(pts[0][C].x - pts[0][0].x, pts[0][C].y - pts[0][0].y), sc = Math.max(2, Math.round(G.cw * 3 / (wide / C))), sr = Math.max(2, Math.round(G.ch * 2.1 / (Math.abs(pts[R][C >> 1].y - pts[0][C >> 1].y) / R + 1)));
     ropeStart(); const K = inkAt(INK), under = pts[R][C >> 1].y > yw;
-    for (let r = sr; r <= R + sr - 1; r += sr) { const q = Math.min(r, R); for (let c = 1; c <= C; c++) rope(pts[q][c - 1].x, pts[q][c - 1].y, pts[q][c].x, pts[q][c].y, K, .16, 1, under ? yw : 1e9); }
-    for (let c = 0; c <= C; c += sc) for (let r = 1; r <= R; r++) rope(pts[r - 1][c].x, pts[r - 1][c].y, pts[r][c].x, pts[r][c].y, K, c && c < C ? .16 : .5, 1, under ? yw : 1e9);
-    for (let c = 1; c <= C; c++) rope(pts[0][c - 1].x, pts[0][c - 1].y, pts[0][c].x, pts[0][c].y, K, .5);
+    for (let r = sr; r <= R + sr - 1; r += sr) { const q = Math.min(r, R); for (let c = 1; c <= C; c++) rope(pts[q][c - 1].x, pts[q][c - 1].y, pts[q][c].x, pts[q][c].y, K, .05, 1, under ? yw : 1e9); }
+    for (let c = 0; c <= C; c += sc) for (let r = 1; r <= R; r++) rope(pts[r - 1][c].x, pts[r - 1][c].y, pts[r][c].x, pts[r][c].y, K, c && c < C ? .05 : .28, 1, under ? yw : 1e9);
+    for (let c = 1; c <= C; c++) rope(pts[0][c - 1].x, pts[0][c - 1].y, pts[0][c].x, pts[0][c].y, K, .28);
     for (const f of N.fish) { const p = pts[R][f.c]; if (!reduced) f.ph += .1; const hop = Math.max(0, Math.sin(f.ph * .7)) ** 6 * 12 * g.k; word(p.x - G.cw, p.y - G.ch * .6 - hop, f.flip * (hop > 1 ? -1 : 1) > 0 ? '><>' : '<><', f.col); }
   }
 
@@ -439,15 +438,15 @@
   // a figure is lettered to fit its height: a head, shoulders, cloth, and legs that take four different steps
   const WALK = [['/', '\\'], ['|', '\\'], ['|', '|'], ['/', '|']];
   function person(x, y, h, o = {}) {
-    if (eve.night > .97) return; const n = Math.max(4, Math.round(h / G.ch)), big = n >= 6, w = big ? 2 : 1, c = Math.round(x / G.cw - w / 2), r0 = Math.round(y / G.ch) - n, a = 1 - eve.night * .35, k = sunSide(x), woman = o.look === 'woman', step = o.ph === undefined ? -1 : Math.floor(((o.ph / TAU) % 1 + 1) % 1 * 4), legs = Math.max(1, Math.round(n * (woman ? .16 : .42)));
+    if (eve.night > .97) return; const n = Math.max(4, Math.round(h / G.ch)), big = n >= 5, w = big ? 2 : 1, c = Math.round(x / G.cw - w / 2), r0 = Math.round(y / G.ch) - n, a = 1 - eve.night * .35, k = sunSide(x), woman = o.look === 'woman', step = o.ph === undefined ? -1 : Math.floor(((o.ph / TAU) % 1 + 1) % 1 * 4), legs = Math.max(1, Math.round(n * (woman ? .16 : .42)));
     const K = inkAt(INK), LIT = mix(rgb('#ffb76b'), DUSKINK, eve.night), COAT = inkAt(o.cloth || '#5a2c24');
-    const solid = (cc, r, s) => { G.put(cc, r, code(s), COAT, K, a); }, limb = (cc, r, s, warm) => { if (cc < 0 || r < 0 || cc >= G.cols || r >= G.rows) return; const B = G.bg(), j = (r * G.cols + cc) * 4; for (let z = 0; z < 3; z++) B[j + z] += (K[z] - B[j + z]) * .5 * a; G.put(cc, r, code(s), warm ? LIT : K, null, a); };
+    const solid = (cc, r, s) => { G.put(cc, r, code(s), COAT, K, a); }, limb = (cc, r, s, warm, pad = .22) => { if (cc < 0 || r < 0 || cc >= G.cols || r >= G.rows) return; const B = G.bg(), j = (r * G.cols + cc) * 4; for (let z = 0; z < 3; z++) B[j + z] += (K[z] - B[j + z]) * pad * a; G.put(cc, r, code(s), warm ? LIT : K, null, a); };
     const arm = (r, l, rr) => { for (const [cc, s, warm] of [[c - 1, l, k < 0], [c + w, rr, k > 0]]) G.put(cc, r, code(s), warm ? LIT : COAT, K, a); }; const edgeOf = (r, l, rr) => { limb(c - 1, r, l, k < 0); limb(c + w, r, rr, k > 0); };
     if (big) { G.put(c, r0, code('('), k < 0 ? LIT : COAT, K, a); G.put(c + 1, r0, code(')'), k > 0 ? LIT : COAT, K, a); if (woman) limb(o.dir > 0 ? c - 1 : c + 2, r0 + 1, o.dir > 0 ? ')' : '(', 0); } else G.put(c, r0, code(woman ? '@' : 'O'), LIT, K, a);
     const top = r0 + 1, hip = r0 + n - legs;
     for (let r = top; r < hip; r++) { const q = (r - top) / Math.max(1, hip - top - 1); for (let i = 0; i < w; i++) solid(c + i, r, (r + i) & 1 ? '#' : 'H');
       if (r === top) edgeOf(r, '/', '\\'); else if (big && r === top + 1 && !woman) arm(r, '/', '\\'); else if (woman) { if (q > .45) edgeOf(r, '/', '\\'); } else if (!o.noArms && q < .8) { if (step === 0 || step === 3) limb(c - 1, r, '/', k < 0); else limb(c - 1, r, '|', k < 0); if (step === 0 || step === 1) limb(c + w, r, '\\', k > 0); else limb(c + w, r, '|', k > 0); } }
-    for (let r = hip; r < r0 + n; r++) { const last = r >= r0 + n - Math.max(1, legs >> 1), f = WALK[step < 0 ? 2 : step]; if (w === 1) { if (step < 0 || !last || step === 2) solid(c, r, 'H'); else { limb(c + (f[0] === '/' ? -1 : 0), r, f[0], k < 0); limb(c + (f[1] === '\\' ? 1 : 0), r, f[1], k > 0); } } else if (!last) { solid(c, r, '#'); solid(c + 1, r, 'H'); } else if (step < 0 || step === 2) { const foot = r === r0 + n - 1; limb(c - (foot ? 1 : 0), r, foot ? '_' : '|', k < 0); limb(c + (foot ? 0 : 1), r, '|', k > 0); if (foot) { limb(c + 1, r, '|', 0); limb(c + 2, r, '_', k > 0); } } else { limb(c - (f[0] === '/' ? 1 : 0), r, f[0], k < 0); limb(c + 1 + (f[1] === '\\' ? 1 : 0), r, f[1], k > 0); } }
+    for (let r = hip; r < r0 + n; r++) { const last = r >= r0 + n - Math.max(1, legs >> 1), f = WALK[step < 0 ? 2 : step]; if (w === 1) { if (step < 0 || !last || step === 2) solid(c, r, 'H'); else { limb(c + (f[0] === '/' ? -1 : 0), r, f[0], k < 0); limb(c + (f[1] === '\\' ? 1 : 0), r, f[1], k > 0); } } else if (r === hip && legs > 2) { solid(c, r, 'H'); solid(c + 1, r, 'H'); } else if (!last || step < 0 || step === 2) { const foot = r === r0 + n - 1 && step < 0; limb(c, r, step < 0 && !last ? '|' : '|', k < 0, .85); limb(c + 1, r, '|', k > 0, .85); if (foot) { limb(c - 1, r, '_', 0, .1); limb(c + 2, r, '_', 0, .1); } } else { limb(c - (f[0] === '/' ? 1 : 0), r, f[0], k < 0, .3); limb(c + 1 + (f[1] === '\\' ? 1 : 0), r, f[1], k > 0, .3); } }
   }
   function steam(x, y, n, ph, sp = .35) { if (reduced) return; for (let i = 0; i < n; i++) { const p = (t * sp + i / n + ph) % 1; put(x + Math.sin(p * 5 + i * 2) * G.cw * .9, y - p * G.ch * 2.6, "~)('"[(p * 4 + i) % 4 | 0], '#fff0e2', Math.sin(p * Math.PI) * .62); } }
   function teaCart(p) {
@@ -498,7 +497,7 @@
   }
   const flies = Array.from({ length: 9 }, (_, i) => ({ side: i % 2, xf: arnd(), yf: arnd(), ph: arnd() * TAU, sp: .25 + arnd() * .3, bl: 1.4 + arnd() * 1.4 }));
   function fireflies() { if (reduced) return; for (const f of flies) { const z = L.mob ? .22 : .17, x = (f.side ? W * (1 - z + f.xf * z) : W * f.xf * z) + Math.sin(t * f.sp + f.ph) * 26 * L.u, y = L.hz * .78 + f.yf * (L.shore - L.hz * .78 + (H - L.shore) * .4) + Math.cos(t * f.sp * 1.3 + f.ph) * 14 * L.u, a = Math.max(0, Math.sin(t * f.bl + f.ph)); if (a > .12) { glow(x, y, 16, a * .4); put(x, y, a > .7 ? '*' : '.', '#ffe9b0', a); } } }
-  function canoe(k) { const y = k.y + (reduced ? 0 : Math.sin(t * 1.2) * 2 * k.k), c = k.x / G.cw - 6, r = Math.round((k.y + 2) / G.ch) - 3; at(A.canoe, c, r); const fl = reduced ? 1 : .8 + .2 * Math.sin(t * 9) * Math.sin(t * 2.3); glow((Math.round(c) + .5) * G.cw, (r + 1.5) * G.ch, 20 * k.k + 6, .5 * fl); put((Math.round(c) + .5) * G.cw, (r + 1.5) * G.ch, '*', '#fff4e6', fl); void y; }
+  function canoe(k) { const y = k.y + (reduced ? 0 : Math.sin(t * 1.2) * 2 * k.k), c = k.x / G.cw - 6, r = Math.round((k.y + 2) / G.ch) - 3; at(A.canoe, c, r - 1); const fl = reduced ? 1 : .8 + .2 * Math.sin(t * 9) * Math.sin(t * 2.3); glow((Math.round(c) + .5) * G.cw, (r + 1.5) * G.ch, 20 * k.k + 6, .5 * fl); put((Math.round(c) + .5) * G.cw, (r + 1.5) * G.ch, '*', '#fff4e6', fl); void y; }
   function ship() { const x = ((reduced ? .78 : .74 + t * .0009) % 1.1) * W; at({ ...A.ship, ink: { '.': ['#6e3048'] } }, x / G.cw, rhz - 2, .85 * (1 - eve.night * .3)); }
 
   /* ---------- palms: a bent trunk with ring scars, and leaves that are nothing but strokes ---------- */
@@ -522,9 +521,9 @@
         const sl = dy / ch / (Math.abs(dx) / cw + .01) * Math.sign(dx || 1);
         // the leaves hang off the rib like a comb, every other one shorter, and lean the way the branch is going
         const ll = len * .30 * Math.sin(Math.PI * (.12 + .84 * q)) ** .8 * (s & 1 ? 1 : .62) / ch, lean = clamp(dx / (Math.abs(dy) + Math.abs(dx) + 1) * (1 - q * .55), -1, 1) * .95, leaf = lean > .30 ? '\\' : lean < -.30 ? '/' : '|';
-        if (((c + i) % 3 + 3) % 3 !== 2 || q < .14) for (let k = 1; k <= ll; k++) dark(Math.floor(x / cw + lean * k), r + k, k > ll - 1 && k > 1 ? (lean > .3 ? '`' : lean < -.3 ? "'" : "'") : leaf, K, .34 * (1 - k / (ll + 1)));
+        if (((c + i) % 3 + 3) % 3 !== 2 || q < .14) for (let k = 1; k <= ll; k++) dark(Math.floor(x / cw + lean * k), r + k, k > ll - 1 && k > 1 ? (lean > .3 ? '`' : lean < -.3 ? "'" : "'") : leaf, K, .15 * (1 - k / (ll + 1)));
         if (Math.abs(sl) > .9 || q < .5) dark(c, r - 1, sl > .4 ? '`' : sl < -.4 ? "'" : '"', K, .10);
-        dark(c, r, Math.abs(sl) < .42 ? (s & 1 ? '-' : '=') : Math.abs(sl) > 2.4 ? '|' : sl > 0 ? '\\' : '/', RIB, .8);
+        dark(c, r, Math.abs(sl) < .42 ? (s & 1 ? '-' : '=') : Math.abs(sl) > 2.4 ? '|' : sl > 0 ? '\\' : '/', q < .16 ? RIB : K, q < .16 ? .8 : .34);
       }
     }
     const r = Math.round(p.y1 / G.ch), c = Math.round(X0 / G.cw); for (const [dx, dy] of [[-1, 1], [0, 1], [1, 1]]) if (p.w > 9) G.put(c + dx, r + dy, code(dx ? 'o' : 'O'), rgb(inkAt('#c98548')), inkAt(INK2));
@@ -557,13 +556,14 @@
     for (let i = N.drips.length - 1; i >= 0; i--) { const q = N.drips[i]; q.vy += 600 * g.k * dt; q.y += q.vy * dt; if (q.y > L.net.yw) { if (rnd() < .3) ripple(q.x, L.net.yw, 12 * g.k); N.drips.splice(i, 1); continue; } put(q.x, q.y, "'", '#fff4e6'); }
     for (const f of N.fish) f.life -= dt; N.fish = N.fish.filter((f) => f.life > 0 && N.pts[N.R][f.c].y < L.net.yw);
     const wv = reduced ? .35 : wash(t), reach = (H - L.shore) * .16 * wv; sand(wv, reach, dt); prints(dt, reach); shell(reach);
-    for (const p of L.people) { if (eve.night > .7 && p.kind !== 'tea') continue; if (p.kind === 'walk') walker(p, dt); else if (p.kind === 'candy') candy(p); else if (p.kind === 'kite') kiteKid(p); else if (p.kind === 'ball') ballKids(p); else if (p.kind === 'tea') teaCart(p); }
-    if (eve.night < .7) { crabby(dt); doors(); } fireflies(); L.palms.forEach((p, i) => { fronds(p, i, ox); trunk(p, ox); }); wave(); G.show();
+    for (const p of [...L.people, { door: 'projects', y: doorY('projects') }, { door: 'hello', y: doorY('hello') }].sort((a, b) => a.y - b.y)) { if (eve.night > .7 && p.kind !== 'tea') continue; if (p.door) { doors(p.door); continue; } if (p.kind === 'walk') walker(p, dt); else if (p.kind === 'candy') candy(p); else if (p.kind === 'kite') kiteKid(p); else if (p.kind === 'ball') ballKids(p); else if (p.kind === 'tea') teaCart(p); }
+    if (eve.night < .7) crabby(dt); fireflies(); L.palms.forEach((p, i) => { fronds(p, i, ox); trunk(p, ox); }); wave(); G.show();
   }
   // the basket and the bottle stand on the sand with everyone else; the links over them are placed by js/site.js
   const hop = { projects: 0, hello: 0 };
-  function doors() {
-    const b = L.doors; if (!b) return; for (const [art, d, k] of [[A.basket, b.projects, 'projects'], [A.bottle, b.hello, 'hello']]) { const up = hop[k] > t ? 1 : 0; shade((d.c + art.w / 2) * G.cw, (d.r + art.h - .4) * G.ch, art.w * G.cw * .8, G.ch * 1.8, .7); at(art, d.c, d.r - up); }
+  const doorY = (k) => (L.doors ? L.doors[k].y + L.doors[k].h : 0);
+  function doors(which) {
+    const b = L.doors; if (!b) return; for (const [art, d, k] of [[A.basket, b.projects, 'projects'], [A.bottle, b.hello, 'hello']]) { if (k !== which) continue; const up = hop[k] > t ? 1 : 0; shade((d.c + art.w / 2) * G.cw, (d.r + art.h - .4) * G.ch, art.w * G.cw * .8, G.ch * 1.8, .7); at(art, d.c, d.r - up); }
   }
 
   function settled() {
@@ -689,7 +689,7 @@
   const icon = document.createElement('canvas'); icon.setAttribute('aria-hidden', 'true');
   sbtn.innerHTML = ''; sbtn.append(icon);
   let wantOn = false;
-  try { wantOn = localStorage.getItem('sea') === 'on'; } catch (e) {}
+  try { wantOn = !document.body.classList.contains('lost') && localStorage.getItem('sea') === 'on'; } catch (e) {}
   sbtn.setAttribute('aria-label', 'Beach sound'); sbtn.title = 'Beach sound';   // one fixed name; aria-pressed carries on/off
   const showState = () => {
     sbtn.setAttribute('aria-pressed', wantOn);
@@ -785,5 +785,5 @@
     };
     if (reduced) go(performance.now()); else sinkRaf = requestAnimationFrame(go); kick();
   }
-  window.Scene = { wash: () => wash(liveT()), layout: () => L, sinkTo, lowerNet, hop: (k) => { hop[k] = t + .35; }, get grid() { return G; }, eve };
+  window.Scene = { wash: () => wash(liveT()), layout: () => L, sinkTo, lowerNet, hop: (k) => { if (!reduced) hop[k] = t + .35; }, get grid() { return G; }, eve };
 })();

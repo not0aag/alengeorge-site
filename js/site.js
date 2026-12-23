@@ -1,9 +1,8 @@
 /* Everything over the scene: the three doors, the project player, the flag game, the pages and the little details.
    Words and controls are ordinary HTML. The pictures are set in text characters (js/sprites.js, js/films.js). */
 (() => {
-  // motion stops when the visitor presses the pause button in the header (html.still) or asked their device for less of it
-  const still = document.documentElement.classList.contains('still') || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const reduced = still; if (still) document.documentElement.classList.add('still');
+  // html.still is set before anything is drawn (index.html): by the pause button, or by a device that asks for less motion
+  const still = document.documentElement.classList.contains('still'), reduced = still;
   const $ = (s) => document.querySelector(s);
   try { console.log('%cHi there, curious one.%c\nEvery picture here is made of letters. Say hi: contact@alengeorge.com', 'font: 16px monospace; color: #ff8a2a', 'font: 13px monospace; color: inherit'); } catch (_) {}
   const GH = 'https://github.com/not0aag/';
@@ -64,7 +63,7 @@
     const p = projects[i], el = document.createElement('div'); el.className = 'slide';
     const cv = document.createElement('canvas'); cv.className = 'film'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'A short film about ' + (p.title || p.name)); el.append(cv);
     const f = el.film = { stage: FilmStage(cv), film: null, t: 0, on: false, w: 0 };
-    need(p.demo).then((film) => { if (!film) { el.classList.add('none'); return; } f.film = film; f.t = still ? film.still : 0; fit(el); });
+    need(p.demo).then((film) => { if (!film) { el.classList.add('none'); f.on = false; return; } f.film = film; f.t = still ? film.still : 0; fit(el); });
     return el;
   }
   function fit(el) { const f = el.film; if (!f || !f.film || !el.isConnected) return; const w = screen.clientWidth; if (!w) return; const k = w + '@' + devicePixelRatio; if (f.w !== k) { f.w = k; f.stage.size(w); } f.stage.show(f.film, f.t); }
@@ -78,6 +77,7 @@
   const spin = () => { if (!filmRaf) { filmLast = performance.now(); filmRaf = requestAnimationFrame(roll); } };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) spin(); });
   function playIn(el) { if (!el || !el.film) return; fit(el); if (still) return; el.film.on = true; screen.classList.remove('paused'); spin(); }
+  addEventListener('resize', () => Sprites.again());
   if (window.ResizeObserver) new ResizeObserver(() => { const el = screen.querySelector('.slide:not(.out)'); if (el) fit(el); frame(); }).observe(screen);
 
   // the frame round the film: two rails and two posts of wood, set in characters
@@ -121,7 +121,7 @@
       o.style.setProperty('--to', -(dir || 0) * 100 + '%');
       o.classList.add('out');
       if (o.film) o.film.on = false;
-      setTimeout(() => o.remove(), 260);
+      setTimeout(() => { if (o.film) o.film.stage.free(); o.remove(); }, 260);
     });
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
     // the words change with a short fade, no jumping
@@ -611,7 +611,7 @@
     document.body.classList.toggle('in-room', !!room);
     bar.classList.toggle('solid', !!room);
     hero.inert = !!room;
-    Scene.sinkTo(id || '');   // the wave runs up the grid, and the evening behind the page is later
+    Scene.sinkTo(room ? id : '');   // the wave runs up the grid, and the evening behind the page is later
     if (room) {
       haptic(10);
       hidePoints();
