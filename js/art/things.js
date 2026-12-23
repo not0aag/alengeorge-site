@@ -230,10 +230,10 @@
         'm mmmmMMwwwWWe',
         ' mmmmMMeeeeeee'
       ]]] },
-    seal: { cell: [6, 10], ink: { l: ['#ffcf8a', '#f0561c'], r: ['#ffb08a', '#c44a3a'], d: ['#ff9a6a', '#8a2a22'], s: ['#ffcf8a', '#8a2a22'], k: ['#ffb08a'] },
+    seal: { cell: [4.5, 7.5], ink: { l: ['#ffb08a', '#f0561c'], L: ['#f0561c'], r: ['#7a231c', '#c44a3a'], e: ['#ff9a6a', '#c44a3a'], d: ['#e07a5a', '#9a3226'], D: ['#9a3226'], s: ['#ffcf8a', '#7a231c'], k: ['#ffb08a'] },
       frames: [
-        [[' .--. ', '(\\||/)', '(/@@\\)', " '--' "], [' llrr ', 'lrrrrr', 'lrssrd', ' rrdd ']],
-        [[' .-   ', '(\\| -.', '(/ |/)', " '-\\-'"], [' ll   ', 'lrr rr', 'lr rrd', ' rrddd']]
+        [[' /.--.\\ ', '/ \\||/ \\', '|-(@@)-|', '\\ /||\\ /', " \\`--'/ "], [' LlleeD ', 'lrrrrrrd', 'lrrssrrd', 'errrrrrd', ' DddddD ']],
+        [[' /.-    ', '/ \\| -.\\', '|-(  /\\|', '\\ /| @)-', "  `-  |/"], [' Lll    ', 'lrrr eed', 'lrr  rrd', 'errr srd', '  dd  dd']]
       ] }
   });
 
@@ -262,37 +262,37 @@
     'paper-plane': { cell: [6, 10], frames: paperPlane, ink: { w: ['#fff4e6'], p: ['#b09a88', '#fff4e6'], q: ['#8a7068', '#e9e1d4'], s: ['#6d5a54', '#c9b7a6'], k: ['#e9e1d4', '#8a7068'], o: ['#ffab3f'], r: ['#e98a6a'] } }
   });
 
-  /* the bottle after the letter came out: mouth open, the cork beside it, a glint sliding along the glass */
+  /* the bottle after the cork came out: a rolled letter showing at its mouth, a glint sliding along the glass */
   const bottleOpen = times(3, (f) => {
     const S = sheet(18, 5);
     S.put(0, 0, [
-      '  .---------._    ',
-      ' (           _]   ',
-      ' (           _]   ',
-      "  '---------'  .-.",
-      '               [#]'
+      ' .--------.       ',
+      '/         `-.     ',
+      '|           __].  ',
+      '\\         .-\'     ',
+      ' \'--------\'   [#] '
     ], [
-      '  aaaaaaaaaaaa    ',
-      ' ahhhhhhhhhhHHm   ',
-      ' addddddddddDDm   ',
-      '  ddddddddddd  ccc',
-      '               CCC'
+      ' eaaaaaaaae       ',
+      'ahhhhhhhhhhee     ',
+      'ahhhhhhhhhhHHHm   ',
+      'addddddddddee     ',
+      ' edddddddde   CCC '
     ]);
-    S.line(3, 1, '~~~~', 'i'); S.line([3, 6, 9][f], 1, f ? '//' : "''", 'w');
+    S.line(2, 1, '~~~', 'i'); S.line([3, 6, 9][f], 1, f ? '//' : "''", 'w'); S.line(15, 2, '==@', 'p').set(14, 2, ']', 'm');
     return S.done();
   });
   Sprites.add({
-    'bottle-open': { cell: [6, 10], frames: bottleOpen, ink: { a: ['#a8e0c4', '#1f5a62'], h: ['#5fb8a0', '#2f8a84'], i: ['#a8e0c4', '#2f8a84'], H: ['#a8e0c4', '#1f5a62'], d: ['#5fb8a0', '#1f5a62'], D: ['#a8e0c4', '#173a44'], m: ['#eaf4f4', '#173a44'], w: ['#ffffff', '#5fb8a0'], c: ['#ffcf8a', '#b8693a'], C: ['#d9a066', '#8a4a2e'] } }
+    'bottle-open': { cell: [6, 10], frames: bottleOpen, ink: { e: ['#3f9a8c'], a: ['#a8e0c4', '#1f5a62'], h: ['#5fb8a0', '#2f8a84'], i: ['#a8e0c4', '#2f8a84'], H: ['#a8e0c4', '#1f5a62'], d: ['#5fb8a0', '#1f5a62'], m: ['#eaf4f4', '#173a44'], w: ['#ffffff', '#5fb8a0'], p: ['#a8794a', '#fff4e6'], C: ['#ffcf8a', '#8a4a2e'] } }
   });
 
   /* a chalk arrow with a loop in it, curling down to the right */
   const arrow = times(4, (f) => {
-    const n = f === 2 ? 1 : 0, S = sheet(15, 8);
-    S.line(1, 0, f & 1 ? '  _.-~-._' : '  _.---._', 'a').line(1, 1, ",-'  ___ \\", 'a').line(1, 2, '    /   `.|--.', 'a').line(1, 3, '    \\__,-/', 'a');
-    S.line(11 + n, 3, f & 1 ? '\\' : '`.', 'a').line(12 + n, 4, '|', 'a').line(10 + n, 5, '\\ | /'.slice(0, 5), 'a').line(11 + n, 6, "`V'", 'a');
+    const n = f === 2 ? 1 : 0, S = sheet(15, 8), w = f & 1;
+    S.line(2, 0, w ? '_.~X~._' : '_.-X-._', 'a').line(0, 1, "-'  / \\  `.", 'a').line(3, 2, '(   )   \\', 'a').line(3, 3, w ? "`-~-'" : "`-.-'", 'a');
+    S.line(11, 3, n ? '\\' : '|', 'a').line(11 + n, 4, '|', 'a').line(11 + n, 5, '|', 'a').line(9 + n, 6, '\\###/', 'a').line(10 + n, 6, '###', 'h').line(10 + n, 7, '\\#/', 'a').line(11 + n, 7, '#', 'h');
     return S.done();
   });
-  Sprites.add({ arrow: { cell: [6, 10], frames: arrow, ink: { a: ['#fff4e6', '#2a1018'] } } });
+  Sprites.add({ arrow: { cell: [6, 10], frames: arrow, ink: { a: ['#fff4e6', '#2a1018'], h: ['#d8c4b0', '#fff4e6'] } } });
 
   /* the sound mark: a small wave that runs while sound is on, and lies flat with a slash when it is off */
   const LEVEL = ['_', '.', '-', "'"];

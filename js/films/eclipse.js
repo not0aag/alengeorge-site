@@ -101,8 +101,12 @@
       else if (dark > .5 && hash(c, r) > .955) G.put(c, r, hash(r, c) > .5 ? 10 : 14, rgb(PALE), p); else G.put(c, r, code(h > .62 ? '~' : h > .3 ? '-' : '.'), i0, p);
     }
     const inside = (x, y) => x > SKY.c * G.cw && x < (SKY.c + SKY.w) * G.cw && y > SKY.r * G.ch && y < (SKY.r + SKY.h) * G.ch;
-    if (!full) K.ink(SUN, { fill: (c, r) => (hash(c >> 1, r) > .5 ? '=' : '-'), lit: '#e8963a', clip: inside }).oval(X, Y, R, R * Q).done();
-    if (d < 2.6) K.ink(full ? '#080306' : '#2a1426', { fill: (c, r) => ((c + r) % 3 ? ' ' : '.'), lit: full ? '#1c0c1c' : '#5a3350', clip: inside }).oval(X + dx * R, Y + dy * R * Q, R * 1.06, R * 1.06 * Q).done();
+    if (full) K.ink('#080306', { fill: (c, r) => ((c + r) % 3 ? ' ' : '.'), lit: '#1c0c1c', clip: inside }).oval(X, Y, R * 1.06, R * 1.06 * Q).done();
+    else {   // against the day sky the Moon shows only where it bites into the Sun: a dark disc first, then what is left of the Sun
+      const mx = X + dx * R, my = Y + dy * R * Q, off = (x, y) => Math.hypot(x / G.cw - mx, (y / G.ch - my) / Q) / R;
+      if (d < 2.06) K.ink('#2a1426', { pad: 0, thin: 8, fill: (c, r) => ((c + r) % 3 ? ' ' : '.'), lit: '#5a3350', clip: (x, y) => inside(x, y) && off(x, y) < 1.2 }).oval(X, Y, R, R * Q).done();
+      K.ink(SUN, { pad: 0, thin: 2, fill: (c, r) => (hash(c >> 1, r) > .5 ? '=' : '-'), lit: '#e8963a', clip: (x, y) => inside(x, y) && off(x, y) >= 1.06 }).oval(X, Y, R, R * Q).done();
+    }
     K.text(3, 33, 'seen from you', ROSE);
     if (full) { K.text(3, 38, 'total:', SUN); big(K, 10, 34, 'dark!', '#fff0b8', '#c8862a'); } else K.text(big(K, 3, 34, Math.min(99, Math.round(f * 100)) + '%', '#fff4e6', '#c87a5e') + 1, 38, 'covered', PALE);
 
