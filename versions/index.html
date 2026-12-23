@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Four evenings</title>
+<style>
+@font-face{font-family:"IBM Plex Mono";font-weight:500;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Patrick Hand";src:url(fonts/patrick-hand-latin.woff2) format("woff2")}
+:root{color-scheme:dark;--ink:#fff1e4;--soft:#e9c9dc;--gold:#ffcf6b;--panel:rgba(12,5,18,.62);--back:#0a0612}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--back);color:var(--ink);overflow:hidden;font:500 15px/1.45 "IBM Plex Mono",ui-monospace,monospace;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer;touch-action:manipulation}a{color:inherit}
+canvas#c{position:fixed;inset:0;display:block;transition:opacity .25s;touch-action:none}.swap canvas#c,.swap #name{opacity:0!important}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:3px}
+#name{position:fixed;left:0;top:0;margin:0;font:400 var(--ns,60px)/.86 "Patrick Hand",cursive;color:var(--nc);text-align:center;transform-origin:0 0;white-space:pre;pointer-events:none;z-index:3;transition:opacity .25s,color .4s}#name.one br{display:none}#name.one{white-space:nowrap}
+#home{position:fixed;left:0;right:0;bottom:calc(92px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;z-index:2}
+#home button{font-weight:600;font-size:17px;padding:12px 16px;min-height:48px;text-shadow:0 1px 10px var(--back),0 0 3px var(--back)}#home button::after{content:"";display:block;height:2px;margin-top:3px;background:var(--gold);transform:scaleX(0);transform-origin:0 0;transition:transform .25s}#home button:hover::after,#home button:focus-visible::after,#go::after{transform:none!important}
+.sheet{position:fixed;inset:0 0 76px;overflow:auto;z-index:2;overscroll-behavior:contain;scrollbar-width:none}.sheet::-webkit-scrollbar{display:none}.sheet[hidden]{display:none}
+.in{max-width:1060px;margin:0 auto;padding:70px 18px 30px;opacity:0}
+.sheet h2{font-weight:600;font-size:30px;line-height:1.2;margin:0 0 14px}
+#rows{list-style:none;margin:0;padding:0;display:grid;gap:2px 40px}#rows button{display:block;width:100%;padding:10px 0;min-height:48px}#rows b{display:block;font-weight:600;font-size:19px;line-height:1.3}#rows span{display:block;color:var(--soft);font-size:14px;line-height:1.4}#rows button:hover b{color:var(--gold)}
+.back{position:fixed;top:12px;right:14px;min-height:44px;padding:8px 12px;font-weight:600;z-index:4;color:var(--ink)}
+#detail .in{max-width:680px}#dl{color:var(--gold);margin:0 0 14px}#di{font-size:17px;line-height:1.55;margin:0 0 18px}#dn{font-weight:600;font-size:26px;color:var(--gold);margin:0}#dm{margin:2px 0 24px;color:var(--soft)}.acts{display:flex;gap:22px;flex-wrap:wrap}.acts a{font-weight:600;font-size:17px;text-underline-offset:5px;padding:12px 0;min-height:44px}
+#pick{position:fixed;left:0;right:0;bottom:0;padding:8px 14px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;z-index:5;background:linear-gradient(transparent,var(--back) 40%)}
+#nums{display:flex;gap:4px;flex:none}#nums button{width:44px;height:44px;text-align:center;font-weight:600;font-size:17px;border-radius:50%}#nums button[aria-current=true]{background:var(--gold);color:#2a0f2c}
+#say{min-width:0;font-size:13px;line-height:1.3;text-shadow:0 0 6px var(--back)}#vname{font-weight:600;display:block}#vline{color:var(--soft);display:block}#pause{margin-left:auto;font-size:13px;min-height:44px;padding:0 6px;flex:none}
+#note{position:fixed;left:0;right:0;bottom:calc(150px + env(safe-area-inset-bottom));text-align:center;z-index:4;margin:0;font-size:14px;pointer-events:none;text-shadow:0 0 6px var(--back)}
+@media(min-width:760px){.in{padding:96px 40px 40px}#rows{grid-template-columns:1fr 1fr;gap:8px 56px}#rows b{font-size:22px}#rows span{font-size:15px}.sheet h2{font-size:40px}#home{gap:26px;bottom:96px}#home button{font-size:20px}#say{font-size:14px}.back{right:36px;top:16px}#detail .in{margin-left:max(40px,calc(50% - 490px))}}
+@media(min-width:1200px){#rows{grid-template-columns:1fr 1fr 1fr}.in{max-width:1220px}}
+</style>
+</head>
+<body class="swap">
+<canvas id="c" aria-hidden="true"></canvas>
+<h1 id="name">Alen
+George</h1>
+<nav id="home" aria-label="Sections"><button id="go" type="button">Projects</button><button class="later" type="button">About</button><button class="later" type="button">Say hi</button></nav>
+<section class="sheet" id="list" aria-label="Projects" hidden><button class="back" id="lback" type="button">Back</button><div class="in" id="lin"><h2>Projects</h2><ol id="rows"></ol></div></section>
+<section class="sheet" id="detail" aria-label="One project" hidden><button class="back" id="dback" type="button">Back</button><div class="in" id="din"><h2 id="dt"></h2><p id="dl"></p><p id="di"></p><p id="dn"></p><p id="dm"></p><div class="acts"><a id="try" target="_blank" rel="noopener">Try it</a><a id="code" target="_blank" rel="noopener">Code</a></div></div></section>
+<p id="note" role="status"></p>
+<div id="pick"><div id="nums" role="group" aria-label="Versions"></div><p id="say" style="margin:0"><span id="vname"></span><span id="vline"></span></p><button id="pause" type="button" aria-pressed="false">Pause</button></div>
+<script src="projects.js"></script><script src="engine.js"></script><script>window.VERSIONS=[]</script>
+<script src="v-letters.js"></script><script src="v-tree.js"></script><script src="v-paint.js"></script><script src="v-own.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>
