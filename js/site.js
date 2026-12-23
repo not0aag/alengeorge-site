@@ -768,19 +768,13 @@
   const PDF = cvLink.dataset.href, PREVIEW = PDF.replace(/\.pdf$/, '.webp');
   const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const inlinePdf = () => navigator.pdfViewerEnabled && !isIOS && matchMedia('(min-width: 700px)').matches;
-  let hasPdf = null, hasPreview = false, cvTimer = 0;
+  let cvTimer = 0;
   const calm = () => document.documentElement.classList.contains('still');
   function fillSheet() {
-    $('#cvBar').classList.toggle('nopdf', hasPdf === false);
-    if (hasPdf === false) {
-      cvSheet.innerHTML = '<div class="cvsoon"><canvas data-sprite="scroll" data-anim="0" aria-hidden="true"></canvas><p class="t">Fresh copy on the way</p><p>I\'m polishing my resume right now. Send me a note and I\'ll mail it to you the same day.</p><p><a class="btn main" href="mailto:contact@alengeorge.com?subject=Resume">Ask for my resume</a></p></div>';
-      if (window.Sprites) cvSheet.querySelectorAll('canvas[data-sprite]').forEach((c) => { try { Sprites.paint(c, c.dataset.sprite, 3, 0); } catch (_) {} });
-    } else if (inlinePdf()) {
+    if (inlinePdf()) {
       if (!cvSheet.querySelector('iframe')) cvSheet.innerHTML = `<iframe src="${PDF}#view=FitH&toolbar=0" title="Alen George's resume (PDF)"></iframe>`;
-    } else if (hasPreview) {
-      cvSheet.innerHTML = `<img src="${PREVIEW}" alt="Page 1 of Alen George's resume. The full text is in the PDF: use Open in new tab.">`;
     } else {
-      cvSheet.innerHTML = `<p class="cvfallback"><a class="btn main" href="${PDF}" target="_blank" rel="noopener">Open the PDF<span class="sr"> (opens in new tab)</span></a></p>`;
+      cvSheet.innerHTML = `<img src="${PREVIEW}" alt="Page 1 of Alen George's resume. The full text is in the PDF: use Open in new tab.">`;
     }
   }
   function unroll() {
@@ -791,8 +785,7 @@
   cvLink.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;   // new-tab clicks still open the file
     e.preventDefault();
-    if (hasPdf === null) fetch(PDF, { method: 'HEAD' }).then((r) => { hasPdf = r.ok; }, () => { hasPdf = false; }).then(unroll);
-    else unroll();
+    unroll();
   });
   function rollUp() {
     if (!cvDlg.open) return;
@@ -805,14 +798,6 @@
   cvDlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); rollUp(); } });   // Esc rolls the scroll, not the whole room
   cvDlg.addEventListener('cancel', (e) => { e.preventDefault(); rollUp(); });
   cvDlg.addEventListener('close', () => { cvDlg.classList.remove('rolling'); cvLink.focus({ preventScroll: true }); });
-
-  /* ---------- contact: the resume check runs the first time it opens ---------- */
-  let contactAwake = false;
-  function wakeContact() {
-    if (contactAwake) return; contactAwake = true;
-    fetch(PDF, { method: 'HEAD' }).then((r) => { hasPdf = r.ok; }, () => { hasPdf = false; });
-    fetch(PREVIEW, { method: 'HEAD' }).then((r) => { hasPreview = r.ok; }, () => {});
-  }
 
   /* ---------- copy the email ---------- */
   const copy = $('#copy'), copied = $('#copied');
@@ -1304,7 +1289,7 @@
       hidePoints();
       room.hidden = false;
       prep(room);
-      if (room.id === 'hello') wakeContact();
+      if (room.id === 'hello') new Image().src = PREVIEW;
       if (room.id === 'about') revealAbout();
       if (room.id === 'projects') playerOpen();   // the first video starts as the room opens (a tap or click opened it, so it may play)
       requestAnimationFrame(() => { room.classList.add('open'); reletter(room); room.scrollTop = 0; room.querySelector('.back').focus({ preventScroll: true }); });

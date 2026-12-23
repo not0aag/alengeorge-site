@@ -786,12 +786,6 @@ h3.hand-s, .flaggame .q, .info h3 { font-size: 24px; line-height: 32px; }
 .scrollview iframe { display: block; width: 100%; height: min(72vh, 980px); border: 0; background: #fff; }
 .scrollview img { display: block; width: 100%; height: auto; }
 .scrollview .cvbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; flex: none; }
-.scrollview .cvbar.nopdf #cvDown, .scrollview .cvbar.nopdf #cvTab { display: none; }
-.cvsoon { padding: 40px 32px 32px; text-align: center; color: var(--ink); }
-.cvsoon canvas { margin: 0 auto 16px; image-rendering: pixelated; }
-.cvsoon p { margin: 0 auto 16px; max-width: 30em; font-size: 16px; line-height: 24px; }
-.cvsoon .t { font-size: 24px; line-height: 32px; }
-.cvfallback { padding: 48px 24px; text-align: center; margin: 0; }
 .scrollview[open] .paper { animation: unroll .45s steps(8, end) both; }
 .scrollview[open] .seal { animation: sealpop .2s steps(3) both; }
 .scrollview[open] .sheet > * { animation: inkin .2s .42s both; }
@@ -804,7 +798,7 @@ h3.hand-s, .flaggame .q, .info h3 { font-size: 24px; line-height: 32px; }
 @keyframes inkin { from { opacity: 0; } }
 @keyframes inkout { to { opacity: 0; } }
 html.still .scrollview *, html.still .scrollview.rolling .paper { animation: none !important; }
-@media (max-width: 560px) { .scrollview .rod { margin: 0 -8px; } .cvsoon { padding: 28px 18px 20px; } }
+@media (max-width: 560px) { .scrollview .rod { margin: 0 -8px; } }
 /* project slides: quicker in, quicker still out (Emil: exits faster than entrances) */
 .slide { transition: transform .32s var(--out), opacity .32s var(--out); }
 .slide.out { transition-duration: .22s; }
