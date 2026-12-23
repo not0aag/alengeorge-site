@@ -289,10 +289,10 @@
   const arrow = times(4, (f) => {
     const n = f === 2 ? 1 : 0, S = sheet(15, 8);
     S.line(3, 0, '_.--==--.', 'a').line(1, 1, ".-'       `.", 'a').line(0, 2, "'", 'a').line(12, 2, '\\', 'a').line(12, 3, '|', 'a').line(12, 4, '|', 'a');
-    S.line(9, 4 + n, '\\', 'a').line(15 - 1, 4 + n, '/', 'a').line(10, 5 + n, '\\ | /'.slice(0, 5), 'a').line(11, 6 + n, '\\|/', 'a').line(12, 7, n ? '|' : 'v', 'a');
+    S.line(12, 5, '|', 'a').line(11, 5 + n, '\\|/', 'a').line(12, 6 + n, 'v', 'a');
     return S.done();
   });
-  Sprites.add({ arrow: { cell: [6, 10], frames: arrow, ink: { a: ['#fff4e6', '#2a1018'], h: ['#d8c4b0', '#fff4e6'] } } });
+  Sprites.add({ arrow: { cell: [6, 10], frames: arrow, ink: { a: ['#fff4e6', '#3a1826'], h: ['#d8c4b0', '#fff4e6'] } } });
 
   /* the sound mark: a small wave that runs while sound is on, and lies flat with a slash when it is off */
   const LEVEL = ['_', '.', '-', "'"];

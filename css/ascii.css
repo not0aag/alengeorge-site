@@ -66,13 +66,15 @@ html.arrive .spot { opacity: 1; }
 #about .sand { image-rendering: auto; min-height: 140px; }
 @media (max-width: 559px) { #about .sand { height: 190px; } }
 
+#sound::after, .langs li::before, .langs li::after, .skills li::after { display: none !important; }
+
 /* Say hi */
 .sky .plane { width: auto; height: auto; }
 #hello .note { box-shadow: inset 0 0 0 2px #e0c9a4, 6px 8px 0 rgba(20, 10, 16, .8); }
 #hello .note::before { content: ".-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-"; content: ".-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-" / ""; height: 14px; top: -14px; overflow: hidden; white-space: nowrap; background: #e9d6b8; color: #a8683c; font: 600 12px/14px var(--art); text-align: left; }
 #hello .note::after { content: "\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/"; content: "\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/\\/" / ""; bottom: -12px; height: 12px; overflow: hidden; white-space: nowrap; background: none; color: #fff4e6; font: 600 12px/12px var(--art); text-align: left; }
 .toss { position: fixed; z-index: 60; pointer-events: none; font: 600 16px/1 var(--art); font-style: normal; }
-.scrollview .knob { background: #5e2f1f; box-shadow: none; }
+.scrollview .knob, .scrollview[open] .knob { background: #5e2f1f; box-shadow: none; animation: none; }
 
 /* the foot of each page: only words, the sand is the scene's own */
 .shorefoot { height: auto; padding: 28px 16px 34px; margin-bottom: calc(-64px - env(safe-area-inset-bottom)); }
@@ -90,4 +92,4 @@ html.arrive .spot { opacity: 1; }
 /* nothing made of characters is ever tilted: it only moves up and down */
 @keyframes sway { 50% { transform: translateY(-3px); } }
 #hello .note .nbottle { left: -92px; bottom: -30px; }
-@media (max-width: 1040px) { #hello .note .nbottle { left: 8px; bottom: -48px; } }
+@media (max-width: 1040px) { #hello .note { margin-bottom: 76px; } #hello .note .nbottle { left: 0; bottom: -62px; } }
