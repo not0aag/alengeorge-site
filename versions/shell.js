@@ -15,7 +15,7 @@
     if (field && field.gl) { const x = field.gl.getExtension('WEBGL_lose_context'); const c = fresh(); field = null; if (x) x.loseContext(); }
     const make = (soft) => new GlyphField($('#c'), Object.assign(v.opt(W, H, quality), { soft }));
     try { field = make(plain); } catch (e) { plain = true; fresh(); field = make(true); }
-    if (!field.gl && !plain) plain = true; if (plain && quality < 1.4) { quality = 1.4; field = make(true); }
+    if (!field.gl && !plain) plain = true; if (plain && quality < 2) { quality = 2; field = make(true); }
     if (field.gl) { const c = field.cv; c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (field && field.cv === c) setTimeout(() => { build(); if (k > 0) plan(); kick(); }, 300); }); }
     field.resize(W, H, plain ? 1 : Math.max(1, (devicePixelRatio || 1) / quality)); const r = document.documentElement; r.dataset.v = v.id; for (const k in v.css || {}) r.style.setProperty('--' + k, v.css[k]);
     scene = v.make(field, W, H); placeName(); bindPtr($('#c'));
