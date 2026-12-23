@@ -458,7 +458,7 @@
     next.addEventListener('click', () => { round(); const first = opts.querySelector('button'); if (first) first.focus({ preventScroll: true }); });
     // one game open at a time: opening either folds the other away
     const tideBtn = document.querySelector('[data-book-open]'), tide = $('#peekBook');   // the flip book
-    if (tideBtn && tide) tideBtn.addEventListener('click', () => { if (!box.hidden && !tide.hidden) btn.click(); });
+    if (tideBtn && tide) tideBtn.addEventListener('click', () => setTimeout(() => { if (!box.hidden && !tide.hidden) btn.click(); }));
     btn.addEventListener('click', () => {
       const open = box.hidden;
       if (open && tideBtn && tide && !tide.hidden) tideBtn.click();
