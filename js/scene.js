@@ -22,7 +22,8 @@
   // about 2 CSS px per art pixel, nudged so one art pixel is a whole number of device pixels
   let P = 2;
   const pickP = () => { const d = window.devicePixelRatio || 1; return Math.max(2, Math.round(2 * d)) / d; };
-  const PAL = Pixel.palette(['#1e0e0d', '#2b1514', '#3a1c1f', '#4a241d', '#5e2d26', '#6a3328', '#2a1838', '#3a2147', '#4b2a52', '#6e3554', '#8c4060', '#7e3a5c', '#9a4a6a', '#b85a66', '#c4566a', '#d96a5e', '#e98a6a', '#f08a5d', '#f0561c', '#ff8a2a', '#ffab3f', '#ffb76b', '#ffcf8a', '#ffd36b', '#ffe9b0', '#fff4e6', '#e9e1d4', '#c9b7a6', '#8a7068', '#6d5a54', '#f58bbd', '#ffd6ea', '#c44a3a', '#d9a066', '#f2b06b', '#a85a4a']);
+  const PAL = Pixel.palette(['#1e0e0d', '#2b1514', '#3a1c1f', '#4a241d', '#5e2d26', '#6a3328', '#2a1838', '#3a2147', '#4b2a52', '#6e3554', '#8c4060', '#7e3a5c', '#9a4a6a', '#b85a66', '#c4566a', '#d96a5e', '#e98a6a', '#f08a5d', '#f0561c', '#ff8a2a', '#ffab3f', '#ffb76b', '#ffcf8a', '#ffd36b', '#ffe9b0', '#fff4e6', '#e9e1d4', '#c9b7a6', '#8a7068', '#6d5a54', '#f58bbd', '#ffd6ea', '#c44a3a', '#d9a066', '#f2b06b', '#a85a4a',
+    '#e0a468', '#cf8f58', '#b97548', '#9a5a3e', '#7d4534']);   // the last five: dry sand, sunlit to shaded
   // motion stops only when the visitor presses the pause button in the header (html.still)
   const reduced = document.documentElement.classList.contains('still');
 
@@ -57,7 +58,7 @@
     snap.fresh = true; lay.dirty = true; netFrame.layer = null;
     const mob = W < 700 && H > W;
     const hz = H * (mob ? .50 : .56);
-    const shore = H * (mob ? .865 : .85);
+    const shore = H * (mob ? .79 : .81);
     const u = mob ? W / 600 : Math.min(W / 1440, H / 900) * 1.05;
     const sunD = mob ? W * .8 : Math.min(W * .56, H * .62, 620);
     seed = 7;
@@ -90,7 +91,7 @@
     }));
 
     const beach = (f) => shore + (H - shore) * f;
-    const s = mob ? u * .62 : u;
+    const s = mob ? u * .8 : u * 1.12;
     L.people = mob ? [
       { kind: 'walk', x: W * .3, y: beach(.28), h: 44 * s, v: 9, look: 'woman' },
       { kind: 'walk', x: W * .7, y: beach(.3), h: 48 * s, v: -11, look: 'man', pair: true },
@@ -229,32 +230,50 @@
     for (let s = 0; s <= steps; s++) { const n = nrm(pts, s); ctx.lineTo(pts[s].x + n.x * pts[s].w / 2, pts[s].y + n.y * pts[s].w / 2); }
     for (let s = steps; s >= 0; s--) { const n = nrm(pts, s); ctx.lineTo(pts[s].x - n.x * pts[s].w / 2, pts[s].y - n.y * pts[s].w / 2); }
     ctx.fill();
-    ctx.beginPath(); ctx.arc(p.x1, p.y1 + p.w * .4, p.w * .55, 0, TAU); ctx.fill();
+    if (p.w < 9 * P) return;   // too thin on a phone: the scars would read as stripes
+    // ring scars, and the low sun along the edge that faces it
+    const k = p.x1 < L.sunX ? 1 : -1;
+    for (let s = 0; s < steps; s++) {
+      const a = pts[s], b = pts[s + 1], na = nrm(pts, s), e = Math.sign(na.x) === k ? 1 : -1;
+      ctx.fillStyle = '#7d4534';
+      for (let j = 0; j < 3; j++) { const q = j / 3, w = a.w / 2 - P * .5; ctx.fillRect(a.x + (b.x - a.x) * q + na.x * e * w - P / 2, a.y + (b.y - a.y) * q, P, (b.y - a.y) / 3 * .72); }
+    }
   }
+  // one frond: a spine that arches up and out, then hangs; its leaflets are longest in the middle, lie back
+  // toward the tip and droop more the further out they are. Drawn as filled slivers, so it reads as a leaf.
   function fronds(p, i) {
-    ctx.strokeStyle = INK; ctx.lineCap = 'round';
-    const fr = 9, sp = PALM_SP[i % 3];
-    for (let f = 0; f < fr; f++) {
+    ctx.fillStyle = ctx.strokeStyle = INK; ctx.lineCap = 'round';
+    const FAN = [-1.72, -1.3, -.92, -.5, -.12, .3, .72, 1.12, 1.55, 1.9, -2.02], sp = PALM_SP[i % 3], flip = i % 2 ? -1 : 1;
+    for (let f = 0; f < FAN.length; f++) {
       // outer fronds lag a little behind the inner ones
       const sway = reduced ? 0 : Math.sin(t * sp + i - f % 3 * .35) * .05;
-      const ang = -Math.PI / 2 + (f / (fr - 1) - .5) * Math.PI * 1.9 + sway * (1 + f % 3) + (i % 2 ? .1 : -.1);
-      const len = p.f * (.75 + .25 * Math.sin(f * 2.3 + i));
-      const droop = .55 + .3 * Math.abs(Math.cos(ang));
-      const ex = p.x1 + Math.cos(ang) * len, ey = p.y1 + Math.sin(ang) * len * .55 + len * droop * .5;
-      const mx = p.x1 + Math.cos(ang) * len * .55, my = p.y1 + Math.sin(ang) * len * .55 - len * .08;
-      ctx.lineWidth = Math.max(1.5, p.w * .16);
+      const ang = -Math.PI / 2 + FAN[f] * flip + sway * (1 + f % 3), ca = Math.cos(ang), sa = Math.sin(ang);
+      const len = p.f * (.86 + .16 * Math.sin(f * 2.3 + i)), hang = .34 + .3 * Math.abs(ca);
+      const mx = p.x1 + ca * len * .52, my = p.y1 + sa * len * .5 - len * .14;
+      const ex = p.x1 + ca * len, ey = p.y1 + sa * len * .42 + len * hang;
+      ctx.lineWidth = Math.max(P, p.w * .15);
       ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
-      ctx.lineWidth = Math.max(1, p.w * .09); ctx.beginPath();
-      for (let s = 1; s <= 14; s++) {
-        const q = s / 15, a = (1 - q) ** 2, b = 2 * (1 - q) * q, c = q * q;
+      ctx.beginPath();
+      const n = 22;
+      for (let s = 1; s <= n; s++) {
+        const q = s / (n + .5), a = (1 - q) ** 2, b = 2 * (1 - q) * q, c = q * q;
         const x = a * p.x1 + b * mx + c * ex, y = a * p.y1 + b * my + c * ey;
         const dx = 2 * (1 - q) * (mx - p.x1) + 2 * q * (ex - mx), dy = 2 * (1 - q) * (my - p.y1) + 2 * q * (ey - my);
-        const d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, ll = len * .22 * (1 - q * .6);
-        const back = .6;
-        ctx.moveTo(x, y); ctx.lineTo(x + (nx - dx / d * back) * ll, y + (ny - dy / d * back) * ll + ll * .35);
-        ctx.moveTo(x, y); ctx.lineTo(x + (-nx - dx / d * back) * ll, y + (-ny - dy / d * back) * ll + ll * .35);
+        const d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+        const ll = len * .27 * Math.sin(Math.PI * (.14 + .8 * q)) ** .8, w = Math.max(P * .55, len * .014);
+        for (const side of [1, -1]) {
+          const tx = x + (ux * .75 - uy * side * .8) * ll, ty = y + (uy * .75 + ux * side * .8) * ll * .8 + ll * (.35 + .35 * q);
+          ctx.moveTo(x - ux * w, y - uy * w); ctx.lineTo(x + ux * w, y + uy * w); ctx.lineTo(tx, ty); ctx.closePath();
+        }
       }
-      ctx.stroke();
+      ctx.fill();
+    }
+    // coconuts tucked under the crown, each with a fleck of light on the sun's side
+    const r = p.w * .3, k = sunSide(p.x1);
+    for (const [cx, cy] of [[-.75, .75], [.05, 1.05], [.8, .7]]) {
+      const x = p.x1 + cx * p.w * .6, y = p.y1 + cy * p.w * .55;
+      ctx.fillStyle = INK2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#b97548'; ctx.fillRect(x + k * r * .5 - P / 2, y - r * .4, P, P);
     }
   }
   function nrm(pts, s) {
@@ -381,6 +400,22 @@
     }
   }
 
+  // which side of something the low sun is on: 1 to its right, -1 to its left
+  const sunSide = (x) => (x < L.sunX ? 1 : -1);
+  // a figure with the sun behind it: the same shape in gold, one art pixel toward the sun, then the dark one over it
+  function person(x, y, h, o = {}) {
+    figure(x + sunSide(x) * P, y - P * .5, h, { ...o, col: '#ffcf8a' });
+    figure(x, y, h, o);
+  }
+  // long evening shadows fall toward the viewer and lean away from the sun
+  function shade(x, y, w, len, a = .8) {
+    const lean = (x - L.sunX) / W * len * 1.8;
+    const g = ctx.createLinearGradient(0, y, 0, y + len);
+    g.addColorStop(0, `rgba(106,51,40,${a})`); g.addColorStop(.6, `rgba(106,51,40,${a * .7})`); g.addColorStop(1, 'rgba(106,51,40,0)');
+    ctx.fillStyle = g; ctx.beginPath();
+    ctx.moveTo(x - w / 2, y); ctx.lineTo(x + w / 2, y); ctx.lineTo(x + lean + w * .7, y + len); ctx.lineTo(x + lean - w * .7, y + len); ctx.closePath(); ctx.fill();
+  }
+
   function seated(x, y, h, dir, glass) {
     const hr = h * .085, seat = y - h * .3;
     ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineCap = 'round';
@@ -423,7 +458,8 @@
   }
   function teaCart(p) {             // everything but the steam, which teaSteam adds live
     const h = p.h, x = p.x, y = p.y, w = h * 1.5;
-    figure(x + w * .55, y - h * .05, h, { look: 'man', noArms: false });
+    shade(x + w * .5, y, w, h * .7); if (p.bench !== false) shade(x + w * 1.72, y - h * .02, h * 1.1, h * .6, .6);
+    person(x + w * .55, y - h * .05, h, { look: 'man', noArms: false });
     ctx.fillStyle = INK2;
     ctx.fillRect(x, y - h * .62, w, h * .4);                    // cart body
     ctx.fillStyle = INK;
@@ -471,7 +507,8 @@
   function candy(p) {
     const h = p.h, x = p.x, y = p.y;
     // the seller with his pole of pink cotton candy bags
-    figure(x, y, h, { look: 'man' });
+    shade(x, y, h * .22, h * .9); shade(x + h * .55, y, h * .22, h * .9); shade(x + h * .85, y, h * .13, h * .55);
+    person(x, y, h, { look: 'man' });
     ctx.strokeStyle = INK; ctx.lineWidth = h * .035;
     ctx.beginPath(); ctx.moveTo(x + h * .1, y - h * .2); ctx.lineTo(x + h * .14, y - h * 1.45); ctx.stroke();
     const top = { x: x + h * .14, y: y - h * 1.45 };
@@ -487,9 +524,9 @@
     }
     // a dad and his kid, the kid already holding one
     const dx = x + h * .55;
-    figure(dx, y, h * 1.06, { look: 'man' });
+    person(dx, y, h * 1.06, { look: 'man' });
     const kx = dx + h * .3, kh = h * .58;
-    figure(kx, y, kh, { look: 'man' });
+    person(kx, y, kh, { look: 'man' });
     ctx.strokeStyle = INK; ctx.lineWidth = kh * .05;
     ctx.beginPath(); ctx.moveTo(kx + kh * .09, y - kh * .55); ctx.lineTo(kx + kh * .2, y - kh * 1.05); ctx.stroke();
     ctx.fillStyle = '#f9a6cc'; ctx.beginPath(); ctx.arc(kx + kh * .22, y - kh * 1.17, kh * .16, 0, TAU); ctx.fill();
@@ -497,7 +534,8 @@
 
   function kiteKid(p) {
     const h = p.h, x = p.x, y = p.y;
-    figure(x, y, h, { look: 'man' });
+    shade(x, y, h * .2, h * .9);
+    person(x, y, h, { look: 'man' });
     const kx = x + h * 2.6 + (reduced ? 0 : Math.sin(t * .7) * h * .3);
     const ky = L.hz - H * .2 + (reduced ? 0 : Math.sin(t * 1.1) * h * .2);
     ctx.strokeStyle = 'rgba(30,14,13,.6)'; ctx.lineWidth = 1;
@@ -514,8 +552,9 @@
     const h = p.h, x = p.x, y = p.y, gap = h * 2.4;
     const cyc = reduced ? .3 : (t * .45) % 2, q = cyc < 1 ? cyc : 2 - cyc;
     const runner = x + gap * .15 + Math.sin(t * .8) * h * .4;
-    figure(runner, y, h, { look: 'man', ph: reduced ? undefined : t * 7 });
-    figure(x + gap, y, h * .92, { look: 'woman', ph: reduced ? undefined : t * 5, dir: -1 });
+    shade(runner, y, h * .22, h * .9); shade(x + gap, y, h * .24, h * .85);
+    person(runner, y, h, { look: 'man', ph: reduced ? undefined : t * 7 });
+    person(x + gap, y, h * .92, { look: 'woman', ph: reduced ? undefined : t * 5, dir: -1 });
     const bx = runner + (x + gap - runner) * q, by = y - h * .35 - Math.sin(q * Math.PI) * h * 1.1;
     ctx.fillStyle = '#e9e1d4'; ctx.beginPath(); ctx.arc(bx, by, h * .08, 0, TAU); ctx.fill();
   }
@@ -524,9 +563,10 @@
     if (!reduced) { p.x += p.v * L.u * dt; if (p.x > W + 60) p.x = -60; if (p.x < -60) p.x = W + 60; }
     const ph = reduced ? undefined : (p.x / (p.h * .5));
     const dir = Math.sign(p.v);
-    figure(p.x, p.y, p.h, { look: p.look, ph, dir, col: INK2 });
-    if (p.pair) figure(p.x - dir * p.h * .32, p.y + 1, p.h * .94, { look: 'woman', ph: ph === undefined ? undefined : ph + 1, dir, col: INK2 });
-    if (p.kid) figure(p.x - dir * p.h * .3, p.y, p.h * .55, { look: 'man', ph: ph === undefined ? undefined : ph * 1.6, dir, col: INK2 });
+    shade(p.x, p.y, p.h * .24, p.h * .8, .7); if (p.pair) shade(p.x - dir * p.h * .32, p.y + 1, p.h * .24, p.h * .75, .7);
+    person(p.x, p.y, p.h, { look: p.look, ph, dir });
+    if (p.pair) person(p.x - dir * p.h * .32, p.y + 1, p.h * .94, { look: 'woman', ph: ph === undefined ? undefined : ph + 1, dir });
+    if (p.kid) person(p.x - dir * p.h * .3, p.y, p.h * .55, { look: 'man', ph: ph === undefined ? undefined : ph * 1.6, dir });
   }
 
   function canoe(c) {
@@ -642,7 +682,7 @@
     ['r.r.......r.r', 'rrr.......rrr', '.r..e...e..r.', '..r.e...e.r..', '...rrrrrrr...', '..rrhrrrhrr..', '.r.rrrrrrr.r.', 'r..r.r.r.r..r'],
     ['r.r.......r.r', 'rrr.......rrr', '.r..e...e..r.', '..r.e...e.r..', '...rrrrrrr...', '..rrhrrrhrr..', '.r.rrrrrrr.r.', '.r.r.r.r.r.r.']
   ];
-  const CC = { r: '#c44a3a', e: '#1e0e0d', h: '#f2b06b' };
+  const CC = { r: '#c43a2a', e: '#1e0e0d', h: '#ffb76b' };
   const crab = { x: NaN, home: 0, to: 0, wait: 2, frame: 0, key: '', st: '', sink: 0, pk: 0, hole: 0 };
   /* fx-02: the crab keeps a burrow. A pointer or a tap that comes near sends it running for it; it sinks in,
      after a while two eyes come up to look, and if nobody is close it climbs back out. */
@@ -1067,9 +1107,14 @@
   const PACK = new Uint32Array(PAL.cols.length);
   { const b8 = new Uint8Array(PACK.buffer); PAL.cols.forEach((c, k) => b8.set([c[0], c[1], c[2], 255], k * 4)); }
   const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1, NOALPHA = LE ? 0x00ffffff : 0xffffff00;
-  function nearest(r, g, b) {
+  // above the shoreline only sky, sea and sun colours are allowed: greys and sand tones sneak into the
+  // blend between orange light and plum water and turn it to mud
+  const EARTH = new Set(['#c9b7a6', '#8a7068', '#6d5a54', '#d9a066', '#a85a4a', '#5e2d26', '#e0a468', '#cf8f58', '#b97548', '#9a5a3e', '#7d4534'].map((h) => PAL.cols.findIndex((c) => c[0] === parseInt(h.slice(1, 3), 16) && c[1] === parseInt(h.slice(3, 5), 16) && c[2] === parseInt(h.slice(5, 7), 16))));
+  const SEALUT = new Uint8Array(32768).fill(255);
+  function nearest(r, g, b, sea) {
     let best = 0, bd = Infinity;
     for (let i = 0; i < PAL.cols.length; i++) {
+      if (sea && EARTH.has(i)) continue;
       const c = PAL.cols[i], dr = r - c[0], dg = g - c[1], db = b - c[2];
       const d = 2 * dr * dr + 4 * dg * dg + 3 * db * db;
       if (d < bd) { bd = d; best = i; }
@@ -1084,10 +1129,11 @@
     }
     const full = snap.fresh; snap.fresh = false;
     const src = wctx.getImageData(0, 0, AW, AH), s8 = src.data, s32 = new Uint32Array(s8.buffer);
-    const prev = snap.prev, o32 = snap.o32, lut = PAL.lut;
+    const prev = snap.prev, o32 = snap.o32, seaRow = Math.round(L.shore / P);
     let x0 = AW, x1 = -1, y0 = -1, y1 = -1;     // the rectangle that holds every changed pixel
     for (let y = 0, i = 0; y < AH; y++) {
       const row = (y & 3) << 10;                  // dither row * 4 cells * 256
+      const sea = y < seaRow, lut = sea ? SEALUT : PAL.lut;
       let rx0 = -1, rx1 = -1;
       for (let x = 0; x < AW; x++, i++) {
         const v = s32[i];
@@ -1099,7 +1145,7 @@
         const q = row | ((x & 3) << 8);
         const key = (QT[q | s8[j]] << 10) | (QT[q | s8[j + 1]] << 5) | QT[q | s8[j + 2]];
         let k = lut[key];
-        if (k === 255) { const r5 = key >> 10, g5 = (key >> 5) & 31, b5 = key & 31; k = lut[key] = nearest(r5 * 8 + 4, g5 * 8 + 4, b5 * 8 + 4); }
+        if (k === 255) { const r5 = key >> 10, g5 = (key >> 5) & 31, b5 = key & 31; k = lut[key] = nearest(r5 * 8 + 4, g5 * 8 + 4, b5 * 8 + 4, sea); }
         o32[i] = PACK[k];
       }
       if (rx0 >= 0) { if (y0 < 0) y0 = y; y1 = y; if (rx0 < x0) x0 = rx0; if (rx1 > x1) x1 = rx1; }
@@ -1130,7 +1176,7 @@
     }
     const sy0 = hz - L.sunD * .16 + L.sink;
     const halo = ctx.createRadialGradient(sunX, sy0, sunR * .9, sunX, sy0, sunR * 1.9);
-    halo.addColorStop(0, 'rgba(255,190,110,.55)'); halo.addColorStop(1, 'rgba(255,170,100,0)');
+    halo.addColorStop(0, 'rgba(255,190,110,.55)'); halo.addColorStop(.45, 'rgba(240,120,93,.34)'); halo.addColorStop(1, 'rgba(217,90,104,0)');
     ctx.fillStyle = halo; ctx.fillRect(sunX - sunR * 2, sy0 - sunR * 2, sunR * 4, hz - (sy0 - sunR * 2));
     const disc = ctx.createRadialGradient(sunX, sy0 - sunR * .15, 0, sunX, sy0, sunR);
     disc.addColorStop(0, '#ffe9b0'); disc.addColorStop(.45, '#ffab3f'); disc.addColorStop(.75, '#ff8a2a'); disc.addColorStop(1, '#f0561c');
@@ -1145,10 +1191,10 @@
     gulls(dt);
     // the sea
     const sea = ctx.createLinearGradient(0, hz, 0, shore);
-    sea.addColorStop(0, '#e98a6a'); sea.addColorStop(.12, '#b85a66'); sea.addColorStop(.45, '#6e3554'); sea.addColorStop(1, '#3a2147');
+    sea.addColorStop(0, '#e98a6a'); sea.addColorStop(.1, '#c4566a'); sea.addColorStop(.4, '#7e3a5c'); sea.addColorStop(.8, '#4b2a52'); sea.addColorStop(1, '#5a3050');
     ctx.fillStyle = sea; ctx.fillRect(0, hz, W, shore - hz + 2);
     const glow = ctx.createRadialGradient(sunX, hz, 0, sunX, hz, sunR * 1.8);
-    glow.addColorStop(0, 'rgba(255,190,110,.55)'); glow.addColorStop(1, 'rgba(255,170,100,0)');
+    glow.addColorStop(0, 'rgba(255,183,107,.75)'); glow.addColorStop(.25, 'rgba(240,120,93,.6)'); glow.addColorStop(.6, 'rgba(204,84,100,.42)'); glow.addColorStop(1, 'rgba(154,60,110,0)');   // gold, coral, rose: never the muddy middle of orange over plum
     ctx.save(); ctx.beginPath(); ctx.rect(0, hz, W, shore - hz); ctx.clip();
     ctx.fillStyle = glow; ctx.fillRect(sunX - sunR * 2, hz, sunR * 4, sunR * 1.8);
     ctx.restore();
@@ -1170,7 +1216,7 @@
       }
       g.on = true;
       const yy = hz + 2 + g.yf * (shore - hz - 4), half = sunR * (.32 + .3 * g.yf);
-      ctx.fillStyle = g.col || (g.col = `rgb(255,${200 + 40 * (1 - g.yf) | 0},150)`); ctx.globalAlpha = a * (.9 - .5 * g.yf);
+      ctx.fillStyle = g.col || (g.col = g.yf < .16 ? '#ffe9b0' : g.yf < .42 ? '#ffcf8a' : g.yf < .7 ? '#ffb76b' : '#f08a5d'); ctx.globalAlpha = a > .4 ? 1 : .55;
       const ww = g.len * (.4 + .6 * g.yf) * L.u * 1.4;
       ctx.fillRect(sunX + g.xf * half - ww / 2, yy, Math.max(ww, P * 2), P * (1 + (g.yf > .5)));
     }
@@ -1205,11 +1251,11 @@
 
     // the beach and the waves running up it
     const sand = ctx.createLinearGradient(0, shore, 0, H);
-    sand.addColorStop(0, '#6a3328'); sand.addColorStop(.25, '#4a241d'); sand.addColorStop(1, '#2b1712');
+    sand.addColorStop(0, '#b97548'); sand.addColorStop(.2, '#d69a60'); sand.addColorStop(.5, '#bf7c4e'); sand.addColorStop(1, '#7d4534');
     ctx.fillStyle = sand; ctx.fillRect(0, shore, W, H - shore);
     const wv = wash(t), reach = (H - shore) * .16 * wv;
     fxShells(dt, reach);   /* fx-02: shells under the swash */
-    ctx.fillStyle = 'rgba(150,80,95,.55)'; ctx.beginPath(); ctx.moveTo(0, shore);
+    ctx.fillStyle = 'rgba(126,52,92,.9)'; ctx.beginPath(); ctx.moveTo(0, shore);
     for (let x = 0; x <= W; x += 24) ctx.lineTo(x, shore + reach + Math.sin(x * .012 + t * .4) * 3);
     ctx.lineTo(W, shore); ctx.fill();
     ctx.strokeStyle = `rgba(255,232,210,${.35 + .4 * wv})`; ctx.lineWidth = 1.6; ctx.beginPath();
@@ -1219,9 +1265,11 @@
     prints(dt, reach);
     fxLace(wv, reach, dt);   /* fx-02: foam lace, tide line, breathing sand */
     // wet sand mirrors a little of the sun
-    const wet = ctx.createLinearGradient(0, shore, 0, shore + (H - shore) * .3);
-    wet.addColorStop(0, 'rgba(255,170,110,.18)'); wet.addColorStop(1, 'rgba(255,170,110,0)');
-    ctx.fillStyle = wet; ctx.fillRect(sunX - sunR * .8, shore, sunR * 1.6, (H - shore) * .3);
+    const wetH = (H - shore) * .3;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, shore, W, wetH); ctx.clip(); ctx.translate(sunX, shore); ctx.scale(sunR * 1.1, wetH);
+    const wet = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    wet.addColorStop(0, 'rgba(255,207,138,.5)'); wet.addColorStop(1, 'rgba(255,183,107,0)');
+    ctx.fillStyle = wet; ctx.fillRect(-1, 0, 2, 1); ctx.restore();
 
     for (const p of L.people) {
       if (p.kind === 'walk') walker(p, dt);

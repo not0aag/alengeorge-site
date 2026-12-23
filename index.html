@@ -3,17 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Alen George</title>
-<meta name="description" content="Alen George, software engineer. Things I have built, a little about me, and how to reach me.">
+<title>Alen George, software engineer</title>
+<meta name="description" content="Alen George, software engineer. Nine projects to watch, six to try in your browser, a little about me, and how to reach me.">
+<link rel="canonical" href="https://alengeorge.com/">
+<!-- what a shared link shows in a chat, a post or a message -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://alengeorge.com/">
+<meta property="og:title" content="Alen George, software engineer">
+<meta property="og:description" content="Nine projects to watch, six to try in your browser, and how to reach me.">
+<meta property="og:image" content="https://alengeorge.com/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A pixel-art beach at sunset with the name Alen George written across the sun.">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Alen George","url":"https://alengeorge.com/","jobTitle":"Software engineer","sameAs":["https://github.com/not0aag","https://www.linkedin.com/in/alenaijugeorge"]}</script>
 <meta name="theme-color" content="#c4566a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/touch-icon.png">
 <script>try{if(localStorage.getItem('motion')==='off')document.documentElement.classList.add('still')}catch(e){}
 /* fx-03: the arrival (js/scene.js) plays only with motion on, no deep link and no reduced-motion wish; if it never starts, the page shows plainly after 4 s */
 try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!location.hash&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){fx.classList.add('arrive');setTimeout(function(){if(!window.__fx03)fx.classList.remove('arrive')},4000)}}catch(e){}</script>
 <link rel="preload" href="fonts/patrick-hand-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/jersey10-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=1797996425">
-<link rel="stylesheet" href="css/flipbook.css?v=1797996425">
+<link rel="stylesheet" href="css/site.css?v=1798000235">
+<link rel="stylesheet" href="css/flipbook.css?v=1798000235">
+<noscript><style>.room[hidden] { display: block !important; } .room { position: static; opacity: 1; transform: none; pointer-events: auto; } .player, .back, .sand, #copy { display: none; }</style></noscript>
 </head>
 <body>
 <header class="bar" id="bar">
@@ -34,10 +48,10 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
     <div class="net-handle" id="netHandle" aria-hidden="true"></div>
     <!-- the net needs no instructions: drag or tap it. This button is for keyboards and screen readers, and shows only when focused -->
     <button class="hint" id="lower" type="button">Pull the net down</button>
-    <!-- the three doors carry no words on screen: their names are for screen readers only -->
-    <a class="spot" id="spotProjects" href="#projects" aria-label="Projects"><canvas data-sprite="basket" aria-hidden="true"></canvas><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas></a>
-    <a class="spot cart" id="spotAbout" href="#about" aria-label="About me"><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas></a>
-    <a class="spot" id="spotHello" href="#hello" aria-label="Say hello"><canvas data-sprite="bottle" aria-hidden="true"></canvas><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas></a>
+    <!-- the three doors carry no words until someone points at one or tabs to it: then a small sign says where it leads -->
+    <a class="spot" id="spotProjects" href="#projects" aria-label="Projects"><canvas data-sprite="basket" aria-hidden="true"></canvas><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">Projects</span></a>
+    <a class="spot cart" id="spotAbout" href="#about" aria-label="About"><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">About</span></a>
+    <a class="spot" id="spotHello" href="#hello" aria-label="Say hi"><canvas data-sprite="bottle" aria-hidden="true"></canvas><canvas class="spark" data-sprite="spark" aria-hidden="true"></canvas><span class="sign" aria-hidden="true">Say hi</span></a>
     <!-- for the first few seconds: one hand-lettered "check it out!" and a chalk arrow at each door (placed by js/site.js) -->
     <div class="points" id="points" aria-hidden="true" hidden>
       <span class="lbl" id="lookLbl" data-lines="check it out!">check it out!</span>
@@ -61,6 +75,7 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
       <div class="info" id="info" aria-live="polite"></div>
       <ol class="strip" id="strip" aria-label="All projects"></ol>
     </div>
+    <noscript><p>My projects need JavaScript to play here. The code for all of them is on <a href="https://github.com/not0aag">GitHub</a>.</p></noscript>
     <ul class="builtwith" aria-label="Languages I build with"><li title="Rust"><canvas data-sprite="lang-rust" aria-hidden="true"></canvas><span class="sr">Rust</span></li><li title="Python"><canvas data-sprite="lang-python" aria-hidden="true"></canvas><span class="sr">Python</span></li><li title="TypeScript"><canvas data-sprite="lang-ts" aria-hidden="true"></canvas><span class="sr">TypeScript</span></li><li title="Kotlin"><canvas data-sprite="lang-kotlin" aria-hidden="true"></canvas><span class="sr">Kotlin</span></li><li title="Go"><canvas data-sprite="lang-go" aria-hidden="true"></canvas><span class="sr">Go</span></li><li title="SQL"><canvas data-sprite="lang-sql" aria-hidden="true"></canvas><span class="sr">SQL</span></li></ul>
     <footer class="shorefoot"><canvas class="sf" aria-hidden="true"></canvas><p class="sfname">© 2027 Alen George</p></footer>
   </section>
@@ -75,10 +90,10 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
 
       <h2 id="skills-h" class="hand">What I'm good at</h2>
       <ul class="skills" aria-labelledby="skills-h">
-        <li><canvas data-sprite="sk-arch" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>System design</b><span>Choosing the simplest shape that will hold up</span><a class="proof" href="#projects" data-proj="benchfinder">See BenchFinder</a></span></li>
+        <li><canvas data-sprite="sk-arch" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>System design</b><span>Picking the simplest design that will hold up</span><a class="proof" href="#projects" data-proj="benchfinder">See BenchFinder</a></span></li>
         <li><canvas data-sprite="sk-debug" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Production debugging</b><span>Finding the root cause when real users notice</span><a class="proof" href="#hello">Ask me about it</a></span></li>
         <li><canvas data-sprite="sk-sim" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Testing for failure</b><span>Breaking my own code before users can</span><a class="proof" href="#projects" data-proj="everything-is-fine">See everything-is-fine</a></span></li>
-        <li><canvas data-sprite="sk-ml" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Applied ML</b><span>Small recommenders that learn from real use</span><a class="proof" href="#projects" data-proj="VisualTaste">See VisualTaste</a></span></li>
+        <li><canvas data-sprite="sk-ml" data-anim="300" aria-hidden="true"></canvas><span class="sk"><b>Applied ML</b><span>Small recommenders that learn what you like</span><a class="proof" href="#projects" data-proj="VisualTaste">See VisualTaste</a></span></li>
       </ul>
 
       <h3 id="langs-h" class="hand-s">Languages I write</h3>
@@ -159,11 +174,11 @@ try{var fx=document.documentElement;if(!fx.classList.contains('still')&&!locatio
   </section>
 </main>
 
-<script src="js/pixel.js?v=1797996425" defer></script>
-<script src="js/sprites.js?v=1797996425" defer></script>
-<script src="js/projects.js?v=1797996425" defer></script>
-<script src="js/scene.js?v=1797996425" defer></script>
-<script src="js/site.js?v=1797996425" defer></script>
-<script src="js/flipbook.js?v=1797996425" defer></script>
+<script src="js/pixel.js?v=1798000235" defer></script>
+<script src="js/sprites.js?v=1798000235" defer></script>
+<script src="js/projects.js?v=1798000235" defer></script>
+<script src="js/scene.js?v=1798000235" defer></script>
+<script src="js/site.js?v=1798000235" defer></script>
+<script src="js/flipbook.js?v=1798000235" defer></script>
 </body>
 </html>
