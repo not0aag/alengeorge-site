@@ -32,16 +32,19 @@
   // ---- where things go. One unit (U) = 1% of the CN Tower's height, in painting pixels.
   SKY.layout = (vw, vh, dpr = 1) => {
     const phone = vw < 640 && vh > vw;
-    let cw = phone ? Math.max(2.9, vw / 132) : dpr >= 1.5 ? Math.max(3.4, Math.min(vw / 352, vh / 126)) : Math.max(4.4, Math.min(vw / 288, vh / 104));
+    let cw = phone ? Math.max(2.9, vw / 132) : dpr >= 1.5 ? Math.max(3, Math.min(vw / 411, vh / 142)) : Math.max(4.4, Math.min(vw / 320, vh / 110));
     const dw = Math.max(4, Math.round(cw * dpr)), dh = Math.round(dw * 1.5); cw = dw / dpr; // whole screen pixels per letter, so every letter is crisp
     const cols = Math.ceil(vw / cw - .01), rows = Math.ceil(vh / (dh / dpr) - .01);
     const L = { vw, vh, cw, ch: dh / dpr, dw, dh, cols, rows, phone, W: cols * PX, H: rows * PY };
-    L.wl = Math.round(rows * (phone ? .765 : .765));  // first water row
-    L.base = L.wl * PY;                               // y of the waterline
-    L.U = phone ? L.H * .635 / 100 : Math.min(L.H * .715 / 100, L.W / 205);
-    L.cx = Math.round(cols * (phone ? .235 : .247)) * PX + PX / 2; // axis of the CN Tower, middle of a cell
-    L.X = p => L.cx + L.U * (p < 0 ? p * .86 : p < 60 ? p : 60 + (p - 60) * .805);
-    L.Y = p => L.base - L.U * p;
+    // one scale for everything, across and up. Letters are not always exactly 2:3, so V is U in rows
+    const fit = 1.5 * dw / dh, SH = SKY.SHORE; tab = !phone && vh > vw; L.U = phone ? L.W / 88 : tab ? L.W / 140 : Math.min(L.H / 165 / fit, L.W / 253); L.V = L.U * fit;
+    const wide = L.W / L.U, tall = L.H / L.V, over = phone ? Math.max(8, tall - 172) : tab ? Math.max(5, tall - 176) : 4.5 + Math.max(0, tall - 165) * .55; // sky above the mast
+    L.wl = Math.round((over + 100 + SH) * L.V / PY);  // first water row: the edge of the city
+    L.base = L.wl * PY;
+    L.cx = Math.round((phone ? 22.5 : tab ? 34 : 65.5 + (tab ? 0 : wide - 253) * .4) * L.U / PX) * PX + PX / 2; // axis of the CN Tower, middle of a cell
+    L.X = p => L.cx + L.U * p;
+    L.row = y => L.wl - (y + SH) * L.V / PY; L.col = x => L.X(x) / PX; // units from SKY.see -> letter cells
+    L.Y = p => L.base - L.V * p;
     L.sx = x => Math.round(x / PX) * PX; L.sy = y => Math.round(y / PY) * PY; // snap to the letter grid
     return L;
   };
@@ -101,10 +104,10 @@
   // ---- the scene
   SKY.build = (vw, vh, dpr) => {
     const L = SKY.layout(vw, vh, dpr), n = L.cols * L.rows;
-    const S = { L, code: new Uint8Array(n), ink: new Float32Array(n * 3), grain: new Float32Array(n), sky: new Uint8Array(n), lights: [], air: new Float32Array(n * 3) };
+    const S = { L, code: new Uint8Array(n), ink: new Float32Array(n * 3), grain: new Float32Array(n), sky: new Uint8Array(n), lights: [], air: new Float32Array(n * 3), land: new Uint8Array(n) };
     const r = rng(1712); for (let i = 0; i < n; i++) S.grain[i] = r() * 2 - 1;
     SKY.city(S); S.still = { code: S.code.slice(), ink: S.ink.slice() };
-    SKY.parts.water.init(S);
+    SKY.parts.water.init(S); SKY.parts.life && SKY.parts.life.init(S);
     return S;
   };
   const blur = SKY.blur = (a, w, h, sx, sy, ch = 3) => { // plain gaussian, edges repeat
@@ -117,7 +120,7 @@
   SKY.frame = (S, t) => {
     const { L } = S; S.ink.set(S.still.ink); S.code.set(S.still.code);
     for (const [i, w] of S.lights) { const m = w(t); S.ink[i * 3] = Math.min(255, S.ink[i * 3] * m); S.ink[i * 3 + 1] = Math.min(255, S.ink[i * 3 + 1] * m); S.ink[i * 3 + 2] = Math.min(255, S.ink[i * 3 + 2] * m); }
-    SKY.parts.water && SKY.parts.water.frame(S, t);
+    SKY.parts.water && SKY.parts.water.frame(S, t); SKY.parts.life && SKY.parts.life.frame(S, t);
   };
 
   // ---- plain drawing, for checking pictures outside a browser. k = output pixels per painting pixel

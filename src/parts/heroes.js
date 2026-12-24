@@ -1,12 +1,12 @@
 /* The CN Tower and TD Terrace. */
-SKY.MAP = [{ id: 'td_terrace', x: 48.1, w: 14.4, h: 48 }];
+SKY.MAP = [{ id: 'td_terrace', x: SKY.SIZE.td[0], w: SKY.SIZE.td[1], h: SKY.SIZE.td[2] }];
 SKY.parts.heroes = (() => {
   const { clamp, lerp, smooth, interp, hash, noise } = SKY, { mul, add, mix } = SKY.tools;
 
   // ---- CN Tower. Full width of the concrete, % of height (nearly straight high up, opening fast at the foot)
   const HS = [0, 3, 8, 15, 23.3, 29.5, 35.6, 43, 52.8, 60.7], WS = [8.9, 8, 7.2, 6.4, 5.8, 5.05, 4.45, 3.8, 3.3, 3.1], TURN = 41;
   const cn = C => {
-    const { rows, u, v } = C, cx = (C.L.cx - 3) / 6, hAt = r => (rows - r - .5) / v, row = h => Math.floor(rows - h * v), cv = SKY.font().cover;
+    const { rows, u, v } = C, cx = (C.L.cx - 3) / 6, hAt = r => Math.max(0, (rows - r - .5) / v - SKY.SHORE), row = h => Math.floor(rows - (h + SKY.SHORE) * v), cv = SKY.font().cover;
     const ink = (d, r, ch, q, glow, wave) => C.put(cx + d, r, ch, mul(q, Math.max(.16, cv[ch.charCodeAt(0)])), glow, wave);
     const line = h => h < TURN ? mix([96, 168, 255], [255, 98, 208], smooth(TURN - 5, TURN, h)) : mix([255, 98, 208], [255, 70, 74], smooth(TURN, TURN + 5, h));
     const spill = h => mix([12, 62, 236], [190, 18, 46], smooth(TURN - 5, TURN + 5, h));
@@ -47,7 +47,7 @@ SKY.parts.heroes = (() => {
   // ---- TD Terrace: a glass sail, highest at its left corner. Beads up both edges and along the curve, green light broken up floor by floor
   const PRO = [[0, 1], [.246, 1], [.343, .982], [.457, .958], [.6, .932], [.714, .91], [.817, .884], [.897, .857], [.96, .82], [1, .76]];
   const td = C => {
-    const o = SKY.MAP[0], H = o.h * C.v, at = u => { for (let i = 1; i < PRO.length; i++) if (u <= PRO[i][0]) return lerp(PRO[i - 1][1], PRO[i][1], (u - PRO[i - 1][0]) / (PRO[i][0] - PRO[i - 1][0])); return .76; };
+    const o = SKY.MAP[0], H = (o.h + SKY.SHORE) * C.v, at = u => { for (let i = 1; i < PRO.length; i++) if (u <= PRO[i][0]) return lerp(PRO[i - 1][1], PRO[i][1], (u - PRO[i - 1][0]) / (PRO[i][0] - PRO[i - 1][0])); return .76; };
     const crown = Math.round(H * .30), cv = SKY.font().cover;
     const B = C.box({ x: o.x, w: o.w, h: o.h, seed: 9, side: 0, top: u => (1 - at(u)) * H, shade: q => {
       const y = q.r - q.B.r0, k = 1 - smooth(crown - 2, crown + 2, y), n = noise(q.i * .22 + 3, y * .5), dark = add(mul([3, 30, 18], k * (.7 + .7 * n)), mul([5, 12, 38], (1 - k) * (.7 + .6 * n)));
