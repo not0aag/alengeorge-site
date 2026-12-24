@@ -41,7 +41,7 @@ SKY.parts.td = (() => {
     K.halo(g, x + w * .5, top + crown * PY * .55, w * 1.5, crown * PY * 1.25, G[3], .62);
     // green bars
     for (let i = 0; i < BARS.length && i <= crown; i++) {
-      const r = r0 + 1 + i, y = r * PY, [v, ...seg] = BARS[i], [ea, ez] = inside(r), a = ea + 2, z = ez - 1, m = z - a;
+      const r = r0 + 1 + i, y = r * PY, [v, ...seg] = BARS[i], [ea, ez] = inside(r), a = ea + 1, z = ez, m = z - a;
       if (m < 1) continue;
       for (let c = a; c < z; c++) put(c, r, '-', ramp(G, .3 + .1 * hash(c, i, 12)));
       for (let s = 0; s < seg.length; s += 2) {
@@ -58,11 +58,11 @@ SKY.parts.td = (() => {
     }
 
     // one plain pale panel at the top left of the crown
-    for (let q = 0; q < 2; q++) { const a = inside(r0 + 3)[0] + 2; put(a + q, r0 + 3, '#', ramp(G, .97)); }
+    for (let q = 0; q < 2; q++) { const a = inside(r0 + 3)[0] + 2; if (0) put(a + q, r0 + 3, '#', ramp(G, .97)); }
 
     // floors below the crown
     for (let r = r0 + crown + 2; r < L.wl; r++) {
-      const i = r - r0, y = r * PY, a = inside(r)[0] + 2, z = inside(r)[1] - 1, f = 1 - .6 * smooth(.3, 1, i / rows);
+      const i = r - r0, y = r * PY, a = inside(r)[0] + 1, z = inside(r)[1], f = 1 - .6 * smooth(.3, 1, i / rows);
       for (let c = a; c < z; c++) {
         const k = hash(c, r, 7), on = hash((c - a) / 3 | 0, r, 8) < (i % 4 ? .42 : .8);
         if (i % 2 === 0 && on && i < crown + 7) { const wm = hash((c - a) / 3 | 0, r, 9) < .16, x = .5 + .26 * k, cool = ramp(I, x), deep = ramp(B, x + .06), q = (wm ? ramp(W, .5 + .2 * k) : cool.map((v, j) => lerp(v, deep[j], .4))).map(v => v * f); K.rect(g, c * PX, y + 2, PX - .6, 5, q); if (put(c, r, k < .6 ? '#' : ':', q) && i % 4 === 0) { const ph = hash((c - a) / 3 | 0, r, 11); S.light(c, r, t => .74 + .36 * smooth(-.35, .35, Math.cos((t / 46 + ph) * 6.2832))); } }
@@ -72,14 +72,14 @@ SKY.parts.td = (() => {
 
     // the beads
     for (const [c, r, ch] of line) {
-      const f = 1 - .82 * smooth(.3, .62, (r * PY - top) / h), ink = [255 * f, 246 * f, 226 * f];
+      const f = 1 - .82 * smooth(.3, .62, (r * PY - top) / h), ink = [232 * f, 255 * f, 232 * f]; if (c < c0 + 3 && r > r0 + crown + 5) continue;
       K.rect(g, c * PX - 1, r * PY, PX + 2, PY, '#03050c'); K.rect(g, c * PX + 1.5, r * PY + 1, 3, 7, ink);
       if (put(c, r, ch, ink)) { const ph = hash(c, r, 3), sp = 5 + 4 * hash(c, r, 4); S.light(c, r, t => .93 + .09 * Math.sin((t / sp + ph) * 6.2832)); }
     }
   };
 
   // one slow swell of light, rolling left to right and a little downwards
-  const wave = (u, i, n) => { const ph = u / n * .8 + i * .055; return t => .8 + .38 * Math.pow(.5 + .5 * Math.cos((t / 7.5 - ph) * 6.2832), 2); };
+  const wave = (u, i, n) => { const ph = u / n * .8 + i * .055; return t => .7 + .5 * Math.pow(.5 + .5 * Math.cos((t / 7.5 - ph) * 6.2832), 2); };
 
   // the outline as letters. Shallow parts step one column at a time through ' - _ (three heights in a cell),
   // steeper ones take \\, walls take |

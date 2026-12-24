@@ -19,7 +19,7 @@ SKY.parts.neon = (() => { const { K, PAL, noise, smooth, ramp, clamp, lerp, hash
     for (const q of FOLDS) { const X = (c - q[0] * L.cols) / q[2] / (L.phone ? .8 : 1), Y = (r - L.wl + q[1] * L.U / PY) / q[3], d = X * X + Y * Y; if (d < 6) a += q[4] * (L.phone ? .55 : 1) * Math.exp(-d); } return a; };
   const bank = (u, h, n) => { let d = 0; bank.v = 9; for (const q of BANKS) { const X = (u - q[0]) / q[2]; if (X > 1.2 || X < -1.2) continue; const Y = h - q[1] - q[5] * (u - q[0]) + 13 * (n - .5), V = Y / (Y < 0 ? q[3] : q[4]), e = q[6] * (1.25 - X * X - V * V * (V < 0 ? .9 : .55)); if (e > d) { d = e; bank.v = V; } } return clamp(d * (.18 + 1.5 * smooth(.26, .72, n)) - .1 + .5 * (n - .5)); };
   const field = (L, c, r, t) => {
-    const p = (c * PX + 3 - L.cx) / L.U, h = (L.wl - r - .5) * PY / L.U, u = (c + .5) / L.cols, x = c + t * .05 + 200, y = r - L.wl + 110;
+    const p = (c * PX + 3 - L.cx) / L.U, h = (L.wl - r - .5) * PY / L.U, u = (c + .5) / L.cols, x = c + t * .14 + 200, y = r - L.wl + 110;
     const a = psi(L, c, r, x, y), ax = psi(L, c + 1, r, x + 1, y) - a, ay0 = psi(L, c, r + 1, x, y + 1) - a, ay = Math.abs(ay0) < .2 ? (ay0 < 0 ? -.2 : .2) : ay0;
     F.p = p; F.h = h; F.u = u; F.x = x; F.slope = -ax / ay;
     const q = a / SP, k = Math.floor(q), g = Math.max(.35, Math.hypot(ax, ay)); F.k = k; F.off = (k + .5 - q) * SP / (ay < 0 ? -g : g); F.hit = Math.abs(F.off) < .52 ? 1 : 0;
@@ -99,12 +99,12 @@ SKY.parts.neon = (() => { const { K, PAL, noise, smooth, ramp, clamp, lerp, hash
     for (let c = 2 + r() * 3 | 0; c < cols - 1; c += 3 + r() * 7 | 0) { const z = r(), hue = z < .45 ? PAL.ice : z < .74 ? PAL.blue : z < .9 ? PAL.red : PAL.warm, tall = r() < .3, y = tall ? b - 1 : b; S.put(c, y, tall ? 'o' : r() < .5 ? '*' : 'o', hue[4]); if (tall) S.put(c, b, '|', [50, 60, 110]); K.halo(g, c * PX + 3, y * PY + 4, 15 + r() * 10, 11, hue[3], .55); const f = .7 + r(), ph = r() * 6; S.light(c, y, t => .86 + .16 * Math.sin(t * f + ph)); }
     ferry(g, S); };
   const ferry = (g, S) => { const { L } = S, b = L.wl - 1, art = [
-      "      _.[=].|_      ",
+      "      _[=]_|_      ",
       "   /#=##=##=##=#\\   ",
       "  |:o:oo:oo:oo:o:|  ",
       "  \\==============/  "], n = art[0].length, c0 = Math.min(L.cols - n, Math.round(L.X(L.phone ? 24 : 110) / PX)), W = [214, 230, 255], D = [96, 128, 200], G = [255, 232, 196];
-    K.rect(g, (c0 + 1) * PX, (b - 4) * PY, (n - 2) * PX, 5 * PY, '#0a1236'); for (let q = 1; q < n - 1; q++) S.put(c0 + q, b - 4, ' ', D);
-    art.forEach((s, y) => { const r = b - 3 + y; for (let q = 0; q < n; q++) { const ch = s[q], edge = q === 0 || q === n - 1; if (edge) continue; const lit = ch === '#' || ch === 'o'; S.put(c0 + q, r, ch, y === 3 ? [58, 96, 214] : lit ? (hash(q >> 1, y, 4) < .4 ? G : [190, 222, 255]) : ch === '=' || ch === ':' ? D : W); if (lit) { const ph = hash(q, y) * 6; S.light(c0 + q, r, t => .93 + .09 * Math.sin(t * .8 + ph)); } } }); };
+    art.forEach((s, y) => { const i = s.search(/\S/), k = s.trimEnd().length; K.rect(g, (c0 + i) * PX, (b - 3 + y) * PY, (k - i) * PX, PY, '#0a1236'); });
+    art.forEach((s, y) => { const r = b - 3 + y; for (let q = 0; q < n; q++) { const ch = s[q], edge = ch === ' '; if (edge) continue; const lit = ch === '#' || ch === 'o'; S.put(c0 + q, r, ch, y === 3 ? [58, 96, 214] : lit ? (hash(q >> 1, y, 4) < .4 ? G : [190, 222, 255]) : ch === '=' || ch === ':' ? D : W); if (lit) { const ph = hash(q, y) * 6; S.light(c0 + q, r, t => .93 + .09 * Math.sin(t * .8 + ph)); } } }); };
   // the dark itself: deep navy rising to the roofs on the left, wine on the right, a faint blue even at the top
   const night = S => { const { L } = S; for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) { const i = (r * L.cols + c) * 3, u = c / L.cols, w = r >= L.wl, h = w ? (r - L.wl) / (L.rows - L.wl) : 1 - r / L.wl, m = smooth(.38, .8, u + .12 * (noise(c * .02 + 3, r * .05) - .5)), k = w ? .30 + .3 * Math.exp(-h * 4) : .16 + 1 * Math.pow(1 - h, 1.7) * (.7 + .6 * noise(c * .025 + 9, r * .07 + 4)), q = quiet(L, c, (L.wl - r) * PY / L.U), e = k * (w ? 1 : .35 + .65 * q);
       if (!w && !S.sky[r * L.cols + c]) continue; S.air[i] += lerp(4, 30, m) * e; S.air[i + 1] += lerp(10, 5, m) * e; S.air[i + 2] += lerp(48, 24, m) * e; } };

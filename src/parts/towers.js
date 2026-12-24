@@ -31,7 +31,7 @@ SKY.parts.towers = (() => {
   // a window's own slow clock: long on, a soft fade, sometimes off
   const live = (c, r) => { const p = 5 + 10 * hash(c, r, 31), ph = hash(c, r, 32), soft = hash(c, r, 33) < .5; S.light(c, r, t => { const w = .5 + .5 * Math.cos((t / p + ph) * 6.2832); return .22 + .9 * (soft ? smooth(.05, .95, w) : smooth(.42, .58, w)); }); };
   // one window: a letter in ink and the same light in the paint under it, so it glows
-  const win = (c, r, ch, hue, l, o = {}) => { if (!put(c, r, ch, tone(hue, l))) return; rect(g, c * PX + .5, r * PY + 1.5, PX - 1, PY - 3, tone(hue, l * .62)); if (hash(c, r, 71) < (o.live == null ? .045 : o.live)) live(c, r); };
+  const win = (c, r, ch, hue, l, o = {}) => { if (!put(c, r, ch, tone(hue, l))) return; rect(g, c * PX + .5, r * PY + 1.5, PX - 1, PY - 3, tone(hue, l * .62)); if (hash(c, r, 71) < (o.live == null ? .1 : o.live)) live(c, r); };
   const beacon = (c, r, o) => { if (F < 2 && taken[r * L.cols + c]) return; const p = 4 + 3 * hash(c, r, 5), ph = hash(c, r, 6); if (!put(c, r, '*', tone(RED, 150))) return; rect(g, c * PX + 1, r * PY + 2, 4, 5, tone(RED, 105)); S.light(c, r, t => .4 + .75 * Math.pow(.5 + .5 * Math.cos((t / p + ph) * 6.2832), 4)); };
   const mast = (c, r0, r1, hue, l, ch = '|') => { for (let r = r0; r < r1; r++) put(c, r, ch, tone(hue, l * (.7 + .3 * (r - r0) / Math.max(1, r1 - r0)))); };
   // a window-cleaning arm on a roof
@@ -216,16 +216,16 @@ SKY.parts.towers = (() => {
     } },
     blade: { full: o => { o.top = u => 26 * Math.pow(u, 1.5); tower(o.b, Object.assign(o, { hue: BLUE, l: 66, form: 'round', floors: .35, wash: .7, rim: 210, edge: 2.4, weave: 'floors' })); P.punch(o, { lit: .3, ch: '=', sx: 1, from: 5 }); beacon(o.c0, o.r0 - 1); } },
     skytower: { full: o => {
-      const w = o.c1 - o.c0, at = h => Math.round(L.Y(h) / PY); tower(o.b, Object.assign(o, { weave: 'columns', hue: NAVY, l: 34, form: 'round', floors: .3, rim: 60, wash: 0 }));
+      const w = o.c1 - o.c0, at = h => Math.round(L.Y(h) / PY); tower(o.b, Object.assign(o, { weave: 'columns', hue: NAVY, l: 46, tone: 1, split: .2, floors: .3, rim: 60, wash: .1 }));
       const a = o.c0 + 1, z = o.c1 - 2; for (let r = o.r0 + 3; r < o.r1; r++) for (const c of [a, z]) { rect(g, c * PX + 2, r * PY, 2, PY, tone(ICE, c === a ? 95 : 60)); put(c, r, '|', tone(NAVY, (c === a ? 130 : 85))); }
-      P.punch(o, { lit: .34, ch: '-', sx: 1, sy: 2, from: 5, z: .4 });
+      P.punch(o, { lit: .5, ch: '#', sx: 1, sy: 3, from: 4, z: .5, hue: BLUE }); for (let r = o.r0; r < o.r1; r++) if (o.inside(o.c1 - 1, r)) put(o.c1 - 1, r, 'H', tone(BLUE, 74));
       for (const h of [38, 50, 62]) { const r = at(h); for (let c = o.c0; c < o.c1; c++) { win(c, r, '=', RED, 160, { live: 0 }); rect(g, c * PX, (r - 1) * PY, PX, PY, tone(NAVY, 12)); } glow(g, o.X + o.W / 2, (r + .5) * PY, o.W, 26, PAL.red[3], .5); }
-      for (let c = o.c0; c < o.c1; c++) { rect(g, c * PX, o.r0 * PY, PX, 3 * PY, tone(NAVY, 9)); put(c, o.r0, '_', tone(RED, 130)); put(c, o.r0 + 1, (c - o.c0) % 2 ? ' ' : '|', tone(NAVY, 120)); put(c, o.r0 + 2, '=', tone(RED, 110)); } beacon(o.c0, o.r0 - 1, { size: 18 }); beacon(o.c1 - 1, o.r0 - 1, { size: 18 });
+      for (let c = o.c0; c < o.c1; c++) { rect(g, c * PX, o.r0 * PY, PX, 3 * PY, tone(NAVY, 9)); put(c, o.r0, '_', tone(RED, 130)); put(c, o.r0 + 1, (c - o.c0) % 2 ? ':' : '|', tone(NAVY, 120)); put(c, o.r0 + 2, '=', tone(RED, 110)); } beacon(o.c0, o.r0 - 1, { size: 18 }); beacon(o.c1 - 1, o.r0 - 1, { size: 18 });
     } },
     // the Rogers Centre
     stadium: { full: (o, b) => {
-      const U = L.U, x0 = L.X(b.x + 1.2 - b.w / 2), x1 = L.X(b.x + 1.2 + b.w / 2), W = x1 - x0, foot = Math.round(L.Y(8.4) / PY) * PY, top = L.Y(b.h - .4), H = foot - top;
-      const arc = (a, z, h, peak = .46) => { const p = []; for (let i = 0; i <= 48; i++) { const u = i / 48, d = u < peak ? (peak - u) / peak : (u - peak) / (1 - peak); p.push([lerp(a, z, u), foot - h * (1 - Math.pow(d, 2.5))]); } return p; };
+      const U = L.U, x0 = L.X(b.x + 1.2 - b.w / 2), x1 = L.X(b.x + 1.2 + b.w / 2), W = x1 - x0, foot = Math.round(L.Y(8.4) / PY) * PY, top = L.Y(b.h + .3), H = foot - top;
+      const arc = (a, z, h, peak = .46) => { const p = []; for (let i = 0; i <= 48; i++) { const u = i / 48, d = u < peak ? (peak - u) / peak : (u - peak) / (1 - peak); p.push([lerp(a, z, u), foot - h * (1 - Math.pow(d, 1.95))]); } return p; };
       const out = arc(x0, x1, H), hAt = x => { for (let i = 1; i < out.length; i++) if (x <= out[i][0]) return lerp(out[i - 1][1], out[i][1], (x - out[i - 1][0]) / (out[i][0] - out[i - 1][0])); return foot; };
       clear((c, r) => { const x = (c + .5) * PX, y = (r + .6) * PY; return x > x0 && x < x1 && y > (y > foot ? foot : hAt(x)); });
       // base: dark concrete with a run of tall blue windows
@@ -241,8 +241,8 @@ SKY.parts.towers = (() => {
       const hOf = (p, x) => { for (let i = 1; i < p.length; i++) if (x <= p[i][0]) return x < p[0][0] ? 1e9 : lerp(p[i - 1][1], p[i][1], (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return 1e9; };
       for (let c = Math.floor(x0 / PX); c <= x1 / PX; c++) { const x = c * PX + 3, o = hOf(out, x), m = hOf(mid, x), q = hOf(inn, x), sl = (hOf(out, x + PX) - hOf(out, x - PX)) / 2 / PY, sm = (hOf(mid, x + PX) - hOf(mid, x - PX)) / 2 / PY;
         for (let r = Math.floor(o / PY); r < foot / PY; r++) { const y = r * PY + 5; if (y < o - 3) continue; const u = (x - x0) / W, sun = .72 + .5 * Math.exp(-Math.pow((u - .4) / .3, 2));
-          if (r === Math.floor((o + 1) / PY) || y < o + 6) put(c, r, Math.abs(sl) < .3 ? '"=_'[clamp((o - r * PY) / 3 | 0, 0, 2)] : sl < 0 ? '/' : '\\', tone(ICE, 190 * sun));
-          else { const q = Math.floor((y - o - 6) / PY), lip = q % 2 === 1, e = [128, 58, 104, 40, 78, 30][Math.min(5, q)] * sun; put(c, r, Math.abs(sl) < .34 ? (lip ? '-' : '#=='[Math.min(2, q)]) : lip ? (sl < 0 ? '/' : '\\') : (sl < 0 ? '/' : '\\'), tone(lip ? BLUE : q ? ICE : BLUE, e)); } } }
+          if (r === Math.floor((o + 1) / PY) || y < o + 6) put(c, r, Math.abs(sl) < .5 ? '"=_'[clamp((o - r * PY) / 3 | 0, 0, 2)] : sl < 0 ? '/' : '\\', tone(ICE, 190 * sun));
+          else { const q = Math.floor((y - o - 6) / PY), lip = q % 2 === 1, e = [128, 58, 104, 40, 78, 30][Math.min(5, q)] * sun; put(c, r, Math.abs(sl) < .5 ? (lip ? '-' : '#=='[Math.min(2, q)]) : lip ? (sl < 0 ? '/' : '\\') : (sl < 0 ? '/' : '\\'), tone(lip ? BLUE : q ? ICE : BLUE, e)); } } }
       line(g, [[x0 - 4, foot + 1], [x1 + 4, foot + 1]], '#02040c', 3.4); line(g, [[x0, foot + 4], [x1, foot + 4]], tone(BLUE, 150), 2.2);
       const rr = Math.floor(foot / PY) + 1, ca = Math.round(x0 / PX), cz = Math.round(x1 / PX); for (const [a, n] of [[ca + 3, 5], [cz - 9, 5]]) for (let i = 0; i < n; i++) win(a + i, rr, '=', RED, 165 - 8 * i, { live: .1 });
       const A = Math.round(lerp(ca, cz, .36)), B = Math.round(lerp(ca, cz, .66)); for (let r = rr + 1; r < Math.min(rr + 3, L.wl - 1); r++) for (let c = A; c < B; c++) if ((c - A) % 4 !== 3) win(c, r, 'H', BLUE, r === rr + 1 ? 150 : 110); for (let c = ca + 1; c < cz; c++) if (c < A - 1 || c > B) { if (hash(c, 2, 8) < .3) put(c, rr + 2, hash(c, 3, 8) < .3 ? '"' : '.', tone(hash(c, 4, 8) < .2 ? WARM : NAVY, 120)); }
