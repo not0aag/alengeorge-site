@@ -11,11 +11,14 @@ SKY.dayLand = (() => {
   const FLOWERS = [[176, 48, 50], [184, 132, 44], [166, 62, 112], [182, 130, 118]];
   const LAWN = [[40, 88, 30], [54, 98, 30], [34, 76, 32]], MEADOW = [[86, 98, 34], [62, 88, 34]], PATH = [178, 150, 106], SAND = [170, 146, 100], WALL = [140, 128, 108], EARTH = [44, 40, 28], REED = [38, 66, 28], BARK = [92, 66, 44], WOOD = [128, 98, 68], IRON = [66, 72, 74];
   const GROUND = 1, LEAF = 2, THING = 3, WET = 4;
+  // by day only, all on open lawn: low round bushes [x, y, half width in metres], flower beds in even rows with a green border, benches that look at the city
+  const BUSHES = [[-59, -28.6, 5], [-47, -30.6, 4], [18.5, -36.2, 4], [141, -37.2, 4.5], [146.5, -37.8, 3], [178, -44.6, 5], [90, -52.6, 4.5], [-12, -51.2, 3.6]], BEDS = [[32.5, -40.2, 6, 0], [-4, -57.6, 7, 1], [80.5, -55.4, 6.5, 2], [150, -45.6, 7, 0]], BENCHES = [[134, -40.2], [24, -37.6], [98, -39.4]];
+  const BLOOM = [[[226, 58, 60], [240, 186, 52]], [[214, 84, 160], [236, 214, 206]], [[236, 170, 44], [206, 56, 66]]];
   const inside = (P, a, o) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [y1, x1] = P[i], [y2, x2] = P[j]; if ((y1 > a) !== (y2 > a) && o < (x2 - x1) * (a - y1) / (y2 - y1) + x1) k = !k; } return k; };
   const mix = (a, b, k) => [0, 1, 2].map(j => lerp(a[j], b[j], k));
   // the sideways place of a ground point; Z comes with it
   const right = (a, o) => (o - SKY.EYE.lon) * KX * Math.cos(VIEW * RAD) - (a - SKY.EYE.lat) * KY * Math.sin(VIEW * RAD);
-  const init = S => { L = S.L; C = S.C; I = SKY.parts.island; const { cols, rows, wl } = L, n = cols * rows; W = { A: new Float32Array(n * 3), O: new Float32Array(n * 3), cls: new Uint8Array(n), N: new Float32Array(n * 4), leaf: new Set(), list: null, shade: new Float32Array(n), under: new Float32Array(n), Z: new Float64Array(rows), kx: new Float64Array(rows), x0: new Float64Array(rows), cast: [], trunk: new Set(), house: [] };
+  const init = S => { L = S.L; C = S.C; I = SKY.parts.island; const { cols, rows, wl } = L, n = cols * rows; W = { A: new Float32Array(n * 3), O: new Float32Array(n * 3), cls: new Uint8Array(n), N: new Float32Array(n * 4), leaf: new Set(), list: null, shade: new Float32Array(n), under: new Float32Array(n), Z: new Float64Array(rows), kx: new Float64Array(rows), x0: new Float64Array(rows), cast: [], trunk: new Set(), house: [], kind: new Uint8Array(n), dap: new Float32Array(n), stamp: new Map(), bush: new Set() };
     for (let r = wl; r < rows; r++) { const y = -(r + .5 - wl) / C.v - SKY.SHORE, x = c => (c + .5 - L.cx / 6) / C.u, p = SKY.ground(x(0), y), q = SKY.ground(x(100), y); W.Z[r] = p[2]; W.x0[r] = right(p[0], p[1]); W.kx[r] = (right(q[0], q[1]) - W.x0[r]) / 100; }
     for (const [c, r] of S.leaves || []) if (c >= 0 && c < cols && r >= 0 && r < rows) W.leaf.add(r * cols + c);
     const deep = z => { let b = wl; for (let r = wl; r < rows - 1; r++) if (Math.abs(W.Z[r] - z) < Math.abs(W.Z[b] - z)) b = r; return Math.abs(W.Z[b] - W.Z[Math.min(rows - 1, b + 1)] || 5); }; // metres of ground one row covers there
@@ -27,28 +30,36 @@ SKY.dayLand = (() => {
       for (let r = Math.max(wl, Math.floor(r1 - H * 1.1)); r <= Math.min(rows - 1, r1); r++) for (let c = Math.max(0, Math.floor(c0 - B * .62)); c <= Math.min(cols - 1, c0 + B * .62); c++) { const i = r * cols + c; if (!W.leaf.has(i)) continue; const X = (c - c0) / B, Y = (r1 - r) / H; let f = null;
         for (const o of heaps) { const ex = (X - o[0]) / o[2], ey = (Y - o[1]) / o[3], d = ex * ex + ey * ey; if (d < 1.05) f = [ex, ey, d]; }
         let gx = X / .5, gy = (Y - .6) / .42; const gd = Math.hypot(gx, gy); if (gd > .97) { gx *= .97 / gd; gy *= .97 / gd; } const gz = Math.sqrt(1 - gx * gx - gy * gy); let nx = gx, ny = gy, nz = gz, ao = .72; if (f) { const m = Math.min(1, f[2]); nx = gx * .5 + f[0] * .55; ny = gy * .5 + f[1] * .55; nz = gz * .5 + .55 * Math.sqrt(1 - m); ao = lerp(1, .74, m * m * (f[1] < 0 ? 1 : .3)); }
-        if (kind === 2 && Y < .5 && !f) { nx = gx * .6; ny = .25; nz = .8; ao = .86; } const e = Math.hypot(nx, ny, nz) || 1, q = i * 4; W.N[q] = nx / e; W.N[q + 1] = ny / e; W.N[q + 2] = nz / e; W.N[q + 3] = ao * lerp(.66, 1, smooth(.25, .75, Y)); } }
+        if (kind === 2 && Y < .5 && !f) { nx = gx * .6; ny = .25; nz = .8; ao = .86; } const e = Math.hypot(nx, ny, nz) || 1, q = i * 4; W.kind[i] = kind; W.N[q] = nx / e; W.N[q + 1] = ny / e; W.N[q + 2] = nz / e; W.N[q + 3] = ao * lerp(.66, 1, smooth(.25, .75, Y)); } }
+    for (let i = wl * cols; i < n; i++) W.dap[i] = hash(i % cols >> 1, i / cols | 0, 57) < .24 ? .55 : 1; // specks of sun on the shaded grass
+    const stamp = (c, r, a, x) => { if (c >= 0 && c < cols && r >= wl && r < rows) W.stamp.set(r * cols + c, [a, x]); };
+    for (const [x, y, m] of BUSHES) { const t = I.spot(S, x, y), B = Math.max(3, m * t.mc), H = Math.max(2, 2.6 * t.mr), g = SKY.ground(x, y), c0 = Math.round(t.c), r1 = Math.round(t.r); W.cast.push({ X: right(g[0], g[1]), Z: g[2], h: 2, a: m, v: 1.8, dz: deep(g[2]), k: .7 });
+      for (let r = r1 - Math.ceil(H); r <= r1; r++) for (let c = Math.floor(c0 - B); c <= c0 + B; c++) { if (c < 0 || c >= cols || r < wl || r >= rows) continue; const X = (c - c0) / B, Y = (r1 - r + .3) / H, d = X * X * (1 + .5 * hash(x | 0, c > c0)) + Y * Y * .9; if (d > 1.06) continue; const i = r * cols + c, nz = Math.sqrt(Math.max(.05, 1 - Math.min(1, d))), e = Math.hypot(X, Y, nz), q = i * 4; W.bush.add(i); W.kind[i] = 3; W.N[q] = X / e; W.N[q + 1] = Y / e; W.N[q + 2] = nz / e; W.N[q + 3] = lerp(.7, 1, smooth(0, .7, Y)); } }
+    for (const [x, y, m, k] of BEDS) { const t = I.spot(S, x, y), B = Math.max(4, Math.round(m * t.mc * .62)), c0 = Math.round(t.c), r0 = Math.round(t.r); for (let j = -2; j <= 1; j++) for (let d = -B; d <= B; d++) { const w = B - (j === -2 || j === 1 ? 2 : 0), a = Math.abs(d); if (a > w) continue; const rim = j === -2 || j === 1 || a > w - 1; stamp(c0 + d, r0 + j, rim ? [30, 82, 34] : (d + B) % 5 === 4 ? [40, 96, 38] : BLOOM[k][j + 1], rim ? .8 : 1); } }
+    for (const [x, y] of BENCHES) { const t = I.spot(S, x, y), c0 = Math.round(t.c), r0 = Math.round(t.r); for (let d = -2; d <= 2; d++) { stamp(c0 + d, r0 - 1, WOOD, 1.25); stamp(c0 + d, r0, Math.abs(d) === 2 ? IRON : [26, 58, 24], .8); } }
     const box = (a, o, w, d, h, k = 1) => { const g = SKY.see(a, o, 0); W.cast.push({ X: right(a, o), Z: g[2], h: h * .8, a: w * .56, b: d * .8, v: h * .8, dz: deep(g[2]), k }); };
     for (const [a_, o_, w, d, h, roof] of HOUSES) { const [a, o] = a_ ? [a_, o_] : SKY.ground(176, -54.6); box(a, o, w, d, h); const g = SKY.see(a, o, 1), m = SKY.size(1, g[2]), c = L.col(g[0]), r = L.row(g[1]), H = Math.max(3, Math.round(h * m * C.v)), rf = Math.max(1, Math.round(H * .42)); W.house.push([c - w * m * C.u * .5 - 3, c + w * m * C.u * .5 + 3, Math.round(r) - H + 1, Math.round(r) - H + 1 + rf, roof, Math.round(r)]); }
     for (const [x, y, w, d, h, k] of [[114, -57.6, 13, 13, 8, 1], [157.5, -57.4, 7, 5, 6, .9], [132.6, -55.6, 14, 2, 15, .4], [36, -59, 13, 3, 1.6, .7]]) { const g = SKY.ground(x, y); box(g[0], g[1], w, d, h, k); } };
 
   const lawn = (c, r, a, o, X, Z) => { // calm tones: broad patches, soft mowing lines that run away from us, tufts only in the meadow
     const wide = noise(X / 46 + 7, Z / 70 + 3), mow = Math.sin((X * .94 + Z * .24) * Math.PI / 7.5), S0 = smooth(-.45, .45, mow) - .5; let m = 0; for (let j = 0; j < 5; j++) { const u = (hash(j, 1) - .5) * 16 + (noise(X / 11, Z / 15 + j) - .5) * 22, v = (hash(j, 2) - .5) * 22, A = a + v / KY, O = o + u / KX; if (inside(I.G.meadowN, A, O) || I.G.meadowC && inside(I.G.meadowC, A, O)) m += .2; }
-    let q = mix(LAWN[2], LAWN[1], smooth(.2, .8, wide)); q = mix(q, LAWN[0], .4); const cut = smooth(.3, .55, noise(X / 60 + 40, Z / 80)) * (1 - m); let k = 1 + .3 * S0 * cut + .06 * (hash(c, r, 13) - .5);
+    let q = mix(LAWN[2], LAWN[1], smooth(.2, .8, wide)); q = mix(q, LAWN[0], .4); const cut = smooth(.3, .55, noise(X / 60 + 40, Z / 80)) * (1 - m); let k = 1 + .44 * S0 * cut + .06 * (hash(c, r, 13) - .5);
     if (m > 0) { const t = noise(X / 9, Z / 13), tuft = smooth(.55, .8, t); q = mix(q, mix(MEADOW[1], MEADOW[0], tuft), m); k *= lerp(1, .84 + .3 * tuft + .16 * (hash(c, r, 14) - .5), m); }
     return [q, k]; };
 
   // called once per land cell when the scene is built. c, r cell; code the letter of the night picture; R, G, B its colour. -> [colour, kind, brightness]
   const skin = (S, i, c, r, code, R, G, B) => { const { cols, rows, wl } = L, y = (r - wl) / (rows - wl), m = Math.max(R, G, B, 1), tag = C.tags[i], far = lerp(1.04, .74, y), chr = String.fromCharCode(code); let a, kind = 'grass', x = far, cls = GROUND;
     const X = W.x0[r] + W.kx[r] * c, Z = W.Z[r], g = SKY.ground((c + .5 - L.cx / 6) / C.u, -(r + .5 - wl) / C.v - SKY.SHORE), green = () => { const o = lawn(c, r, g[0], g[1], X, Z); a = o[0]; x *= o[1]; const p = i - cols; if (C.tags[p] === 5 && S.still.code[p] === 58 && S.still.ink[p * 3] > S.still.ink[p * 3 + 2] && Math.abs(noise(X / 15 + 3, 1) - .5) > .23) { const u = Math.round(X / 34) * 7; a = hash(c, r, 41) < .5 ? FLOWERS[(hash(u, 5) * 3 | 0) + (hash(c, r, 43) < .2 ? 1 : 0)] : [34, 78, 28]; x = far * .9; } };
-    if (W.leaf.has(i)) { cls = LEAF; kind = 'leaf'; a = mix([48, 104, 34], [62, 108, 32], noise(c / 13, r / 9)); x = far * (.94 + .16 * hash(c, r, 12)); }
+    const st = W.stamp.get(i), free = tag === 5 && (code === 32 || G > R && G > B);
+    if (W.leaf.has(i) || W.bush.has(i) && free) { const k = W.kind[i]; cls = LEAF; if (k < 3) kind = 'leaf'; a = mix([[44, 100, 32], [30, 90, 44], [80, 118, 36], [40, 88, 34]][k], [[66, 112, 32], [42, 98, 42], [104, 128, 40], [56, 100, 36]][k], noise(c / 13, r / 9)); x = far * (.8 + .2 * hash(c, r, 12) + .26 * noise(c / 2.6, r / 1.4 + 30)); }
+    else if (st && free) { a = st[0]; x = far * st[1] * .88; } // still grass in the letters it takes, so late in the evening the lawn is whole again
     else if (code === 32 && W.house.some(b => c > b[0] + 2 && c < b[1] - 2 && r >= b[3] && r <= b[5])) { cls = THING; kind = 'slab'; a = WALL; }
-    else if (code === 32 && !I.isLand(g[0], g[1])) { cls = WET; kind = 'slab'; a = [16, 62, 78]; let u = 0; for (let j = 1; j < 5; j++) if (S.land[i - j * cols] && S.still.code[i - j * cols] === 61 && C.tags[i - j * cols] !== 5) u = 1; W.under[i] = u ? .16 : .34; }
+    else if (code === 32 && !I.isLand(g[0], g[1])) { cls = WET; kind = 'slab'; a = [16, 62, 78]; let u = 0; for (let j = 1; j < 5; j++) if (S.land[i - j * cols] && S.still.code[i - j * cols] === 61 && C.tags[i - j * cols] !== 5) u = 1; W.under[i] = u ? .16 : .5; }
     else if (code === 32) green();
     else if (tag === 5 && chr === '|') { a = IRON; kind = 'metal'; cls = THING; }
     else if (tag === 5 && G > R && G > B) green();
     else if (tag === 5 && R > B) { a = PATH; kind = 'slab'; x *= .7 + .1 * noise(c / 5, r); }
-    else if (tag === 5 && chr === '-') { a = EARTH; }
+    else if (tag === 5 && chr === '-') { const v = noise(c / 6, r * .7 + 20); a = mix(EARTH, [82, 112, 42], smooth(.42, .6, v)); x *= 1 + .25 * hash(c, r, 15); } // reeds in clumps along the lagoon
     else if (tag === 5) { const up = i - cols, open = r <= wl + 1 || first(S, c, r); a = open ? mix(REED, SAND, .25 + .75 * smooth(.35, .62, noise(X / 38, 5))) : REED; kind = open ? 'slab' : 'grass'; x *= open ? .68 : .9; }
     else { cls = THING; const lo = Math.min(R, G, B), h = W.house.find(b => c >= b[0] && c <= b[1] && r >= b[2] && r < b[3]); kind = 'glass';
       if (W.trunk.has(i) && '|\\/'.includes(chr)) { a = BARK; kind = 'stone'; } else if (h) { a = h[4]; kind = 'slab'; } else if (chr === '|' && m < 150 && lo > m * .5) { a = WOOD; kind = 'stone'; } else a = [R, G, B].map(v => v / m * (lo > m * .72 ? 164 : 188)); }
@@ -75,10 +86,10 @@ SKY.dayLand = (() => {
     for (let k = 0; k < list.length; k++) { const i = list[k], q = i * 3, t = cls[i], R = A[q], Gr = A[q + 1], B = A[q + 2];
       if (t === WET) { const u = W.under[i]; D[q] = l.water[0] * u; D[q + 1] = l.water[1] * u; D[q + 2] = l.water[2] * u * 1.2; continue; }
       const li = (R + 2 * Gr + B) * .25;
-      if (t === LEAF) { const p = i * 4, nx = N[p], ny = N[p + 1], nz = N[p + 2], ao = N[p + 3]; let s = nx * sx * ca + ny * sa - nz * sz * ca; s = s * .8 + .2; if (s < .1) s = .1 * Math.exp(4 * (s - .1)); s *= ao * 1.16; const u = (.68 + .34 * ny) * ao, e = Math.max(0, nx * sx * .8 + ny * .55 + .05) * (1 - nz) * rim;
+      if (t === LEAF) { const p = i * 4, nx = N[p], ny = N[p + 1], nz = N[p + 2], ao = N[p + 3]; let s = nx * sx * ca + ny * sa - nz * sz * ca; s = s * .8 + .2; if (s < .1) s = .1 * Math.exp(4 * (s - .1)); s *= ao * 1.3; const u = (.8 + .3 * ny) * ao, e = Math.max(0, nx * sx * .8 + ny * .55 + .05) * (1 - nz) * rim;
         D[q] = R * (soft[0] * u + sun[0] * s) + li * base[0] * u + glow[0] * e; D[q + 1] = Gr * (soft[1] * u + sun[1] * s) + li * base[1] * u + glow[1] * e; D[q + 2] = B * (soft[2] * u * 1.1 + sun[2] * s) + li * base[2] * u + glow[2] * e; continue; }
       if (t === THING) { const w = dusk * .1; D[q] += li * (base[0] + glow[0] / 255 * w * 3); D[q + 1] += li * (base[1] + glow[1] / 255 * w * 3); D[q + 2] += li * base[2]; if (day > 0) { const h = .16 * day * ca; D[q] += R * sun[0] * h; D[q + 1] += Gr * sun[1] * h; D[q + 2] += B * sun[2] * h; } continue; }
-      const f = shade[i], s = 1 - f, u = 1 - f * .3, e = li * li / 95; D[q] = R * (soft[0] * u + G[0] * s) + e * base[0] * 1.5; D[q + 1] = Gr * (soft[1] * u + G[1] * s) + e * base[1] * 1.5; D[q + 2] = B * (soft[2] * u + G[2] * s) + e * base[2] * 1.5; }
+      const f = shade[i] * W.dap[i], s = 1 - f, u = 1 - f * .3, e = li * li / 95; D[q] = R * (soft[0] * u + G[0] * s) + e * base[0] * 1.5; D[q + 1] = Gr * (soft[1] * u + G[1] * s) + e * base[1] * 1.5; D[q + 2] = B * (soft[2] * u + G[2] * s) + e * base[2] * 1.5; }
     if (w < 1) for (const i of list) { const q = i * 3; for (let j = 0; j < 3; j++) D[q + j] = D[q + j] * w + O[q + j] * soft[j] * v; } };
   return { init, skin, frame };
 })();
