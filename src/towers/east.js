@@ -22,14 +22,15 @@ SKY.group(K => {
       if (mod(q.f, 2)) return q.face ? ink(q, q.i ? '-' : '=', [160, 166, 200], 1.2) : ink(q, w > .15 ? '=' : '-', w > .15 ? [176, 182, 214] : [112, 120, 160]);
       if (q.edge > 0 || q.face && q.i === 0) return ink(q, ' ', [90, 98, 136]); if (homes(q, { lit: .3, from: 4 })) return; ink(q, w > .75 && !q.face ? '.' : ' ', [120, 128, 166], .8); } });
     beacon(C, B.f1 - 2, B.r0 - 1, .8); top(B, .3, ['__/'], [110, 122, 160]); };
-  // SkyTower: a twelve-sided shaft. Two pale lines run up its folds and lean in above the second belt; the crown is an open ring
+  // SkyTower: a twelve-sided shaft. It narrows by a letter on each side at the third belt and again at the crown, an open ring. Two pale lines run up its folds
   const skytower = () => { const r0 = Math.round(C.ry(Z.sky[2])), foot = C.ry(Z.sky[3]), row = h => Math.round(r0 + (1 - h / 67.7) * (foot - r0)), belts = [38, 50, 62].map(row), rb = row(63.5), lineC = [186, 198, 250];
-    const B = box('sky', { side: -1, sw: .22, fall: .6, seed: 7, top: u => u < .1 || u > .9 ? 1 : 0, shade: q => { const { r, i, n } = q, h = 67.7 * (1 - (r - r0) / (foot - r0)), first = q.col === q.B.c0, last = q.col === q.B.c1 - 1;
+    const W = Math.max(4, Math.round(Z.sky[1] * C.u)), wide = W > 6 ? 2 : 1, inset = r => r < rb ? wide : r < belts[1] && wide > 1 ? 1 : 0, cut = u => { const d = Math.min(Math.floor(u * W), W - 1 - Math.floor(u * W)); return d >= wide ? 0 : d === 1 || wide === 1 ? rb - r0 : belts[1] - r0; };
+    const B = box('sky', { side: -1, sw: .22, fall: 0, seed: 7, top: cut, shade: q => { const { r, i, n } = q, h = 67.7 * (1 - (r - r0) / (foot - r0)), first = q.col === q.B.c0 + inset(r), last = q.col === q.B.c1 - 1 - inset(r);
       if (r < rb) { const up = (r - r0) / (rb - r0), k = q.face ? .5 : .62 + .5 * up;
         if (q.k === 0) return edge(q, first ? '/' : last ? '\\' : '=', [206, 220, 255], q.face ? .7 : 1); if (first || last) return edge(q, first ? '(' : ')', [150, 170, 226], first ? .6 : 1);
-        if ((q.col - q.B.c0) % 3 === 0) return edge(q, '|', [178, 196, 246], k); return edge(q, r - r0 === (rb - r0 >> 1) ? '-' : ' ', [128, 148, 214], k); }
+        if ((q.col - q.B.c0) % 3 === 0 && W > 6) return edge(q, '|', [178, 196, 246], k); return edge(q, r - r0 === (rb - r0 >> 1) ? '-' : ' ', [128, 148, 214], k); }
       if (r === rb) { q.ch = '='; q.c = mul([196, 212, 255], q.face ? .14 : .36); q.glow = q.face ? .4 : .75; return; }
-      const lean = y => Math.min(n - 3 >> 1, Math.round(clamp((67.7 * (1 - (y - r0) / (foot - r0)) - 50) / 12, 0, 1) * n * .24)), a = lean(r), L = a, Rr = (n > 5 ? n - 2 : n - 1) - a, bend = a !== lean(r + 1);
+      const lean = y => Math.min(n - 3 >> 1, Math.round(clamp((67.7 * (1 - (y - r0) / (foot - r0)) - 50) / 12, 0, 1) * n * .24)), a = Math.max(lean(r), q.face ? 0 : inset(r) && 1), L = a, Rr = n > 5 ? n - 2 - (inset(r) ? 0 : 0) - lean(r) : n - 1 - a, bend = a !== lean(r + 1);
       if (belts.includes(r)) { const x = !q.face && (i === L || i === Rr); q.ch = x ? '#' : '='; q.c = mul([190, 204, 255], q.face ? .08 : x ? .34 : .24); q.glow = .5; return; }
       if (q.face) { if (first) return edge(q, '|', [92, 108, 190], .8); return ink(q, mod(q.f, 4) === 1 ? '=' : ' ', [74, 92, 196]); }
       if (i === L) return edge(q, bend ? '/' : '|', lineC); if (i === Rr) return edge(q, bend ? '\\' : '|', lineC);
@@ -68,5 +69,5 @@ SKY.group(K => {
       if (p < fl) { if (deck === slab) return ink(q, '_', [90, 112, 158]); if (homes(q, { lit: .34, from: 1 })) return; return ink(q, mod(deck - slab, 2) ? p % 2 ? '.' : ':' : '-', [58, 84, 140]); }
       if (deck === slab) return edge(q, '=', white, 1.1); if (p === fl || p === step - 1) return edge(q, '|', white, .95); if (homes(q, { lit: .5, from: 1 })) return; ink(q, mod(deck - slab, 2) ? ' ' : (p - fl) % 3 ? '-' : '+', [96, 138, 196]); } });
     art(B.c0 + B.W * .24, B.r0 - 1, ['__'], [170, 180, 206]); art(B.c0 + B.W * .52, B.r0 - 1, ['_n_'], [130, 146, 180]); art(B.c0 + B.W * .92, B.r0 - 1, ['I', 'I'], [120, 92, 92]); doors(B, [.09, .3, .52, .74, .93]); };
-  return { star, prestige, skytower, east };
+  return { star, prestige, skytower: (...a) => K.slim(skytower)(...a), east };
 });

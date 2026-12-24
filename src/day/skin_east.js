@@ -7,18 +7,20 @@
   // CIBC Square: glass cut like a gem. The seams that glow at night are thin silver by day; the facet leaning up holds the bright sky, the one leaning down the dark city, the ones beside them lie between. West tower blue, east tower silver green
   const gem = (id, seam, up, down, side) => p => { const m = at(p, id); if (p.way === 3 || p.f < 1) return [1.05, seam, .08]; if (p.way === 1) return [p.f % 2 ? .74 : .86, side, .1];
     if (p.lamp && on(p, '*/\\')) { m.n++; m.last = p.night === 42 ? (p.x < p.w * .3 ? 92 : 1) : p.night; return [.86, seam, .08]; } if (p.way === 2) return [on(p, '|') ? 1.05 : .8, on(p, '|') ? seam : side, .1]; if (on(p, 'I|')) return [.95, seam, .08];
-    const k = m.n === 1 && m.last === 47 ? 0 : m.n === 1 && m.last === 92 ? 1 : 2; return [p.f % 2 ? .9 : 1.04, [up, down, side][k], [.28, .08, .15][k]]; };
-  K.cibcL = { a: [134, 164, 180], k: G, draw: gem('cibcL', [168, 190, 204], [92, 126, 154], [52, 80, 112], [68, 98, 128]), roof: ({ w }) => block(w * .55, 2, .7) };
-  K.cibcR = { a: [150, 174, 186], k: G, draw: gem('cibcR', [240, 232, 206], [100, 128, 126], [190, 206, 186], [140, 164, 154]) };
+    const k = m.n === 1 && m.last === 47 ? 0 : m.n === 1 && m.last === 92 ? 1 : 2; return [p.f % 2 ? .9 : 1.04, [up, down, side][k], [.12, .05, .09][k]]; };
+  // the same on a narrow tower: one silver line from side to side and back (SKY.zig), bright glass right of it, deep glass left of it
+  const facets = (id, turned, seam, right, left, wide) => p => { if (p.w > 8) return wide(p); if (p.way === 3) return [1.15, seam, .03]; const [e] = SKY.zig(p.x, p.f, p.w, turned); return e === 0 ? [1, seam, .04] : e > 0 ? [p.f % 2 ? .94 : 1.04, right, .08] : [p.f % 2 ? .9 : 1, left, .03]; };
+  K.cibcL = { a: [134, 164, 180], k: G, draw: facets('cibcL', 0, [206, 226, 238], [84, 128, 176], [30, 56, 98], gem('cibcL', [196, 216, 228], [104, 144, 178], [36, 62, 96], [62, 94, 130])), roof: ({ w }) => block(w * .55, 2, .7) };
+  K.cibcR = { a: [150, 174, 186], k: G, draw: facets('cibcR', 1, [252, 246, 226], [158, 182, 172], [66, 92, 92], gem('cibcR', [252, 244, 218], [40, 68, 76], [196, 208, 186], [98, 128, 124])) };
 
   // Scott Street: buff brick in even floors, windows set back between them
   K.scott = { a: [216, 156, 104], k: B, draw: fine('scott', {}, p => p.way === 3 ? [1.2] : wall(p) ? [p.f % 2 ? .72 : 1.02] : p.f % 2 ? [.8, pane, .05] : [.9]) };
 
   // the L Tower: a curved blade of sea-blue glass. The curl on its back is bright, floors are fine pale lines
-  K.ltower = { a: [50, 112, 128], k: G, draw: fine('ltower', { group: [5, [1, .84, 1.06]] }, (p, m) => p.way === 3 || on(p, '/') ? [1, white, .08] : on(p, '|') ? [.86, [200, 220, 216], .08] : on(p, '-=') ? [1.24, null, .1] : [p.f % 2 ? .78 : .92, null, m.u % 5 > 2 ? .3 : .14]) };
+  K.ltower = { a: [50, 112, 128], k: G, draw: (a => p => p.w > 7 ? a(p) : on(p, '/') ? [1.05, white, .05] : on(p, '|') ? [.8, [176, 214, 212], .05] : [p.f % 4 === 1 ? 1.15 : .8, [26, 96, 110], .06])(fine('ltower', { group: [5, [1, .84, 1.06]] }, (p, m) => p.way === 3 || on(p, '/') ? [1, white, .08] : on(p, '|') ? [.86, [200, 220, 216], .08] : on(p, '-=') ? [1.24, null, .1] : [p.f % 2 ? .78 : .92, null, m.u % 5 > 2 ? .15 : .07])) };
 
   // Sky Tower, the tallest at the right: white fins from foot to head, a white belt every few floors, clear dark glass between, so it is a drawn column and never a piece of sky
-  K.sky = { a: [250, 234, 208], k: G, g: .04, draw: p => { if (p.way === 3) return [1.12]; if (p.way === 2) return [on(p, '|=') ? .8 : .56]; if (on(p, '|()')) return [1.02]; if (on(p, '=')) return [.96]; if (on(p, '-')) return [.62, [168, 184, 190], .06]; return [1, p.f % 2 ? [44, 72, 88] : [54, 86, 100], p.x < p.w * .55 ? .22 : .1]; } };
+  K.sky = { a: [250, 234, 208], k: G, g: .04, draw: p => { if (p.way === 3) return [1.12]; if (p.w < 9 && p.night !== 42) { const belt = p.night === 61 && p.lamp; if (belt) return [1.05]; if (p.way === 2) return [p.f % 2 ? .62 : .7, [150, 168, 180], .04]; if (on(p, '|/\\()')) return [1.08]; return [p.f % 2 ? .9 : 1, [32, 60, 82], .05]; } if (p.way === 2) return [on(p, '|=') ? .8 : .56]; if (on(p, '|()')) return [1.02]; if (on(p, '=')) return [.96]; if (on(p, '-')) return [.62, [168, 184, 190], .06]; return [1, p.f % 2 ? [44, 72, 88] : [54, 86, 100], p.x < p.w * .55 ? .22 : .1]; } };
 
   // the Star: warm limestone, deep square windows between piers
   K.star = { a: [232, 188, 130], k: T, g: .03, draw: fine('star', { awn: [90, 132, 120], mech: [.1], par: 1 }, p => p.way === 3 ? [1.15] : on(p, '#H|') && !p.lamp ? [1.02] : wall(p) ? [.9] : p.f % 2 ? [.86, pane, .08] : [.88]), roof: ({ w }) => [...block(w * .4, 2, .75)] };

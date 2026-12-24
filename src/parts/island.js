@@ -23,29 +23,27 @@ SKY.parts.island = (() => {
      the heart empty, and one black cell all round. An edge letter is picked by which ninths of its cell are covered, so the outline is as round as letters allow.
      warm = the side a lamp stands on (-1, 1): its light comes in from below there */
   const crown = (c, r, ch, q, edge) => { (C.S.leaves = C.S.leaves || []).push([c, r, ch, edge ? 1 : 0]); C.tile(c, r, ch, q); };
-  const HEAPS = { maple: [[0, .8, .25, .19], [-.21, .68, .21, .18], [.22, .66, .21, .18], [-.31, .5, .18, .16], [.32, .48, .17, .15], [.03, .5, .27, .21]], poplar: [[0, .87, .22, .13], [-.04, .68, .36, .2], [.05, .47, .44, .22], [-.02, .28, .34, .14]], willow: [[0, .78, .28, .2], [-.25, .66, .23, .19], [.26, .65, .23, .18], [.02, .58, .26, .17]] };
-  const tree = (x, y, h, w, kind = 'maple', warm = 0, s = Math.round(x * 7 + y * 3)) => { const t = spot(x, y), H = h * t.mr, W = w * t.mc, r1 = Math.round(t.r), c0 = Math.round(t.c), will = kind === 'willow', pop = kind === 'poplar', flip = hash(s, 1) < .5 ? -1 : 1, D = deep(r1);
+  const HEAPS = { maple: [[0, .8, .25, .19], [-.21, .68, .21, .18], [.22, .66, .21, .18], [-.31, .5, .18, .16], [.32, .48, .17, .15], [.03, .5, .27, .21]], poplar: [[0, .87, .22, .13], [-.04, .68, .36, .2], [.05, .47, .44, .22], [-.02, .28, .34, .14]], grand: [[0, .87, .24, .13], [-.2, .77, .22, .15], [.21, .76, .22, .15], [-.33, .61, .19, .15], [.34, .59, .19, .15], [0, .67, .24, .17], [-.2, .5, .22, .15], [.2, .47, .22, .15], [-.38, .43, .13, .1], [.38, .41, .13, .1], [.02, .43, .2, .14]] };
+  const tree = (x, y, h, w, kind = 'maple', warm = 0, s = Math.round(x * 7 + y * 3)) => { C.S.trees.push([x, y, h, w, kind]); const t = spot(x, y), H = h * t.mr, W = w * t.mc, r1 = Math.round(t.r), c0 = Math.round(t.c), pop = kind === 'poplar', flip = hash(s, 1) < .5 ? -1 : 1, D = deep(r1);
     const heaps = HEAPS[kind].map(([a, b, p, q], i) => [flip * a * (.9 + .2 * hash(s, i, 1)), b + (.05 * hash(s, i, 2) - .035) * (i ? 1 : .4), p * (.92 + .16 * hash(s, i, 3)), q * (.94 + .12 * hash(s, i, 4))]);
     const hit = (c, r) => { const X = (c - c0) / W, Y = (r1 - r) / H; let f = null; heaps.forEach((o, i) => { const ex = (X - o[0]) / o[2], ey = (Y - o[1]) / o[3], d = ex * ex + ey * ey; if (d > 1.3) return; const k = (pop ? .95 : .87) + (pop ? .1 : .28) * noise(Math.atan2(ey, ex) * 2.6 + 9, s + i * 5.3); if (d < k * k) f = [ex, ey, i, k]; }); return f; }; // the last heap that covers a place is the one in front
     const x0 = Math.floor(c0 - W * .6) - 1, x1 = Math.ceil(c0 + W * .6) + 1, y0 = Math.floor(r1 - H * 1.08) - 1, y1 = Math.min(r1, C.R - 1), nx = x1 - x0 + 1, M = new Map(), of = (c, r) => M.get((r - y0) * nx + c - x0) || 0;
     for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { let m = 0; for (let j = 0; j < 9; j++) if (hit(c + (j % 3 - 1) / 3, r + ((j / 3 | 0) - 1) / 3)) m |= 1 << j; if (m) M.set((r - y0) * nx + c - x0, m); }
     for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) if (!of(c, r) && (of(c - 1, r) || of(c + 1, r) || of(c, r + 1) || of(c, r - 1) && r < r1 - H * .1)) hush(c, r);
     // the trunk forks just under the leaves
-    const fork = Math.round(r1 - H * .3), bark = warm ? [112, 82, 58] : [78, 66, 60]; for (let r = Math.round(r1 - H * .4); r <= y1; r++) { if (pop && r < r1 - H * .14) continue; C.tile(c0, r, '|', mul(bark, deep(r))); if (t.mc > 1.7 && !pop) C.tile(c0 + 1, r, '|', mul([40, 34, 36], deep(r))); } if (!will && !pop && H > 8) { C.tile(c0 - 1, fork, '\\', mul(bark, .7 * D)); C.tile(c0 + (t.mc > 1.7 ? 2 : 1), fork, '/', mul(bark, .7 * D)); }
+    const fork = Math.round(r1 - H * .3), bark = warm ? [112, 82, 58] : [78, 66, 60]; for (let r = Math.round(r1 - H * .4); r <= y1; r++) { if (pop && r < r1 - H * .14) continue; C.tile(c0, r, '|', mul(bark, deep(r))); if (t.mc > 1.7 && !pop) C.tile(c0 + 1, r, '|', mul([40, 34, 36], deep(r))); } if (!pop && H > 8) { C.tile(c0 - 1, fork, '\\', mul(bark, .7 * D)); C.tile(c0 + (t.mc > 1.7 ? 2 : 1), fork, '/', mul(bark, .7 * D)); }
     const n = (m, k) => { let q = 0; for (let i = 0; i < 9; i++) if (m & k & 1 << i) q++; return q; };
     for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const m = of(c, r); if (!m) continue; const a = n(m, 511), tp = n(m, 7), bt = n(m, 448), lf = n(m, 73), rt = n(m, 292), e = hash(c, r, s), v = clamp((r1 - r) / H), X = (c - c0) / W, low = warm ? smooth(.62, .3, v) * clamp(.45 + X * warm * 1.6) : 0, col = (q, k) => mix(mul(q, k * D), mul([116, 84, 40], D), low * .8);
       if (a < 9 || !of(c, r - 1)) { const top = bt >= tp || a === 9, side = lf - rt;
         if (top) { const out = side && of(c - Math.sign(side) * -1, r), inn = side && of(c - Math.sign(side), r), ch = a === 9 ? (e < .5 ? '~' : '-') : side && a > 3 && out ? (e < .6 ? '"' : '~') : side && a > 3 && inn && inn !== 511 && of(c, r - 1) === 0 ? (side > 0 ? '.' : ',') : side > 0 ? (a < 4 ? '.' : bt === tp ? ')' : '\\') : side < 0 ? (a < 4 ? ',' : bt === tp ? '(' : '/') : a < 4 ? '_' : e < .55 ? '-' : e < .85 ? '~' : '"'; crown(c, r, ch, col([48, 112, 116], lerp(pop ? .6 : .34, 1, smooth(.35, .85, v))), true); }
-        else if (!will) crown(c, r, side > 0 ? "'" : side < 0 ? '`' : e < .6 ? '"' : "'", col([18, 52, 36], .8));
+        else crown(c, r, side > 0 ? "'" : side < 0 ? '`' : e < .6 ? '"' : "'", col([18, 52, 36], .8));
         continue; }
       const f = hit(c, r); if (!f) continue; const sh = smooth(.1, 1, f[1] - .2 * Math.abs(f[0])) * lerp(.45, 1, v) + (e - .5) * .2, ch = sh > .6 ? (e < .3 ? '%' : e < .7 ? '&' : '*') : sh > .36 ? (e < .3 ? '&' : e < .65 ? '*' : ':') : sh > .18 ? (e < .7 ? ':' : '*') : e < .75 ? ':' : '.';
-      if (ch === ' ') C.tile(c, r, ' ', [0, 0, 0]); else crown(c, r, ch, col([17, 62, 42], (.5 + .7 * clamp(sh)) * lerp(.35, 1, smooth(.36, .75, D)))); }
-    // a willow lets its branches down in separate strands, longest at the sides
-    if (will) for (let c = Math.ceil(c0 - W * .44); c <= c0 + W * .44; c++) { const u = Math.abs(c - c0) / W; if ((c - c0) % 2 || Math.abs(c - c0) < 2) continue; const r0 = Math.round(r1 - H * (.56 - .12 * u)), end = Math.round(r1 - H * (.32 - .6 * u + .2 * hash(c, s))); for (let r = r0; r <= Math.min(end, r1 - 1); r++) { if (of(c, r) === 511) continue; const k = (1 - .55 * (r - r0) / (end - r0 + 1)) * D; crown(c, r, r === end ? "'" : u > .3 ? (c < c0 ? '(' : ')') : '|', u > .3 ? [36 * k, 104 * k, 90 * k] : [22 * k, 74 * k, 52 * k]); } } };
+      if (ch === ' ') C.tile(c, r, ' ', [0, 0, 0]); else crown(c, r, ch, col([17, 62, 42], (.5 + .7 * clamp(sh)) * lerp(.35, 1, smooth(.36, .75, D)))); } };
 
   // light lying on the ground, wider than deep: it is seen on the grass it falls on
   const pool = (c, r, q, k, rad) => { const ry = Math.max(1.4, rad * .3); for (let y = -Math.ceil(ry); y <= ry; y++) for (let d = -Math.ceil(rad); d <= rad; d++) { const e = Math.hypot(d / rad, y / ry); if (e >= 1) continue; const a = c + d, b = r + y; C.lamp(a, b, q, k * (1 - e) * (1 - e)); if (open_(a, b) && C.letter(a, b) === ' ' && hash(a, b, 31) < .5 * (1 - e)) { const h = hash(a, b, 32); C.tile(a, b, h < .3 ? '"' : h < .6 ? ',' : '.', mul([34, 52, 26], deep(b))); C.tag(a, b, 5); } } };
-  const lamp = (x, y, h = 4.6) => { const t = spot(x, y), n = Math.max(3, Math.round(h * t.mr)), c = Math.round(t.c), r = Math.round(t.r), q = [255, 192, 116], ph = hash(c, r) * 6, k = lerp(.7, 1, deep(r)); pool(c, r, q, .26 * k, 8 * t.mc); for (let y = 0; y < n; y++) { const g = open_(c, r - y); C.tile(c, r - y, '|', mul([70, 64, 74], deep(r))); if (g) C.tag(c, r - y, 5); } put(c, r - n, 'o', mul(q, k), .9 * k, a => .96 + .05 * Math.sin(a * .7 + ph)); };
+  const lamp = (x, y, h = 4.6) => { const t = spot(x, y), n = Math.max(3, Math.round(h * t.mr)), c = Math.round(t.c), r = Math.round(t.r); C.S.posts.push([c, r - n, r, t.mc, x, y]); const q = [255, 192, 116], ph = hash(c, r) * 6, k = lerp(.7, 1, deep(r)); pool(c, r, q, .26 * k, 8 * t.mc); for (let y = 0; y < n; y++) { const g = open_(c, r - y); C.tile(c, r - y, '|', mul([70, 64, 74], deep(r))); if (g) C.tag(c, r - y, 5); } put(c, r - n, 'o', mul(q, k), .9 * k, a => .96 + .05 * Math.sin(a * .7 + ph)); };
 
   const COAT = [[226, 84, 96], [92, 164, 245], [240, 206, 120], [136, 220, 160], [226, 226, 240], [214, 130, 236]], SKIN = [[236, 198, 168], [198, 150, 118], [150, 108, 84]], FIRE = [255, 150, 74];
   /* Somebody: a head and a body, two letters high. They are unlit letters, so a lamp or a lantern beside them shows them by itself; k = light of their own.
@@ -94,18 +92,23 @@ SKY.parts.island = (() => {
   const canoe = (x, y, q, two) => { const t = spot(x, y), n = Math.max(3, Math.round(2.4 * t.mc)), c = Math.round(t.c), r = Math.round(t.r); for (let d = -n - 1; d <= n + 1; d++) for (let e = 0; e < (two ? 2 : 1); e++) C.tile(c + d, r - e, ' ', [0, 0, 0]); for (let d = -n; d <= n; d++) C.tile(c + d, r, d === -n ? '\\' : d === n ? '/' : '_', q); if (two) { C.tile(c - 1, r - 1, 'o', [150, 118, 100]); C.tile(c + 2, r - 1, 'o', [120, 90, 74]); C.tile(c - 2, r - 1, '/', [84, 78, 74]); } };
 
   // what stands where, in the picture's own units (x across, y below the foot of the CN Tower). Far things first is worked out, not listed
-  const lay = C_ => { C = C_; L = C.L; open(C); ground(); line(PATH); line(PATH3); const jobs = [], job = (x, y, f) => jobs.push([y, f]);
+  // weeping willows are not part of the still picture: they swing, src/life/island.js draws them. [x, y, height, width, lean, 1 = in front of everything]
+  const WILLOWS = { wide: [[99, -46, 10, 12.5, 0, 0], [43, -49.8, 10.5, 13, .06, 0], [-14.5, -44.6, 9.5, 12, -.05, 0], [-62, -66, 24, 25, .1, 1], [194, -67, 23, 22, -.12, 1]], tall: [[43, -49.8, 10.5, 13, .06, 0], [69, -75.5, 25, 25, -.2, 1], [-20, -74.5, 22, 21, .16, 1]] };
+  const lay = C_ => { C = C_; L = C.L; const tall = L.vh > L.vw, S = C.S; S.trees = []; S.posts = []; S.leaves = []; S.willows = tall ? WILLOWS.tall : WILLOWS.wide; open(C); ground(); line(PATH); line(PATH3); const jobs = [], job = (x, y, f) => jobs.push([y, f]);
     const T = (x, y, h, w, k, warm) => job(x, y, () => tree(x, y, h, w, k, warm)), P = (x, y, s, n) => job(x, y, () => picnic(x, y, s, n)), H = (x, y, up) => job(x, y, () => person(x, y, Math.round(x * 5), up)), Q = (x, y) => job(x, y, () => lamp(x, y));
     job(-64, -36.6, () => hut(43.62245, -79.37835, 26, 5, [84, 80, 84], [58, 72, 90]));
     job(4, -39.5, () => bridge(G.bridgeW)); job(255, -47, () => bridge(G.bridgeE));
     // Olympic Island: open meadow, a few trees apart from each other, the pavilion
-    T(66, -37.6, 10, 12); T(79, -41.6, 8, 8.6, 'maple', 1); T(99, -46, 9, 12, 'willow'); T(119, -37.4, 9, 11); T(157, -38, 11, 13, 'maple', -1); T(172, -39.6, 12, 6, 'poplar'); T(187, -43, 10, 12);
+    T(66, -37.6, 10, 12); T(79, -41.6, 8, 8.6, 'maple', 1); T(119, -37.4, 9, 11); T(157, -38, 11, 13, 'maple', -1); T(172, -39.6, 12, 6, 'poplar'); T(187, -43, 10, 12);
     job(47, -40.6, () => hut(43.62205, -79.37625, 12, 5, [84, 78, 88], [66, 64, 92]));
     P(111, -42.6, 4); job(149, -42.6, () => dog(151, -42.6)); H(56.5, -42.4); H(58.5, -42.4, 1);
     [[88, -38], [146, -38.6]].forEach(([x, y]) => Q(x, y));
     // Centre Island: the avenue, the lawn by the lagoon, and dark crowns in the corners that frame it
-    along(G.avenue, 62).forEach(([a, o]) => { const [x, y] = SKY.see(a, o); if (Math.abs(x - 32) > 12) Q(x - 4, y + .8); }); Q(68, -55);
-    T(-38, -43, 10, 12); T(43, -49.8, 9, 12, 'willow', -1); T(-66, -68, 15, 18); T(195, -68, 15, 18); T(-24, -83, 14, 18); T(68, -81, 13, 17);
+    along(G.avenue, tall ? 44 : 62).forEach(([a, o]) => { const [x, y] = SKY.see(a, o); if (Math.abs(x - 32) > 12) Q(x - 4, y + .8); }); Q(68, -55); if (tall) for (const X of [7, 49]) { const [x, y] = along(G.avenue, 1).map(([a, o]) => SKY.see(a, o)).reduce((m, p) => Math.abs(p[0] - X) < Math.abs(m[0] - X) ? p : m); Q(x, y + .8); }
+    T(-38, -43, 10, 12);
+    // big ones cut by the lower edge and the corners, a few small ones far off
+    if (tall) { T(-17, -59, 14, 15, 'grand', 1); T(75.5, -57.5, 15, 16, 'grand', -1); T(110, -70, 16, 18, 'grand'); job(17, -58.2, () => bench(17, -58.2)); T(30.5, -37.4, 7, 8); }
+    else { T(-34, -80, 18, 21, 'grand'); T(71, -81, 18, 20, 'grand', -1); T(-53, -31.4, 8, 9); T(-45.5, -32.4, 6.5, 8); T(36, -37.6, 7.5, 9); }
     job(22, -49.6, () => fire(22, -49.6, 3)); job(-3, -46.2, () => bench(-3, -46.2)); P(-22, -53.4, 1, 1); P(64, -52, 3); P(12, -65, 5, 1); job(36, -59, () => supper(36, -59));
     job(9, -43.7, () => { canoe(7.4, -43.7, [150, 52, 52]); canoe(14, -43.7, [160, 124, 50]); }); job(60, -47.4, () => canoe(60, -47.4, [58, 110, 160], 1));
     // beyond both edges, for wide windows
@@ -114,5 +117,5 @@ SKY.parts.island = (() => {
     jobs.sort((a, b) => b[0] - a[0]).forEach(j => j[1]());
     // whoever ended up half behind a tree steps out of the picture
     C.S.people = (C.S.people || []).filter(([c, r, , , ch]) => { const h = C.letter(c, r - 1) === 'o', b = C.letter(c, r) === ch; if (h !== b) C.tile(c, h ? r - 1 : r, ' ', [0, 0, 0]); return h && b; }); };
-  return { lay, deep: r => deep(r), spot: (S, x, y) => { C = S.C; L = S.L; return spot(x, y); }, along, isLand, G, PATH, PATH2, COAT, SKIN };
+  return { lay, deep: r => deep(r), spot: (S, x, y) => { C = S.C; L = S.L; return spot(x, y); }, along, isLand, G, PATH, PATH2, COAT, SKIN, HEAPS };
 })();
