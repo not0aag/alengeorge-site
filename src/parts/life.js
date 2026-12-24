@@ -78,7 +78,7 @@ SKY.parts.life = (() => {
     w(ave, 60, 330, .2, 1.2, 'pair', 0, 1); w(ave, 120, 420, .55, 1.3, 'dog', 2, 3, 1); w(ave, 40, 420, .8, 3.6, 'bike', 3, 0); w(p2, 40, 300, .45, 1.2, 'pair', 5, 2); w(p2, 90, 420, .66, 3.2, 'bike', 1, 0, 1); w(p2, 160, 330, .2, 1.1, 'one', 4, 0); w(p1, 10, 330, .3, 1.2, 'pair', 1, 5); w(p1, 60, 420, .7, 1.25, 'dog', 3, 0); w(p1, 0, 420, .1, 3, 'bike', 0, 0);
     w(s => where(18 + 9 * s, -60 + 1.6 * Math.sin(s * 5)), 0, 1, .3, .16, 'child', 2, 0);
     for (let n = 0; n < 60; n++) { const c = Math.floor(hash(n, 1) * cols), r = Math.floor(lerp(L.row(-46), rows - 1, hash(n, 2))), i = cell(c, r); if (i >= 0 && C.tags[i] === 5) A.flies.push([c, r]); } A.flies.length = Math.min(A.flies.length, L.phone ? 10 : 24);
-    { let q = 0; const c = Math.round(L.cx / 6 - .5); for (let y = 0; y < wl; y++) if (S.still.code[y * cols + c] === 42) { q = y; if (y > L.row(75)) break; } A.ledge = q + 1; }
+    { const c = Math.round(L.cx / 6 - .5); let q = Math.round(L.row(65.5)); for (let y = Math.round(L.row(75)); y < L.row(60); y++) if ([-2, -1, 0, 1, 2].some(d => S.still.code[y * cols + c + d] === 42)) { q = y; break; } A.ledge = q + 1; }
     const m = where(-8.5, -55.4); A.coon = [Math.round(m.c), Math.round(m.r)]; };
   const frame = (S_, t) => { if (S !== S_ || !A) init(S_); high(t); lift(t); edgewalk(t); cars(t); streetcar(t); homes(t); buoys(t); const fr = ferryRow(t); SAIL.forEach((b, n) => { if (b[3] <= fr) sail(t, b, n); }); ferry(t); SAIL.forEach((b, n) => { if (b[3] > fr) sail(t, b, n); }); taxi(t); canoe(t); plane(t); gulls(t); carousel(t); wheel(t); idle(t); walk(t); fires(t); small(t); };
   return { init, frame };
