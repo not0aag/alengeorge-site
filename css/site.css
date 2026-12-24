@@ -81,6 +81,6 @@ html:not(.js) .work, html:not(.js) .pin, html:not(.js) .hello { height: auto; mi
 @media (min-width: 761px) and (max-height: 620px) { .note { gap: 7px; font-size: 13px; padding: 12px 16px; } .pin { padding: 48px var(--gap) 44px; } .deck { width: min(720px, 62vw); } }
 
 /* ---- calm: no motion, everything there */
-.calm { scroll-behavior: auto; }
+.calm { scroll-behavior: auto; } .calm .tube::after { display: none; }
 .calm .work { height: auto; padding: 14vh var(--gap); } .calm .pin { position: static; height: auto; padding: 0; justify-items: stretch; } .calm .deck { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 28px; } .calm .card { display: flex; flex-direction: column; } .calm .card .tube { aspect-ratio: 6 / 5; } .calm .card video { opacity: 1; object-fit: contain; } .calm .card.box { padding: 0; } .calm .floors { display: none; } .calm .note { height: auto; min-height: 0; flex: 1; } .calm #stage { position: absolute; bottom: auto; }
 .calm .about { gap: 40px; padding-block: 20vh; } .calm .hello { min-height: 0; } .calm .down { display: none; }
