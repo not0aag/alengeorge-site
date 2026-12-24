@@ -13,7 +13,7 @@ SKY.parts.towers = (() => {
     if (ch === ' ') { const g = noise(q.i * .5 + q.B.seed, q.f * .33 + q.i * .2); q.ch = g > .66 && !q.face ? (g > .8 ? ':' : '.') : ' '; q.c = mul(o.glass || c, .38 * tone(q, o)); return; }
     q.ch = ch; q.c = mul(o.of && o.of[ch] || c, tone(q, o)); };
   const edge = (q, ch, c, k = 1) => { q.ch = ch; q.tile = 1; q.c = mul(c, k * (1 - .45 * smooth(.2, .95, q.k / q.H))); };
-  const flick = (c, r, s = 1) => { const h = hash(c, r, 71 + s); if (h > .06) return null; const p = 6 + 10 * hash(c, r, 31), a = hash(c, r, 32); return t => .16 + .9 * smooth(.40, .6, .5 + .5 * Math.cos((t / p + a) * 6.2832)); };
+  const flick = (c, r, s = 1) => { const h = hash(c, r, 71 + s); if (h > .11) return null; const p = 9 + 22 * hash(c, r, 31), a = hash(c, r, 32); return t => .12 + .92 * smooth(.47, .53, .5 + .5 * Math.cos((t / p + a) * 6.2832)); };
   const lamp = (q, c, k = 1, g) => { const s = q.face ? .42 : 1 - .16 * smooth(.2, .9, q.k / q.H); q.c = mul(c, k * s); q.m = 'pane'; q.tile = 0; q.ch = null; q.a = [8, 8, 8]; q.spill = .1 * s; if (g) q.ch = g[hash(q.i, q.f, 17) * g.length | 0]; };
   // office floors: long runs of light, whole dark floors between
   const office = (q, o) => { const st = o.step || 2; if (q.k < (o.from || 2) || mod(q.f + (o.up || 0), st) || q.b < 3) return false; const f = q.f, on = hash(f, 1, q.B.seed); if (on > o.lit) { if (hash(f, 2, q.B.seed) < .4 && Math.abs(q.i - hash(f, 3, q.B.seed) * q.n) < 1.2) { lamp(q, o.c[0], .55); return true; } return false; }
@@ -21,8 +21,9 @@ SKY.parts.towers = (() => {
     lamp(q, o.c[hash(f, 4, q.B.seed) * o.c.length | 0], (o.k || 1) * (.5 + .55 * hash(f >> 1, 6, q.B.seed)) * (.74 + .45 * hash(q.i, f, 7)), o.g); return true; };
   // homes: one or two windows at a time, most of them dark. No two rooms the same
   const homes = (q, o) => { const st = o.step || 2; if (q.k < (o.from || 2) || mod(q.f + (o.up || 0), st) || q.b < 3) return false; const wd = o.wide || 2, g = q.i / wd | 0, h = hash(g + (q.face ? 90 : 0), q.f, q.B.seed), cl = noise(g * .45 + q.B.seed * 3, q.f * .13); if (h > o.lit * (.35 + 1.4 * cl) || wd > 1 && q.i % wd === wd - 1 && hash(g, q.f, 3) < .55) return false;
-    const z = hash(g, q.f, q.B.seed + 5), c = z < .32 ? PAL.gold : z < .6 ? PAL.amber : z < .8 ? PAL.cream : z < .91 ? PAL.ember : PAL.cool; lamp(q, c, (o.k || .95) * (.5 + .7 * hash(g, q.f, 8)), hash(g, q.f, 12) < .22 ? 'nnu=' : null); q.wave = flick(g, q.f, q.B.seed); if (!q.face && q.B.home) C.rooms.push([q.col, q.r]); return true; };
-  const box = (id, o) => { const s = Z[id], B = C.box(Object.assign({ x: s[0], w: s[1], h: s[2], seed: Math.round(Math.abs(s[0]) * 3) % 89 + 2 }, o)); return B; };
+    const z = hash(g, q.f, q.B.seed + 5), c = z < .32 ? PAL.gold : z < .6 ? PAL.amber : z < .8 ? PAL.cream : z < .91 ? PAL.ember : PAL.cool; lamp(q, c, (o.k || .95) * (.5 + .7 * hash(g, q.f, 8)), null); q.wave = flick(g, q.f, q.B.seed); if (!q.face && q.B.home) C.rooms.push([q.col, q.r]); return true; };
+  const NEAR = { rbc: 1, stregis: 1, dome: 1, td: 1 }, box = (id, o) => { const s = Z[id], far = NEAR[id] ? 0 : smooth(2750, 3700, s[4]); // the farther back, the quieter, and it sinks into the dark toward its foot, so the front row stands clear
+    o = Object.assign({}, o, { pow: (o.pow || 1) * (1 - .4 * far), sink: .75 * far }); const B = C.box(Object.assign({ x: s[0], w: s[1], h: s[2], seed: Math.round(Math.abs(s[0]) * 3) % 89 + 2 }, o)); return B; };
   const put = (c, r, ch, q, glow, wave) => C.put(Math.round(c), Math.round(r), ch, mul(q, Math.max(.16, SKY.font().cover[ch.charCodeAt(0)])), glow, wave);
   // things on roofs, written out as they look. The last line stands on row r. '*' is a red light
   const art = (c, r, lines, col = [104, 118, 160], o = {}) => { c = Math.round(c); r = Math.round(r); lines.forEach((s, y) => { for (let i = 0; i < s.length; i++) { const ch = s[i], R = r - lines.length + 1 + y; if (ch === ' ') continue; if (ch === '*') { beacon(C, c + i, R, .9); continue; } const l = o.lit && o.lit.includes(ch); put(c + i, R, ch, l ? o.lamp || [255, 206, 128] : mul(col, 1.1 - .5 * i / s.length), l ? .5 : 0); } }); };

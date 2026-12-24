@@ -55,11 +55,11 @@
       const roof = []; for (let c = c0; c < c1; c++) { const s = c < f0 ? (f0 - c) / sw : c >= f1 ? (c - f1 + 1) / sw : 0; roof.push(Math.round(r0 + s * fall + top((c + .5 - c0) / W))); }
       B.roof = c => roof[clamp(c - c0, 0, W - 1)];
       // what stands behind sinks away along the outline
-      for (let c = c0 - 3; c < c1 + 3; c++) { const a = c < c0 ? c0 - c : c >= c1 ? c - c1 + 1 : 0, t = B.roof(c); for (let r = t - 2; r < rows; r++) { const d = Math.max(a, (t - r) * 1.4); if (d > 0) C.dim(c, r, d < 1.5 ? .12 : d < 2.9 ? .4 : .7); } }
+      for (let c = c0 - 3; c < c1 + 3; c++) { const a = c < c0 ? c0 - c : c >= c1 ? c - c1 + 1 : 0, t = B.roof(c); for (let r = t - 2; r < rows; r++) { const d = Math.max(a, (t - r) * 1.4); if (d > 0) C.dim(c, r, d < 1.5 ? .02 : d < 2.9 ? .3 : .62); } }
       const q = { B, hash: (a, b) => hash(a, b, B.seed || 1) };
       for (let c = c0; c < c1; c++) { const isSide = c < f0 || c >= f1, n_ = isSide ? sw : f1 - f0, i = isSide ? (c < f0 ? c - c0 : c - f1) : c - f0, away = isSide ? (c < f0 ? sw - i : i + 1) / sw : 0;
         for (let r = roof[c - c0]; r < rows; r++) { const b = rows - r; q.c = null; q.ch = null; q.m = 'glass'; q.glow = 0; q.tile = 0; q.spill = 0; q.wave = null; q.a = null; q.C = C; q.col = c; q.r = r; q.k = r - roof[c - c0]; q.b = b; q.face = isSide ? 1 : 0; q.u = (i + .5) / n_; q.i = i; q.n = n_; q.f = Math.round(r - r0 - away * fall * (b / (rows - r0))); q.edge = i === 0 && !isSide ? -1 : i === n_ - 1 && !isSide ? 1 : 0; q.H = B.H;
-          if (B.cut && B.cut(c, r)) continue; B.shade(q); if (B.pow && q.c) { q.c = mul(q.c, B.pow); q.glow *= B.pow; } if (q.c) { if (q.tile) C.tile(c, r, q.ch, q.c); else if (q.ch) C.put(c, r, q.ch, q.c, q.glow || q.spill, q.wave); else { C.wall(c, r, q.c, q.m, q.a); if (q.spill) C.lamp(c, r, q.c, q.spill); if (q.wave) C.wave.set(r * cols + c, q.wave); } } } }
+          if (B.cut && B.cut(c, r)) continue; B.shade(q); if (B.pow && q.c) { const p = B.pow * (B.sink ? 1 - B.sink * Math.min(1, Math.max(0, (q.k / q.H - .2) / .45)) : 1); q.c = mul(q.c, p); q.glow *= p; } if (q.c) { if (q.tile) C.tile(c, r, q.ch, q.c); else if (q.ch) C.put(c, r, q.ch, q.c, q.glow || q.spill, q.wave); else { C.wall(c, r, q.c, q.m, q.a); if (q.spill) C.lamp(c, r, q.c, q.spill); if (q.wave) C.wave.set(r * cols + c, q.wave); } } } }
       return B; };
     return C;
   };

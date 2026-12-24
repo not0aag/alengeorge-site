@@ -11,85 +11,108 @@ SKY.parts.island = (() => {
   // a place on the ground -> cell, and how many cells a metre is there
   const at = (lat, lon, up = 1) => { const [x, y, z] = SKY.see(lat, lon, up), m = SKY.size(1, z); return { c: L.col(x), r: L.row(y), z, mc: m * C.u, mr: m * C.v }; };
   const put = (c, r, ch, q, glow, w) => C.put(Math.round(c), Math.round(r), ch, mul(q, Math.max(.16, SKY.font().cover[ch.charCodeAt(0)])), glow, w);
-
-
   const gr = (x, y) => SKY.ground(x, y).slice(0, 2);
   const spot = (x, y, up) => { const [a, o] = SKY.ground(x, y); return at(a, o, up); };
-  const LEAF = '%&*8&%@s', RIM = "*^\"'~", THIN = ',.;:\'';
-  // a tree at night: near black inside, a cool edge where the city stands behind it, and leaves that take whatever lamp is close
-  const crown = (c, r, ch, k, edge) => C.tile(c, r, ch, edge ? [30 + 26 * k, 74 + 40 * k, 74 + 44 * k] : [9 + 14 * k, 34 + 34 * k, 22 + 16 * k]);
-  const tree = (x, y, h, w, kind = 'maple', s = Math.round(x * 7 + y * 3)) => { const t = spot(x, y), H = h * t.mr, W = w * t.mc, r1 = Math.round(t.r), c0 = t.c, lob = [];
-    if (kind === 'poplar') { for (let i = 0; i < 5; i++) lob.push([(hash(s, i) - .5) * W * .3, -H * (.2 + .16 * i), W * (.5 - .07 * i), H * .17]); }
-    else if (kind === 'willow') { for (let i = 0; i < 4; i++) lob.push([(i - 1.5) * W * .2, -H * (.66 + .1 * Math.sin(i * 1.1)), W * .27, H * .3]); }
-    else for (let i = 0; i < 7; i++) { const a = hash(s, i) * 6.28, d = i ? .3 : 0; lob.push([Math.cos(a) * W * d, -H * .62 + Math.sin(a) * H * .2, W * (.2 + .09 * hash(s, i, 3)), H * (.17 + .07 * hash(s, i, 4))]); }
-    for (let r = Math.round(r1 - H * .4); r <= r1; r++) { C.tile(Math.round(c0), r, r === r1 ? 'A' : '|', [70, 56, 50]); if (t.mc > 1.4 && kind !== 'poplar') C.tile(Math.round(c0) + 1, r, r === r1 ? '.' : ':', [44, 38, 38]); }
-    if (kind === 'willow') for (let c = Math.ceil(c0 - W * .52); c <= c0 + W * .52; c++) { const u = (c - c0) / W, drop = -H * (.1 + .16 * hash(c, s) + .1 * Math.abs(u)); for (let r = Math.round(r1 - H * .66); r < r1 + drop; r++) { const e = hash(c, r, s); if (hash(c, s, 4) < .22) continue; crown(c, r, e < .55 ? (u < -.25 ? '(' : u > .25 ? ')' : '|') : e < .8 ? ':' : "'", .25 + .5 * hash(c, s, 9), Math.abs(u) > .44 && e < .5); } }
-    for (let r = Math.floor(r1 - H * 1.02); r <= r1 - H * .1; r++) for (let c = Math.floor(c0 - W * .62); c <= c0 + W * .62; c++) { let d = 9, v = 0, dep = 0; for (const [lx, ly, lw, lh] of lob) { const ex = (c - c0 - lx) / lw, ey = (r - r1 - ly) / lh, e = Math.hypot(ex, ey); if (e < d) { d = e; v = ey; } dep += e < 1 ? 1 : 0; } d += (hash(c, r, s) - .5) * .34; if (d > 1.02) continue; const e = hash(c, r, 5), hi = v < -.25 && d > .62; 
-        crown(c, r, hi ? RIM[e * RIM.length | 0] : e < .16 + .1 * dep ? THIN[hash(c, r, 6) * THIN.length | 0] : LEAF[hash(c, r, 6) * LEAF.length | 0], clamp(.5 - .5 * v) * (1 - .1 * dep), hi); } };
+  // the nearer to us, the darker: the city is the light in this picture
+  const deep = r => { const a = L.row(-38); return lerp(1, .36, smooth(.12, 1, (r - a) / (C.rows - a))); };
+  const open_ = (c, r) => c >= 0 && r >= 0 && c < C.cols && r < C.R && C.tags[r * C.cols + c] === 5;
+  // black, but still ground somebody can stand on
+  const hush = (c, r) => { const g = open_(c, r); C.tile(c, r, ' ', [0, 0, 0]); if (g) C.tag(c, r, 5); };
 
-  // light lying on the ground, wider than deep
-  const pool = (c, r, q, k, rad) => { const ry = rad * .34; for (let y = -Math.ceil(ry); y <= ry; y++) for (let d = -Math.ceil(rad); d <= rad; d++) { const e = Math.hypot(d / rad, y / ry); if (e < 1) C.lamp(c + d, r + y, q, k * (1 - e) * (1 - e)); } };
-  const lamp = (x, y, o = {}) => { const t = spot(x, y), h = Math.max(3, Math.round((o.h || 4.6) * t.mr)), c = Math.round(t.c), r = Math.round(t.r), q = o.q || [255, 196, 120], ph = hash(c, r) * 6; pool(c, r + 1, q, .3, 8.5 * t.mc); for (let y = 1; y < h; y++) C.tile(c, r - y, '|', [96, 90, 104]); put(c, r - h, 'o', q, 1.1, k => .95 + .06 * Math.sin(k * .9 + ph)); };
+  /* A tree at night: rounded heaps of leaves, their edges ragged. A slim cool line on top where the city's sky catches it, each heap a little lighter on its shoulder,
+     the heart empty, and one black cell all round. An edge letter is picked by which ninths of its cell are covered, so the outline is as round as letters allow.
+     warm = the side a lamp stands on (-1, 1): its light comes in from below there */
+  const crown = (c, r, ch, q, edge) => { (C.S.leaves = C.S.leaves || []).push([c, r, ch, edge ? 1 : 0]); C.tile(c, r, ch, q); };
+  const HEAPS = { maple: [[0, .8, .25, .19], [-.21, .68, .21, .18], [.22, .66, .21, .18], [-.31, .5, .18, .16], [.32, .48, .17, .15], [.03, .5, .27, .21]], poplar: [[0, .87, .22, .13], [-.04, .68, .36, .2], [.05, .47, .44, .22], [-.02, .28, .34, .14]], willow: [[0, .78, .28, .2], [-.25, .66, .23, .19], [.26, .65, .23, .18], [.02, .58, .26, .17]] };
+  const tree = (x, y, h, w, kind = 'maple', warm = 0, s = Math.round(x * 7 + y * 3)) => { const t = spot(x, y), H = h * t.mr, W = w * t.mc, r1 = Math.round(t.r), c0 = Math.round(t.c), will = kind === 'willow', pop = kind === 'poplar', flip = hash(s, 1) < .5 ? -1 : 1, D = deep(r1);
+    const heaps = HEAPS[kind].map(([a, b, p, q], i) => [flip * a * (.9 + .2 * hash(s, i, 1)), b + (.05 * hash(s, i, 2) - .035) * (i ? 1 : .4), p * (.92 + .16 * hash(s, i, 3)), q * (.94 + .12 * hash(s, i, 4))]);
+    const hit = (c, r) => { const X = (c - c0) / W, Y = (r1 - r) / H; let f = null; heaps.forEach((o, i) => { const ex = (X - o[0]) / o[2], ey = (Y - o[1]) / o[3], d = ex * ex + ey * ey; if (d > 1.3) return; const k = (pop ? .95 : .87) + (pop ? .1 : .28) * noise(Math.atan2(ey, ex) * 2.6 + 9, s + i * 5.3); if (d < k * k) f = [ex, ey, i, k]; }); return f; }; // the last heap that covers a place is the one in front
+    const x0 = Math.floor(c0 - W * .6) - 1, x1 = Math.ceil(c0 + W * .6) + 1, y0 = Math.floor(r1 - H * 1.08) - 1, y1 = Math.min(r1, C.R - 1), nx = x1 - x0 + 1, M = new Map(), of = (c, r) => M.get((r - y0) * nx + c - x0) || 0;
+    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { let m = 0; for (let j = 0; j < 9; j++) if (hit(c + (j % 3 - 1) / 3, r + ((j / 3 | 0) - 1) / 3)) m |= 1 << j; if (m) M.set((r - y0) * nx + c - x0, m); }
+    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) if (!of(c, r) && (of(c - 1, r) || of(c + 1, r) || of(c, r + 1) || of(c, r - 1) && r < r1 - H * .1)) hush(c, r);
+    // the trunk forks just under the leaves
+    const fork = Math.round(r1 - H * .3), bark = warm ? [112, 82, 58] : [78, 66, 60]; for (let r = Math.round(r1 - H * .4); r <= y1; r++) { if (pop && r < r1 - H * .14) continue; C.tile(c0, r, '|', mul(bark, deep(r))); if (t.mc > 1.7 && !pop) C.tile(c0 + 1, r, '|', mul([40, 34, 36], deep(r))); } if (!will && !pop && H > 8) { C.tile(c0 - 1, fork, '\\', mul(bark, .7 * D)); C.tile(c0 + (t.mc > 1.7 ? 2 : 1), fork, '/', mul(bark, .7 * D)); }
+    const n = (m, k) => { let q = 0; for (let i = 0; i < 9; i++) if (m & k & 1 << i) q++; return q; };
+    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const m = of(c, r); if (!m) continue; const a = n(m, 511), tp = n(m, 7), bt = n(m, 448), lf = n(m, 73), rt = n(m, 292), e = hash(c, r, s), v = clamp((r1 - r) / H), X = (c - c0) / W, low = warm ? smooth(.62, .3, v) * clamp(.45 + X * warm * 1.6) : 0, col = (q, k) => mix(mul(q, k * D), mul([116, 84, 40], D), low * .8);
+      if (a < 9 || !of(c, r - 1)) { const top = bt >= tp || a === 9, side = lf - rt;
+        if (top) { const out = side && of(c - Math.sign(side) * -1, r), inn = side && of(c - Math.sign(side), r), ch = a === 9 ? (e < .5 ? '~' : '-') : side && a > 3 && out ? (e < .6 ? '"' : '~') : side && a > 3 && inn && inn !== 511 && of(c, r - 1) === 0 ? (side > 0 ? '.' : ',') : side > 0 ? (a < 4 ? '.' : bt === tp ? ')' : '\\') : side < 0 ? (a < 4 ? ',' : bt === tp ? '(' : '/') : a < 4 ? '_' : e < .55 ? '-' : e < .85 ? '~' : '"'; crown(c, r, ch, col([48, 112, 116], lerp(pop ? .6 : .34, 1, smooth(.35, .85, v))), true); }
+        else if (!will) crown(c, r, side > 0 ? "'" : side < 0 ? '`' : e < .6 ? '"' : "'", col([18, 52, 36], .8));
+        continue; }
+      const f = hit(c, r); if (!f) continue; const sh = smooth(.1, 1, f[1] - .2 * Math.abs(f[0])) * lerp(.45, 1, v) + (e - .5) * .2, ch = sh > .6 ? (e < .3 ? '%' : e < .7 ? '&' : '*') : sh > .36 ? (e < .3 ? '&' : e < .65 ? '*' : ':') : sh > .18 ? (e < .7 ? ':' : '*') : e < .75 ? ':' : '.';
+      if (ch === ' ') C.tile(c, r, ' ', [0, 0, 0]); else crown(c, r, ch, col([17, 62, 42], (.5 + .7 * clamp(sh)) * lerp(.35, 1, smooth(.36, .75, D)))); }
+    // a willow lets its branches down in separate strands, longest at the sides
+    if (will) for (let c = Math.ceil(c0 - W * .44); c <= c0 + W * .44; c++) { const u = Math.abs(c - c0) / W; if ((c - c0) % 2 || Math.abs(c - c0) < 2) continue; const r0 = Math.round(r1 - H * (.56 - .12 * u)), end = Math.round(r1 - H * (.32 - .6 * u + .2 * hash(c, s))); for (let r = r0; r <= Math.min(end, r1 - 1); r++) { if (of(c, r) === 511) continue; const k = (1 - .55 * (r - r0) / (end - r0 + 1)) * D; crown(c, r, r === end ? "'" : u > .3 ? (c < c0 ? '(' : ')') : '|', u > .3 ? [36 * k, 104 * k, 90 * k] : [22 * k, 74 * k, 52 * k]); } } };
 
-  const COAT = [[226, 84, 96], [92, 164, 245], [240, 206, 120], [136, 220, 160], [226, 226, 240], [214, 130, 236]], SKIN = [[236, 198, 168], [198, 150, 118], [150, 108, 84]];
-  // somebody, true to size: a head and a body, two letters high
-  const person = (x, y, pose, s) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r), tall = t.mr * 1.75, coat = COAT[hash(s, 3) * 6 | 0], skin = SKIN[hash(s, 7) * 3 | 0]; if (tall < 1.45) { put(c, r, 'i', coat, .04); return; }
-    if (pose === 'sit') { put(c, r - 1, 'o', skin); put(c, r, hash(s, 8) < .5 ? 'L' : 'J', coat, .04); } else if (pose === 'up') { put(c, r - 1, 'o', skin, .12); put(c, r, 'Y', coat, .16); (C.S.people = C.S.people || []).push([c, r, coat, s, 'Y']); } else if (pose === 'lie') { put(c, r, 'o', skin); put(c + 1, r, '=', coat); put(c + 2, r, '-', coat); } else { put(c, r - 1, 'o', skin, .12); put(c, r, hash(s, 8) < .6 ? 'H' : 'A', coat, .16); (C.S.people = C.S.people || []).push([c, r, coat, s, hash(s, 8) < .6 ? 'H' : 'A']); } };
-  const clear = (c, r, w, h) => { for (let y = -h; y <= h; y++) for (let d = -w; d <= w; d++) C.tag(c + d, r + y, 0); }; // nobody walks through here
-  // a blanket on the grass with friends round a lantern
-  const picnic = (x, y, s, n = 3, light = true) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r), q = COAT[s % 6]; clear(c, r, 6, 2); for (let y2 = 0; y2 < 2; y2++) for (let i = -3; i <= 3; i++) C.tile(c + i, r + y2, [(i + y2) & 1 ? '#' : '=', y2 ? '=' : '-', i % 3 ? ':' : '+'][s % 3], mul(q, s % 3 ? .75 : .5)); if (light) { put(c, r, '*', [255, 206, 130], .8, k => .9 + .1 * Math.sin(k * 2.3 + s)); pool(c, r, [255, 180, 96], .26, 7); }
-    for (let i = 0; i < n; i++) { const cc = c + [-3, 3, -2, 2, 5][i], rr = r + [0, 0, 1, 1, 1][i], coat = COAT[hash(s, i, 3) * 6 | 0]; if (i === 3 && hash(s, 1) < .5) { put(cc - 1, rr, 'o', SKIN[i % 3]); put(cc, rr, '=', coat); put(cc + 1, rr, '-', coat); continue; } put(cc, rr - 1, 'o', SKIN[hash(s, i, 5) * 3 | 0]); put(cc, rr, cc < c ? 'L' : 'J', coat, .04); } };
+  // light lying on the ground, wider than deep: it is seen on the grass it falls on
+  const pool = (c, r, q, k, rad) => { const ry = Math.max(1.4, rad * .3); for (let y = -Math.ceil(ry); y <= ry; y++) for (let d = -Math.ceil(rad); d <= rad; d++) { const e = Math.hypot(d / rad, y / ry); if (e >= 1) continue; const a = c + d, b = r + y; C.lamp(a, b, q, k * (1 - e) * (1 - e)); if (open_(a, b) && C.letter(a, b) === ' ' && hash(a, b, 31) < .5 * (1 - e)) { const h = hash(a, b, 32); C.tile(a, b, h < .3 ? '"' : h < .6 ? ',' : '.', mul([34, 52, 26], deep(b))); C.tag(a, b, 5); } } };
+  const lamp = (x, y, h = 4.6) => { const t = spot(x, y), n = Math.max(3, Math.round(h * t.mr)), c = Math.round(t.c), r = Math.round(t.r), q = [255, 192, 116], ph = hash(c, r) * 6, k = lerp(.7, 1, deep(r)); pool(c, r, q, .26 * k, 8 * t.mc); for (let y = 0; y < n; y++) { const g = open_(c, r - y); C.tile(c, r - y, '|', mul([70, 64, 74], deep(r))); if (g) C.tag(c, r - y, 5); } put(c, r - n, 'o', mul(q, k), .9 * k, a => .96 + .05 * Math.sin(a * .7 + ph)); };
+
+  const COAT = [[226, 84, 96], [92, 164, 245], [240, 206, 120], [136, 220, 160], [226, 226, 240], [214, 130, 236]], SKIN = [[236, 198, 168], [198, 150, 118], [150, 108, 84]], FIRE = [255, 150, 74];
+  /* Somebody: a head and a body, two letters high. They are unlit letters, so a lamp or a lantern beside them shows them by itself; k = light of their own.
+     warm = 0..1 how much of that light is firelight */
+  const body = (c, r, ch, coat, skin, k = .6, warm = 0) => { for (const d of [-1, 1]) for (const y of [0, 1]) if (open_(c + d, r - y)) hush(c + d, r - y); const f = q => mul(warm ? mix(q, [q[0] * .3 + 178, q[1] * .4 + 74, q[2] * .25 + 22], warm) : q, k); C.tile(c, r - 1, 'o', f(skin)); C.tile(c, r, ch, f(coat)); };
+  const person = (x, y, s, up) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r), coat = COAT[hash(s, 3) * 6 | 0], ch = hash(s, 8) < .5 ? '+' : '|', k = lerp(.4, .62, deep(r)); body(c, r, ch, coat, SKIN[hash(s, 7) * 3 | 0], k); if (up) (C.S.people = C.S.people || []).push([c, r, coat, s, ch]); };
+  const dog = (x, y) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r); person(x, y, 11); C.tile(c + 2, r, '-', [70, 62, 60]); C.tile(c + 3, r, '=', [170, 128, 88]); C.tile(c + 4, r, "'", [170, 128, 88]); };
+  // dark grass all round a scene, and nobody walks through it
+  const clear = (c, r, w, h) => { for (let y = -h; y <= h; y++) for (let d = -w; d <= w; d++) { const e = Math.hypot(d / (w + .5), y / (h + .5)); if (e < 1 && open_(c + d, r + y)) { C.tile(c + d, r + y, ' ', [0, 0, 0]); } } };
+  // a blanket, a lantern in the middle of it, a friend at each end and sometimes one lying down in front
+  const picnic = (x, y, s, third) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r), q = COAT[s % 6]; clear(c, r, 9, 2); pool(c, r, [255, 178, 96], .2, 8); for (let i = -3; i <= 3; i++) { C.tile(c + i, r, i & 1 ? '=' : '-', mul(q, .42)); C.tile(c + i + 1, r + 1, i === 3 ? ' ' : '-', mul(q, .2)); }
+    put(c, r, '*', [255, 210, 136], .7, k => .93 + .07 * Math.sin(k * 1.1 + s)); body(c - 5, r, 'L', COAT[(s + 1) % 6], SKIN[s % 3], .7, .35); body(c + 5, r, 'J', COAT[(s + 4) % 6], SKIN[(s + 1) % 3], .7, .35); if (third) { C.tile(c + 1, r + 2, 'o', mul(SKIN[(s + 2) % 3], .5)); C.tile(c + 2, r + 2, '=', mul(COAT[(s + 2) % 6], .45)); C.tile(c + 3, r + 2, '-', mul(COAT[(s + 2) % 6], .4)); } };
+  // two on a bench, seen from behind: they look at the city
+  const bench = (x, y) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r); clear(c, r, 7, 2); C.tile(c - 1, r - 1, 'o', [150, 118, 100]); C.tile(c + 1, r - 1, 'o', [128, 92, 72]); for (let i = -3; i <= 3; i++) C.tile(c + i, r, Math.abs(i) === 3 ? '|' : '=', i === -1 ? [150, 60, 70] : i === 1 ? [66, 108, 160] : [112, 86, 66]); };
   // bulbs on a wire between two posts
-  const bulbs = (x0, y0, x1, y1, h = 4) => { const a = spot(x0, y0), b = spot(x1, y1), ca = Math.round(a.c), cb = Math.round(b.c), ha = h * a.mr, hb = h * b.mr; for (const [t, c, H] of [[a, ca, ha], [b, cb, hb]]) for (let y = 0; y <= H; y++) C.tile(c, Math.round(t.r - y), '|', [110, 96, 90]);
-    for (let c = ca + 1; c < cb; c++) { const u = (c - ca) / (cb - ca), r = lerp(a.r - ha, b.r - hb, u) + 4 * u * (1 - u) * 1.6, i = c - ca, on = i % 3 === 1; if (on) put(c, r, 'o', [255, 204, 116], .55, k => .86 + .16 * Math.sin(k * .8 + i)); else C.tile(c, Math.round(r), '-', [80, 70, 66]); if (on) C.lamp(c, Math.round(lerp(a.r, b.r, u)), [255, 184, 100], .5); } };
+  const bulbs = (x0, y0, x1, y1, h = 4) => { const a = spot(x0, y0), b = spot(x1, y1), ca = Math.round(a.c), cb = Math.round(b.c), ha = h * a.mr, hb = h * b.mr; for (const [t, c, H] of [[a, ca, ha], [b, cb, hb]]) for (let y = 0; y <= H; y++) C.tile(c, Math.round(t.r - y), '|', [84, 74, 70]);
+    for (let c = ca + 1; c < cb; c++) { const u = (c - ca) / (cb - ca), r = lerp(a.r - ha, b.r - hb, u) + 4 * u * (1 - u) * 1.6, i = c - ca, on = i % 4 === 2; if (on) put(c, r, 'o', [255, 200, 112], .5, k => .9 + .1 * Math.sin(k * .6 + i)); else C.tile(c, Math.round(r), '-', [58, 50, 48]); if (on) C.lamp(c, Math.round(lerp(a.r, b.r, u)), [255, 184, 100], .4); } };
+  // one long table under a string of bulbs
+  const supper = (x, y) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r), n = Math.round(6 * t.mc) + 1, dx = (n + 4) / C.u; clear(c, r - 1, n + 7, 4); bulbs(x - dx, y, x + dx, y, 5.6); pool(c, r, [255, 178, 96], .16, n + 5);
+    for (let k = -n + 4; k <= n - 4; k++) C.tile(c + k, r - 1, '=', [136, 98, 68]); for (const k of [-n + 5, n - 5]) C.tile(c + k, r, k < 0 ? '/' : '\\', [96, 72, 56]); [-n + 2, n - 2].forEach((k, i) => body(c + k, r - 1, k < 0 ? 'L' : 'J', COAT[i ? 1 : 0], SKIN[i], .75, .3)); [-5, 0, 5].forEach((k, i) => { if (Math.abs(k) < n - 4) C.tile(c + k, r - 2, 'o', mul(SKIN[(i + 1) % 3], .8)); }); };
 
-  const ground = () => { const { cols, rows, R } = C; for (let r = rows; r < R; r++) { const y = -(r + .5 - rows) / C.v - SKY.SHORE; for (let c = 0; c < cols; c++) { const x = (c + .5 - L.cx / 6) / C.u, [a, o, z] = SKY.ground(x, y); if (z < 0 || z > 1100 || !isLand(a, o)) continue;
-          const mw = z / 560, pz = near(G.avenue, a, o), pb = Math.min(near(PATH, a, o), near(PATH2, a, o)), n = noise(a * KY / 9, o * KX / 9), e = hash(c, r, 21), up = SKY.ground(x, y + 1.1 / C.v), dn = SKY.ground(x, y - 1.1 / C.v);
-          if (!isLand(up[0], up[1])) { C.tile(c, r, e < .5 ? '_' : e < .8 ? '-' : '.', [64, 72, 96]); C.tag(c, r, 5); continue; } if (!isLand(dn[0], dn[1])) { C.tile(c, r, e < .6 ? '=' : '-', [52, 54, 66]); C.tag(c, r, 5); continue; }
-          if (pz < 3.6 || pb < 1.6 * mw) { const rim = pz < 3.6 ? pz > 2.9 : false; C.tile(c, r, rim ? '-' : e < .55 ? ':' : '.', rim ? [160, 132, 110] : [184, 148, 116]); C.tag(c, r, 5); continue; }
-          C.tile(c, r, e < .02 + .2 * n * n ? '"' : e < .1 + .3 * n * n ? ',' : e < .3 + .24 * n ? '.' : ' ', [12 + 8 * n, 40 + 16 * n, 26]); C.tag(c, r, 5); } } };
+  // ---- the ground: black lawn with a few marks, banks as thin lines, the avenue as one even band
+  const ground = () => { const { cols, rows, R } = C, seen = new Uint8Array(cols); // the first bank met from the city side is the shore: one clear line. Those behind it only whisper
+    for (let r = rows; r < R; r++) { const y = -(r + .5 - rows) / C.v - SKY.SHORE, k = deep(r); for (let c = 0; c < cols; c++) { const x = (c + .5 - L.cx / 6) / C.u, [a, o, z] = SKY.ground(x, y); if (z < 0 || z > 1100 || !isLand(a, o)) continue;
+          const up = SKY.ground(x, y + 1.1 / C.v), dn = SKY.ground(x, y - 1.1 / C.v); let ch = ' ', q = [0, 0, 0];
+          if (!isLand(up[0], up[1])) { const shore = !seen[c]; ch = '_'; q = mul(shore ? [84, 100, 136] : [30, 36, 52], shore ? Math.max(.8, k) * (.5 + .6 * noise(c / 9, 3)) : k); } else if (!isLand(dn[0], dn[1])) { ch = '-'; q = mul([20, 23, 32], k); }
+          else { let on = 0; if (near(G.avenue, a, o) < 16) for (let i = 0; i < 5; i++) { const g = SKY.ground(x, y + (i - 2) * .2 / C.v); on += near(G.avenue, g[0], g[1]) < 3.4 ? .2 : 0; }
+            if (on > .3) { ch = ':'; q = mul([104, 84, 68], k * (.5 + .5 * on)); } else { const n = smooth(.68, .92, noise(a * KY / 16, o * KX / 16)), e = hash(c, r, 21); ch = e < .06 * n ? '"' : e < .16 * n ? ',' : e < .26 * n ? '.' : ' '; q = mul([14, 46 + 14 * n, 28], k); } }
+          C.tile(c, r, ch, q); C.tag(c, r, 5); seen[c] = 1; } } };
   const PATH = [[43.6229, -79.3772], [43.6226, -79.3757], [43.6227, -79.3745], [43.6225, -79.3730], [43.6226, -79.3710]], PATH2 = [[43.6217, -79.3787], [43.6212, -79.3773], [43.6209, -79.3762], [43.6207, -79.3752], [43.6206, -79.3740], [43.6207, -79.3725]];
-  const bridge = P => { const n = 40, pts = []; for (let i = 0; i <= n; i++) { const k = i / n, a = lerp(P[0][0], P[1][0], k), o = lerp(P[0][1], P[1][1], k); pts.push(at(a, o, 1 + 2.6 * Math.sin(Math.PI * k))); } const m = {}; for (const p of pts) m[Math.round(p.c)] = p; const cs = Object.keys(m).map(Number), lo = Math.min(...cs), hi = Math.max(...cs); let last = null;
-    for (let c = lo; c <= hi; c++) { const p = m[c] || last; last = p; const r = Math.round(p.r), i = c - lo; C.tile(c, r, '=', [150, 134, 124]); C.tile(c, r + 1, ' ', [0, 0, 0]); C.tile(c, r - 1, i % 3 === 0 ? '+' : '-', [92, 86, 92]); if (i % 8 === 3) for (let y = 1; y < 3; y++) C.tile(c, r + y, '|', [90, 84, 92]); if (i % 10 === 2) { C.tile(c, r - 2, '|', [120, 112, 116]); put(c, r - 3, 'o', [255, 206, 138], 1); } } };
+  const PATH3 = [[43.62095, -79.37835], [43.62135, -79.3777], [43.62191, -79.37719]]; // from the avenue to the bridge
+  // a footpath is thinner than a letter is high, so it is drawn as one unbroken line that steps by a third of a cell
+  const line = P => { const seen = new Set(); for (const [a, o] of along(P, .3)) { const p = at(a, o), c = Math.round(p.c), f = p.r + .5; if (seen.has(c)) continue; seen.add(c); const r = Math.floor(f), u = f - r, [rr, ch] = u < .25 ? [r - 1, '_'] : u < .75 ? [r, '-'] : [r, '_']; if (!open_(c, rr) || C.letter(c, rr) === ':') continue; C.tile(c, rr, ch, mul([96, 80, 68], deep(rr))); C.tag(c, rr, 5); } };
 
-  // ---- Centreville: carousel, wheel, small roofs. Bulbs left on for the summer night
-  const carousel = (lat, lon) => { const t = at(lat, lon), W = Math.round(15 * t.mc), H = Math.round(9.5 * t.mr), c0 = Math.round(t.c - W / 2), r1 = Math.round(t.r), roof = Math.round(H * .46), bulb = [[255, 214, 120], [255, 120, 150], [140, 200, 255]];
-    for (let r = r1 - H; r <= r1; r++) { const y = r - (r1 - H); if (y < roof) { const h = Math.round(W * .5 * Math.pow((y + .6) / roof, .8)); for (let d = -h; d <= h; d++) { const c = c0 + (W >> 1) + d, e = Math.abs(d) === h; C.tile(c, r, e ? (d < 0 ? '/' : '\\') : (Math.round((d / (h + .5)) * 5) & 1) ? '#' : '=', e ? [255, 210, 160] : (Math.round((d / (h + .5)) * 5) & 1) ? [170, 54, 74] : [190, 176, 150]); } }
-      else for (let c = c0; c <= c0 + W; c++) { const i = c - c0; if (y === roof) put(c, r, i % 2 ? 'o' : '=', bulb[(i >> 1) % 3], .9, k => .7 + .4 * Math.sin(k * 1.6 + i * .9)); else if (r === r1) C.tile(c, r, '=', [190, 150, 110]); else if (i % 5 === 0) C.tile(c, r, '|', [255, 214, 150]); else { C.wall(c, r, [70, 44, 20], 'pane', [90, 70, 50]); } } }
-    put(c0 + (W >> 1), r1 - H - 1, '!', [255, 220, 160], .4); C.S.carousel = { c0, W, r0: r1 - H + roof + 1, r1: r1 - 1 }; for (let i = 0; i <= W; i += 3) C.lamp(c0 + i, r1, [255, 190, 110], .22); };
-  const wheel = (lat, lon) => { const t = at(lat, lon), Rr = 7.2 * t.mr, r1 = Math.round(t.r), c = Math.round(t.c), cy = r1 - Rr - 2.2 * t.mr; for (let r = Math.round(cy); r <= r1; r++) { const k = (r - cy) / (r1 - cy), d = Math.round(k * 4.4 * t.mc); C.tile(c - d, r, '/', [150, 150, 180]); C.tile(c + d, r, '\\', [150, 150, 180]); } clear(c, Math.round(cy), Math.ceil(Rr * t.mc / t.mr) + 2, Math.ceil(Rr) + 1); C.S.wheel = { c, r: cy, R: Rr, k: t.mc / t.mr }; };
-  const hut = (lat, lon, wm, hm, wallc, roofc, flag) => { const t = at(lat, lon), W = Math.max(5, Math.round(wm * t.mc)), H = Math.max(3, Math.round(hm * t.mr)), c0 = Math.round(t.c - W / 2), r1 = Math.round(t.r), rf = Math.max(1, Math.round(H * .4)); for (let y = 0; y < H; y++) { const r = r1 - y; if (y < H - rf) for (let c = c0; c < c0 + W; c++) { const i = c - c0; if (y > 0 && i % 4 === 2 && y % 2) C.wall(c, r, [150, 100, 40], 'pane', [10, 10, 10]); else C.tile(c, r, i === 0 || i === W - 1 ? '|' : y % 2 ? ':' : '-', wallc); } else { const k = y - (H - rf); for (let c = c0 - 1 + k; c <= c0 + W - k; c++) C.tile(c, r, c === c0 - 1 + k ? '/' : c === c0 + W - k ? '\\' : k === rf - 1 ? '_' : '=', roofc); } } if (flag) { put(c0 + (W >> 1), r1 - H, '|', [200, 200, 220]); put(c0 + (W >> 1) + 1, r1 - H, '>', flag, .2); } };
+  // a low arch: an even deck, a quiet rail, lamps far apart, dark water under it
+  const bridge = P => { const n = 160, m = new Map(); for (let i = 0; i <= n; i++) { const k = i / n, p = at(lerp(P[0][0], P[1][0], k), lerp(P[0][1], P[1][1], k), 1 + 2.4 * Math.sin(Math.PI * k)), c = Math.round(p.c); if (!m.has(c)) m.set(c, [p.r, k]); } const cs = [...m.keys()].sort((a, b) => a - b), w = cs.length;
+    cs.forEach((c, i) => { const r = Math.round(m.get(c)[0]); for (let y = -2; y <= 3; y++) if (C.is(c, r + y) && !open_(c, r + y) || y > 0 && y < 3) C.tile(c, r + y, ' ', [0, 0, 0]); C.tile(c, r, '=', [150, 132, 118]); C.tile(c, r - 1, '-', [62, 58, 64]); });
+    if (w > 20) for (const u of [.2, .4, .6, .8]) { const c = cs[Math.round(u * w)], r = Math.round(m.get(c)[0]); C.tile(c, r + 1, '|', [84, 78, 84]); C.tile(c, r + 2, '|', [54, 50, 56]); } for (const u of w > 20 ? [.1, .5, .9] : [.5]) { const c = cs[Math.floor(u * w)], r = Math.round(m.get(c)[0]); C.tile(c, r - 1, '|', [120, 110, 112]); C.tile(c, r - 2, '|', [104, 96, 100]); put(c, r - 3, 'o', [255, 202, 130], .95); } };
 
+  const { carousel, wheel, hut, place, open } = SKY.ville({ at, put, clear, bulbs, gr });
 
-  const fire = (x, y, who, s) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r); clear(c, r, 10, 4); pool(c, r, [255, 128, 44], .62, 13); put(c - 2, r, '(', [96, 78, 74]); put(c + 2, r, ')', [96, 78, 74]); for (let i = -1; i <= 1; i++) C.tile(c + i, r, '=', [130, 70, 40]); (C.S.fires = C.S.fires || []).push([c, r]);
-    for (let i = 0; i < who; i++) { const a = (i + .5) / who * 6.28, cc = Math.round(c + Math.cos(a) * 6.5), rr = Math.round(r + Math.sin(a) * 2.1 + .3), far = Math.sin(a) < 0; if (rr === r && Math.abs(cc - c) < 3) continue; put(cc, rr - 1, 'o', mul([255, 176, 120], far ? .95 : .55)); put(cc, rr, cc < c ? 'L' : 'J', mul(COAT[hash(s, i) * 6 | 0], far ? .9 : .55)); } };
-  const canoes = (x, y) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r), q = [[200, 60, 60], [60, 130, 200], [220, 170, 60], [80, 170, 110]]; for (let i = 0; i < 4; i++) { for (let k = 0; k < 5; k++) C.tile(c + i * 6 + k, r, k === 0 ? '<' : k === 4 ? '>' : k === 2 ? '=' : '-', q[i]); } };
+  // the one campfire: those behind it are lit in the face, those in front are dark shapes with a warm edge
+  const fire = (x, y, s) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r); clear(c, r, 15, 5); pool(c, r, [255, 124, 44], .5, 15); C.tile(c - 2, r, '(', [120, 86, 72]); C.tile(c + 2, r, ')', [120, 86, 72]); for (let i = -1; i <= 1; i++) C.tile(c + i, r, '=', [150, 76, 40]); (C.S.fires = C.S.fires || []).push([c, r]);
+    [[-5, -2, 'L', .95, .7], [5, -2, 'J', .95, .7], [-9, 0, 'L', .7, .6], [9, 0, 'J', .7, .6], [-5, 2, '+', .3, .5], [6, 2, '+', .3, .5]].forEach(([d, y, ch, k, w], i) => body(c + d, r + y, ch, COAT[(s + i) % 6], SKIN[(s + i) % 3], k, w)); };
+  // canoes seen from the side; the one out on the lagoon has two in it
+  const canoe = (x, y, q, two) => { const t = spot(x, y), n = Math.max(3, Math.round(2.4 * t.mc)), c = Math.round(t.c), r = Math.round(t.r); for (let d = -n - 1; d <= n + 1; d++) for (let e = 0; e < (two ? 2 : 1); e++) C.tile(c + d, r - e, ' ', [0, 0, 0]); for (let d = -n; d <= n; d++) C.tile(c + d, r, d === -n ? '\\' : d === n ? '/' : '_', q); if (two) { C.tile(c - 1, r - 1, 'o', [150, 118, 100]); C.tile(c + 2, r - 1, 'o', [120, 90, 74]); C.tile(c - 2, r - 1, '/', [84, 78, 74]); } };
 
   // what stands where, in the picture's own units (x across, y below the foot of the CN Tower). Far things first is worked out, not listed
-  const lay = C_ => { C = C_; L = C.L; ground(); const jobs = [], job = (x, y, f) => jobs.push([y, f]);
-    const T = (x, y, h, w, k) => job(x, y, () => tree(x, y, h, w, k)), P = (x, y, s, n, l) => job(x, y, () => picnic(x, y, s, n, l)), H = (x, y, pose, s = Math.round(x * 5)) => job(x, y, () => person(x, y, pose, s));
-    // the dock and the avenue that leads away from it
-    job(-64, -36.6, () => { hut(43.62245, -79.37835, 26, 5, [120, 112, 110], [90, 110, 130]); });
-    along(G.avenue, 34).forEach(([a, o], i) => { const [x, y] = SKY.see(a, o); if (i % 2 === 0 || y < -44) job(x, y, () => lamp(x + (i % 2 ? 2 : -2), y + (i % 2 ? 1 : -1))); });
-    for (const [a, o] of along(PATH, 58)) { const [x, y] = SKY.see(a, o); job(x, y, () => lamp(x, y + .6)); }
-    job(4, -39.5, () => bridge(G.bridgeW)); job(150, -47, () => bridge(G.bridgeE));
-    // Olympic Island: the open meadow, trees at its edge
-    T(29, -37.2, 11, 12); T(37, -38.4, 9, 8, 'poplar'); T(57, -36.4, 12, 13); T(66, -37.4, 9, 9); T(88, -36, 10, 11); T(121, -36.2, 13, 14); T(130, -37, 10, 10); T(137, -36.4, 12, 7, 'poplar'); T(158, -36.2, 11, 12); T(181, -37, 13, 14); T(190, -36, 11, 11); T(210, -37, 13, 13);
-    T(74, -44, 8, 11, 'willow'); T(160, -45.6, 9, 12, 'willow'); T(108, -46.6, 8, 10, 'willow');
-    job(47, -40.6, () => hut(43.62205, -79.37625, 12, 5, [120, 110, 120], [96, 92, 130]));
-    job(97, -40.4, () => fire(97, -40.4, 7, 3)); job(174, -41, () => fire(174, -41, 6, 5)); P(60, -40.4, 2, 3); P(118, -41.4, 4, 4); P(145, -40, 1, 3); P(82, -41.4, 5, 2);
-    [[52, -41.4, 'up'], [55, -41.8], [41, -42.2, 'up'], [43, -42], [76, -39.6], [78, -39.6], [104, -42.6, 'up'], [126, -43.4], [128, -43.2], [152, -42.2], [167, -39], [184, -41.6], [186, -41.6, 'up']].forEach(([x, y, p]) => H(x, y, p));
-    // Centre Island: the avenue, the lawn by the lagoon, Centreville with its bulbs left on
-    T(-47, -39.2, 9, 10); T(-30, -45.4, 10, 13, 'willow'); T(32, -48.4, 9, 13, 'willow'); T(-56, -60, 14, 17); T(-68, -54, 13, 15); T(70, -53.4, 9, 13, 'willow'); T(83, -66, 14, 17); T(99, -62, 11, 12); T(150, -66, 12, 13); T(171, -62, 14, 16); T(190, -57, 13, 15); T(56, -70, 13, 16); T(-14, -73, 13, 16); T(30, -80, 14, 17);
-    T(-92, -38, 12, 14); T(-104, -46, 13, 15); T(-84, -50, 10, 9, 'poplar'); T(-118, -39, 12, 13); T(-98, -60, 14, 17); T(214, -58, 13, 15); T(228, -38, 12, 13); T(243, -60, 14, 16); T(238, -48, 9, 12, 'willow'); T(256, -39, 12, 14); T(268, -56, 13, 15); P(-88, -44, 1, 3); P(205, -41, 0, 3); P(224, -62, 3, 4); P(248, -42, 5, 2);
-    job(10, -52, () => fire(10, -52, 8, 7)); P(-14, -50, 3, 3); P(27, -56.4, 0, 4); P(0, -58.6, 5, 4); P(44, -54, 1, 3); P(63, -60, 2, 4); P(12, -63, 4, 4); P(40, -66, 3, 3); P(-36, -51.4, 2, 4); P(-50, -47.4, 0, 3); T(-37, -80, 13, 15); job(-46, -52, () => bulbs(-48, -53, -28, -53.6));
-    job(-22, -52, () => 0); job(62, -57, () => { bulbs(38, -59, 53, -58.4); bulbs(53, -58.4, 68, -58); }); job(46, -61, () => { [[43, -60.6], [52, -60.4]].forEach(([x, y], i) => { const t = spot(x, y), c = Math.round(t.c), r = Math.round(t.r); for (let k = -3; k <= 3; k++) C.tile(c + k, r - 1, '=', [150, 104, 70]); C.tile(c - 2, r, '/', [110, 80, 60]); C.tile(c + 2, r, '\\', [110, 80, 60]); for (const k of [-4, 4]) { put(c + k, r - 2, 'o', SKIN[(i + k + 4) % 3]); put(c + k, r - 1, k < 0 ? 'L' : 'J', COAT[(i * 2 + k + 4) % 6]); } put(c, r - 2, i ? 'u' : '8', [255, 220, 160], .2); }); });
-    job(1, -47.4, () => canoes(-9, -45.4));
-    job(108, -57, () => carousel(...gr(114, -57.6))); job(137, -55, () => wheel(...gr(134, -55.6))); job(155, -57, () => hut(...gr(157, -57), 10, 6.5, [140, 116, 108], [170, 70, 84], [255, 200, 90])); job(180, -56, () => hut(...gr(178, -55.6), 11, 6.5, [130, 130, 150], [70, 110, 150], [120, 200, 255]));
-    bulbsJob(job); [[100, -59.4, 'up'], [102, -59.6], [124, -59.8], [126, -59.6, 'up'], [129, -60.4], [146, -59.4], [148, -59.4], [150, -60, 'up'], [165, -58.6], [168, -58.8], [118, -61.4], [120, -61.4], [87, -57.4], [-40, -47], [-38, -47], [-24, -54.6], [-1, -55.4, 'up'], [21, -50.6, 'up'], [35, -51.6], [37, -51.4], [56, -52.4, 'sit'], [58, -52.4, 'sit'], [-50, -42.6], [-20, -62], [22, -67], [24, -67], [50, -64, 'up'], [3, -68, 'up']].forEach(([x, y, p]) => H(x, y, p));
+  const lay = C_ => { C = C_; L = C.L; open(C); ground(); line(PATH); line(PATH3); const jobs = [], job = (x, y, f) => jobs.push([y, f]);
+    const T = (x, y, h, w, k, warm) => job(x, y, () => tree(x, y, h, w, k, warm)), P = (x, y, s, n) => job(x, y, () => picnic(x, y, s, n)), H = (x, y, up) => job(x, y, () => person(x, y, Math.round(x * 5), up)), Q = (x, y) => job(x, y, () => lamp(x, y));
+    job(-64, -36.6, () => hut(43.62245, -79.37835, 26, 5, [84, 80, 84], [58, 72, 90]));
+    job(4, -39.5, () => bridge(G.bridgeW)); job(255, -47, () => bridge(G.bridgeE));
+    // Olympic Island: open meadow, a few trees apart from each other, the pavilion
+    T(66, -37.6, 10, 12); T(79, -41.6, 8, 8.6, 'maple', 1); T(99, -46, 9, 12, 'willow'); T(119, -37.4, 9, 11); T(157, -38, 11, 13, 'maple', -1); T(172, -39.6, 12, 6, 'poplar'); T(187, -43, 10, 12);
+    job(47, -40.6, () => hut(43.62205, -79.37625, 12, 5, [84, 78, 88], [66, 64, 92]));
+    P(111, -42.6, 4); job(149, -42.6, () => dog(151, -42.6)); H(56.5, -42.4); H(58.5, -42.4, 1);
+    [[88, -38], [146, -38.6]].forEach(([x, y]) => Q(x, y));
+    // Centre Island: the avenue, the lawn by the lagoon, and dark crowns in the corners that frame it
+    along(G.avenue, 62).forEach(([a, o]) => { const [x, y] = SKY.see(a, o); if (Math.abs(x - 32) > 12) Q(x - 4, y + .8); }); Q(68, -55);
+    T(-38, -43, 10, 12); T(43, -49.8, 9, 12, 'willow', -1); T(-66, -68, 15, 18); T(195, -68, 15, 18); T(-24, -83, 14, 18); T(68, -81, 13, 17);
+    job(22, -49.6, () => fire(22, -49.6, 3)); job(-3, -46.2, () => bench(-3, -46.2)); P(-22, -53.4, 1, 1); P(64, -52, 3); P(12, -65, 5, 1); job(36, -59, () => supper(36, -59));
+    job(9, -43.7, () => { canoe(7.4, -43.7, [150, 52, 52]); canoe(14, -43.7, [160, 124, 50]); }); job(60, -47.4, () => canoe(60, -47.4, [58, 110, 160], 1));
+    // beyond both edges, for wide windows
+    T(-90, -40, 11, 13); T(-112, -50, 13, 15); T(214, -40, 11, 13); T(236, -52, 13, 15); T(262, -42, 11, 13);
+    place(job); [[124, -59.8], [126, -59.6], [148, -59.4], [150, -59.4]].forEach(([x, y]) => H(x, y));
     jobs.sort((a, b) => b[0] - a[0]).forEach(j => j[1]());
     // whoever ended up half behind a tree steps out of the picture
-    C.S.people = (C.S.people || []).filter(([c, r, , , ch]) => { const h = C.letter(c, r - 1) === 'o', b = C.letter(c, r) === ch; if (h !== b) C.tile(c, h ? r - 1 : r, ':', [20, 60, 40]); return h && b; }); };
-  const bulbsJob = job => { job(100, -58.6, () => { bulbs(98, -58.8, 107, -58.8, 5); bulbs(122, -58.8, 134, -58.6, 5); bulbs(134, -58.6, 150, -58.4, 5); bulbs(163, -58, 173, -57.6, 5); }); };
-  return { lay, spot: (S, x, y) => { C = S.C; L = S.L; return spot(x, y); }, along, isLand, G, PATH, PATH2, COAT, SKIN };
+    C.S.people = (C.S.people || []).filter(([c, r, , , ch]) => { const h = C.letter(c, r - 1) === 'o', b = C.letter(c, r) === ch; if (h !== b) C.tile(c, h ? r - 1 : r, ' ', [0, 0, 0]); return h && b; }); };
+  return { lay, deep: r => deep(r), spot: (S, x, y) => { C = S.C; L = S.L; return spot(x, y); }, along, isLand, G, PATH, PATH2, COAT, SKIN };
 })();

@@ -6,7 +6,10 @@ One camera gives every size. Buildings stand at their real places with their rea
 
 - `src/camera.js`: the viewpoint and the buildings' places and heights
 - `src/towers/`: the buildings, by neighbourhood
-- `src/parts/`: the CN Tower and TD Terrace, the quay, the islands, the water, and everything that moves
+- `src/parts/`: the quay, the islands, the water, and the light that falls from one thing onto another
+- `src/life/`: what moves: rooms, streetcars, the ferry, people, the wheel
+
+The lake is a small ray tracer: every frame each letter of water looks back up at the city as it stands, so a window that goes dark goes dark in the water too.
 
 Open `index.html` through any static server.
 
