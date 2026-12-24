@@ -88,7 +88,7 @@ SKY.parts.water = (() => {
         // the water itself: navy backs of the swell, the city's haze lying on them
         let s = .49 + .24 * swell + .22 * long + .16 * tilt + .1 * facet; s = s < 0 ? 0 : s; s *= s * shore; const q = i * 3, dim = 1 - Math.min(1, (r0 + g0 + b0) / 90);
         const spark = facet + .9 * fine + .8 * tilt + .4 * long - 3.1, sp = spark > 0 ? Math.min(1, spark) * 1.6 * shore : 0;
-        r0 += (4 * s + wide[q] * (.85 * s + sp)) * dim; g0 += (8 * s + wide[q + 1] * (.85 * s + sp)) * dim; b0 += (26 * s + wide[q + 2] * (.85 * s + sp)) * dim;
+        r0 += (2 * s + .7 * wide[q] * (.85 * s + sp)) * dim; g0 += (5 * s + .7 * wide[q + 1] * (.85 * s + sp)) * dim; b0 += (17 * s + .7 * wide[q + 2] * (.85 * s + sp)) * dim;
         // letter by brightness, ink by what the letter leaves bare
         const l = r0 * .3 + g0 * .5 + b0 * .2; let k = level[i]; // a letter holds on a little before it changes, so nothing chatters
         while (k < 13 && l > STEP[k] * 1.07) k++; while (k > 0 && l < STEP[k - 1] * .93) k--; level[i] = k;

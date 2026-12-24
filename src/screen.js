@@ -23,7 +23,7 @@
       for (let i = 0; i < n; i++) { const k = C[i], cv2 = cover[k], o = i * 4, p = i * 3; if (k !== had[i]) { had[i] = k; z.drawImage(sheet, (k & 15) * dw, (k >> 4) * dh, dw, dh, i % cols * dw, (i / cols | 0) * dh, dw, dh); }
         for (let c = 0; c < 3; c++) { const v = I[p + c], e = v * cv2; a[o + c] = v; near[p + c] = e; far[p + c] = e * e * .0017225; } }
       few(near, KN); for (const r of [3, 3, 3]) box(far, cols, rows, 3, cols * 3, r); for (const r of [2, 2, 1]) box(far, rows, cols, cols * 3, 3, r);
-      for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) b[i * 4 + c] = near[i * 3 + c] * .56 + far[i * 3 + c] + air[i * 3 + c];
+      for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) b[i * 4 + c] = near[i * 3 + c] * .5 + far[i * 3 + c] + air[i * 3 + c];
       ink.x.putImageData(ink.d, 0, 0); glow.x.putImageData(glow.d, 0, 0);
       g.globalCompositeOperation = 'copy'; g.imageSmoothingEnabled = false; g.drawImage(ink.c, 0, 0, cols, rows, 0, 0, W, H);
       g.globalCompositeOperation = 'multiply'; g.drawImage(shape, 0, 0);
