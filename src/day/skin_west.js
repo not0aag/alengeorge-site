@@ -13,10 +13,12 @@ SKY.SKIN = {};
   const wall = p => p.night !== 32 && !p.lamp; // structure, as the night sees it
 
   // the CN Tower: pale concrete poured in one go. Legs bright, the grooves between them in shade, a dark glass strip for the lifts; the pod is a dark roof, two window bands with a pale floor between, a white ring, its underside in shade; the mast is steel, white and dull red by turns
-  K.cn = { a: [234, 212, 180], k: M, g: 0, draw: p => { const m = at(p, 'cn'), d = Math.abs(p.x - 6); if (!d && on(p, '^')) m.top = m.r; if (m.pod == null && on(p, '*')) m.pod = m.r; const f = m.pod == null ? -1 : m.r - m.pod;
-    if (m.top == null) { if (!m.top && on(p, '+')) m.n++; return m.n % 2 ? [1, white] : [1, rust]; }
-    if (f < 0) { const u = m.r - m.top; return u === 0 ? [.8, roofing] : u === 1 ? (d < 2 ? [.9, pane, .05] : [1]) : u === 2 ? [1.1, white] : [d ? 1.02 : .62]; }
-    if (f < 8) return f === 0 ? (d % 2 ? [.62, roofing] : [.95, roofing]) : f === 1 ? [.8, roofing] : f === 2 || f === 4 ? (d === 6 ? [.6] : [d % 3 ? .62 : .95, pane, .05]) : f === 3 ? [.92] : f === 5 ? [.74] : f === 6 ? [1.14, white] : [.56];
+  // p.line is the whole row as the night sees it, p.y its height in % of the tower, p.d how far from the axis
+  K.cn = { a: [234, 212, 180], k: M, g: 0, draw: p => { const { d, y, line: s } = p, has = q => s.includes(q);
+    if (s.length < 3) return [1, (y - 83) / 2.9 % 2 < 1 ? rust : white];
+    if (y > 78 && s.length > 2) { if (has('^')) return [.8, roofing]; if (has('=')) return d < 2 ? [.9, pane, .05] : [1]; if (has('@')) return [1.1, white]; }
+    if (y > 56 && !has('H')) return has('*') ? (d % 2 ? [.62, roofing] : [.95, roofing]) : has('/=') ? [.8, roofing] : has('[-') ? [.92] : has('[') ? (on(p, '[]') ? [.6] : [d % 3 ? .62 : .95, pane, .05]) : has('(=') ? [.74] : has('@') ? [1.14, white] : [.56];
+    if (y > 65) return [d ? 1.02 : .62];
     if (on(p, '|/\\o')) return [d < 2 ? .98 : 1.1]; if (!d) return [1, [74, 98, 118], .06]; return [d < 3 ? .6 : d < 4 ? .7 : .8]; } };
 
   // the stadium: white roof panels in nested shells, every seam a thin shadow along the curve, darker towards the rim; below it a concrete ring with piers, dark openings and the hotel's glass in the middle

@@ -15,7 +15,7 @@
       else { type[i] = 2; const o = S.own[i], id = o > 0 && o <= names.length ? names[o - 1] : o === SKY.ID.road ? 'road' : 'shore', dist = SKY.SIZE[id] ? SKY.SIZE[id][4] : 2600, m = SKY.SKIN[id] || (dist > 2950 ? SKY.SKIN._far : SKY.SKIN._near), f = S.floor[i]; k = m.k; a = m.a; haze[i] = .2 * smooth(2650, 3900, dist);
         if (id === 'cn') { const d = c - cx; S.way[i] = d < -1 ? 2 : d > 1 ? 1 : 0; } if (id === 'dome' && r < L.row(12)) S.way[i] = 3;
         glass[i] = m.g != null ? m.g : k === 'glass' ? .34 : k === 'slab' && f % 2 ? .2 : .04; let own = null;
-        if (m.draw) { const b = box[o]; p.x = c - b[0]; p.w = b[1] - b[0] + 1; p.f = f; p.h = b[2] + 1; p.way = S.way[i]; p.night = code; p.lamp = S.lamp[i]; own = m.draw(p); }
+        if (m.draw) { const b = box[o]; p.x = c - b[0]; p.w = b[1] - b[0] + 1; p.f = f; p.h = b[2] + 1; p.way = S.way[i]; if (id === 'cn') { p.d = Math.abs(c - cx); p.y = (wl - r - .5) * 9 / L.V - SKY.SHORE; if (p.at !== r) { p.at = r; p.line = ''; for (let x = b[0]; x <= b[1]; x++) if (S.own[r * cols + x] === o) p.line += String.fromCharCode(still.code[r * cols + x]); } } p.night = code; p.lamp = S.lamp[i]; own = m.draw(p); }
         if (own) { x = own[0]; if (own[1]) a = own[1]; if (own[2] != null) glass[i] = own[2]; }
         else x = (k === 'stone' ? (c % 3 === 1 && f % 2 ? .5 : 1) : k === 'slab' ? (f % 2 ? .58 + .16 * hash(c >> 1, f, o) : 1.08) : k === 'metal' ? (c % 2 ? .84 : 1.04) : .8 + .22 * hash(c >> 1, f >> 1, o) + (f % 3 === 0 ? .14 : 0)) * (code !== 32 && !S.lamp[i] ? 1.16 : .94);
         x *= Math.pow(S.shade[i], 1.7); }
