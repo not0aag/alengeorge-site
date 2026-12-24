@@ -108,7 +108,7 @@
     const r = rng(1712); for (let i = 0; i < n; i++) S.grain[i] = r() * 2 - 1;
     SKY.city(S); { const e = L.phone ? 3 : 6; for (let c = 0; c < e; c++) for (const x of [c, L.cols - 1 - c]) { const k = smooth(-.5, e, c); for (let r = 0; r < L.rows; r++) for (let q = 0; q < 3; q++) { S.ink[(r * L.cols + x) * 3 + q] *= k; S.air[(r * L.cols + x) * 3 + q] *= k; } } } // nothing is cut off hard at the sides
     S.still = { code: S.code.slice(), ink: S.ink.slice() };
-    SKY.parts.water.init(S); SKY.parts.life && SKY.parts.life.init(S);
+    SKY.parts.water.init(S); SKY.parts.life && SKY.parts.life.init(S); SKY.mix && SKY.mix.init(S);
     return S;
   };
   const blur = SKY.blur = (a, w, h, sx, sy, ch = 3) => { // plain gaussian, edges repeat
@@ -122,7 +122,7 @@
     const { L } = S; S.ink.set(S.still.ink); S.code.set(S.still.code);
     // a light above its own strength burns toward white, so a passing glow shows even on a lamp that is already full
     for (const [i, w] of S.lights) { const m = w(t), h = m > 1 ? Math.min(.8, (m - 1) * .62) : 0; for (let o = i * 3, e = o + 3; o < e; o++) { const v = Math.min(255, S.ink[o] * m); S.ink[o] = v + (255 - v) * h; } }
-    const P = SKY.parts; P.show && P.show.frame(S, t); P.life && P.life.before(S, t); P.bounce && P.bounce.frame(S, t); P.water && P.water.frame(S, t); P.life && P.life.after(S, t);
+    const P = SKY.parts; P.show && P.show.frame(S, t); P.life && P.life.before(S, t); P.bounce && P.bounce.frame(S, t); SKY.mix && SKY.mix(S, t); P.water && P.water.frame(S, t); P.life && P.life.after(S, t);
   };
 
   // ---- plain drawing, for checking pictures outside a browser. k = output pixels per painting pixel

@@ -23,7 +23,7 @@ SKY.parts.towers = (() => {
   const homes = (q, o) => { const st = o.step || 2; if (q.k < (o.from || 2) || mod(q.f + (o.up || 0), st) || q.b < 3) return false; const wd = o.wide || 2, g = q.i / wd | 0, h = hash(g + (q.face ? 90 : 0), q.f, q.B.seed), cl = noise(g * .45 + q.B.seed * 3, q.f * .13); if (h > o.lit * (.35 + 1.4 * cl) || wd > 1 && q.i % wd === wd - 1 && hash(g, q.f, 3) < .55) return false;
     const z = hash(g, q.f, q.B.seed + 5), c = z < .32 ? PAL.gold : z < .6 ? PAL.amber : z < .8 ? PAL.cream : z < .91 ? PAL.ember : PAL.cool; lamp(q, c, (o.k || .95) * (.5 + .7 * hash(g, q.f, 8)), null); q.wave = flick(g, q.f, q.B.seed); if (!q.face && q.B.home) C.rooms.push([q.col, q.r]); return true; };
   const NEAR = { rbc: 1, stregis: 1, dome: 1, td: 1 }, box = (id, o) => { const s = Z[id], far = NEAR[id] ? 0 : smooth(2750, 3700, s[4]); // the farther back, the quieter, and it sinks into the dark toward its foot, so the front row stands clear
-    o = Object.assign({}, o, { pow: (o.pow || 1) * (1 - .4 * far), sink: .75 * far }); const B = C.box(Object.assign({ x: s[0], w: s[1], h: s[2], seed: Math.round(Math.abs(s[0]) * 3) % 89 + 2 }, o)); return B; };
+    o = Object.assign({}, o, { pow: (o.pow || 1) * (1 - .4 * far), sink: .75 * far }); C.cur = SKY.ID[id]; const B = C.box(Object.assign({ x: s[0], w: s[1], h: s[2], seed: Math.round(Math.abs(s[0]) * 3) % 89 + 2 }, o)); return B; };
   const put = (c, r, ch, q, glow, wave) => C.put(Math.round(c), Math.round(r), ch, mul(q, Math.max(.16, SKY.font().cover[ch.charCodeAt(0)])), glow, wave);
   // things on roofs, written out as they look. The last line stands on row r. '*' is a red light
   const art = (c, r, lines, col = [104, 118, 160], o = {}) => { c = Math.round(c); r = Math.round(r); lines.forEach((s, y) => { for (let i = 0; i < s.length; i++) { const ch = s[i], R = r - lines.length + 1 + y; if (ch === ' ') continue; if (ch === '*') { beacon(C, c + i, R, .9); continue; } const l = o.lit && o.lit.includes(ch); put(c + i, R, ch, l ? o.lamp || [255, 206, 128] : mul(col, 1.1 - .5 * i / s.length), l ? .5 : 0); } }); };
@@ -35,9 +35,11 @@ SKY.parts.towers = (() => {
 
   const lay = C_ => {
     C = C_; const P = SKY.parts.heroes, K = { C, Z, PAL, clamp, lerp, smooth, hash, noise, mul, add, mix, beacon, mod, tone, wall, T, edge, flick, lamp, office, homes, box, put, art, top, rim, pair, lobby }, H = Object.assign({}, ...groups.map(f => f(K)));
+    // everything drawn by one builder belongs to that building until a box says otherwise
+    const AS = { tdcentre: 'tdc1', beyond: 'far1', west: 'hve1', theatre: 'king1', skytower: 'sky', east: 'east1', road: 'road', rail: 'road', hsq: 'hsqA', wp: 'rbcwp', plaza: 'plazaW', ribs: 'qq1', wing: 'wing1', club: 'club1', cibc: 'cibcL', westin: 'westinN' }; for (const k in H) { const f = H[k]; H[k] = (...a) => { C.cur = SKY.ID[a[0]] || SKY.ID[k] || SKY.ID[AS[k]] || 0; return f(...a); }; }
     H.beyond(); H.west(); H.theatre(); H.king(); H.stregis(); H.grey(); H.gap(); H.tdcentre('tdc1'); H.tdcentre('tdc2'); H.fcp(); H.scotia(); H.commerce();
-    H.ritz(); H.simcoe(); H.rbc(); P.td(C); H.york16(); H.maple(); H.trust(); H.cibc('cibcR', -1, true); H.cibc('cibcL', 1, false); H.scott(); H.ltower(); H.skytower(); H.prestige(); H.east();
-    H.dome(); P.cn(C); H.delta(); H.york18(); H.ice(); H.tenyork(); H.road(-24, 210); H.oneyork(); H.plaza('plazaW', .8); H.plaza('plazaE', 1); H.wp(); H.pinnacle(); H.teal();
+    H.ritz(); H.simcoe(); H.rbc(); C.cur = SKY.ID.td; P.td(C); H.york16(); H.maple(); H.trust(); H.cibc('cibcR', -1, true); H.cibc('cibcL', 1, false); H.scott(); H.ltower(); H.skytower(); H.prestige(); H.east();
+    H.dome(); C.cur = SKY.ID.cn; P.cn(C); H.delta(); H.york18(); H.ice(); H.tenyork(); H.road(-24, 210); H.oneyork(); H.plaza('plazaW', .8); H.plaza('plazaE', 1); H.wp(); H.pinnacle(); H.teal();
     H.ribs('qq1'); H.ribs('qq2'); H.ribs('qq3'); H.wing('wing1', 0); H.wing('wing2', 1); H.club('club1'); H.club('club2'); H.club('club3'); H.rail(-64, 104); H.quay(); H.hsq(); H.qq10(); H.westin('westinN', false); H.westin('westinS', true); H.star();
   };
   return { lay };

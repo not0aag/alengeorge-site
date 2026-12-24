@@ -7,7 +7,7 @@
    The waves are pairs of fixed noise fields turned in phase (A cos p + B sin p), an idea learned from hanriver.py by
    @leo.code.art (credit, own code), so the water lives without sliding anywhere. */
 SKY.parts.water = (() => {
-  const { noise, clamp, lerp } = SKY;
+  const { noise, clamp, lerp, smooth, hash } = SKY;
   // how the lake behaves. calm 0 = glass, 1 = this night, 2 = a breeze, 3 = a windy day
   const LAKE = SKY.LAKE = { calm: 1, gain: 2, streak: 1.6, vivid: 1.3, dark: 10, core: 195, focus: 1 };
   //   gain  strength of the mirror      streak  the long line a strong light draws toward us    vivid  1 = colours as they are
@@ -20,6 +20,8 @@ SKY.parts.water = (() => {
     { l: [10, 30], h: [.7, 1.2], T: 19, run: 0 },       // 2 facet
     { l: [4, 11], h: [.5, .8], T: 14, run: 0 } ];       // 3 glint
   const REACH = 97; // how high up the tower (in % of its height) the last row before the island still sees
+  // the lake by day. still / breeze: how much it moves without and with wind (LAKE.calm is the night). body: its own colour, still and in the breeze. glitter: the sun on the ripples
+  const DAY = LAKE.day = { still: .5, breeze: 1.7, body: [.3, .66], mirror: [1.16, .5], glitter: 300 };
   let W = null;
 
   const init = S => {
@@ -34,51 +36,62 @@ SKY.parts.water = (() => {
     const H = REACH * L.V / 9, at = new Float32Array(n + 1); for (let j = 0; j <= n; j++) { const u = (j + .5) / nh; at[j] = H * (.42 * u + .58 * u * u); }
     // water behind an island looks at that island: first land row above it, or -1 for the open harbour
     const bank = new Int16Array(N).fill(-1); for (let c = 0; c < cols; c++) { let last = -1; for (let j = 0; j < n; j++) { if (S.land[(wl + j) * cols + c]) last = wl + j; bank[j * cols + c] = last; } }
+    const lee = new Float32Array(N), rr = Math.round(22 * sc); for (let j = 0; j < n; j++) for (let c = 0; c < cols; c++) { let a = 0, k = 0; for (let d = -rr; d <= rr; d++) { const x = c + d; if (x < 0 || x >= cols || S.land[(wl + j) * cols + x]) continue; const w = rr + 1 - Math.abs(d); k += w; if (bank[j * cols + x] >= 0) a += w; } lee[j * cols + c] = k ? a / k : 0; } // 0 open harbour .. 1 lagoon, without an edge
     const cv = SKY.font().cover, cover = new Float32Array(128); for (let k = 33; k < 127; k++) cover[k] = Math.max(.1, cv[k]);
-    W = { S, F, n, nh, N, sc, at, bank, cover, raw: cv, sum: new Float32Array(cols * (wl + 1) * 3), hot: new Float32Array(cols * (wl + 1) * 3), tmp: new Float32Array((wl + 1) * 6), out: new Float32Array(N * 3), br: new Float32Array(N), level: new Uint8Array(N), kind: new Uint8Array(N), col: new Float32Array(cols), lead: new Float32Array(cols) };
+    W = { S, lee, F, n, nh, N, sc, at, bank, cover, raw: cv, sum: new Float32Array(cols * (wl + 1) * 3), hot: new Float32Array(cols * (wl + 1) * 3), tmp: new Float32Array((wl + 1) * 6), out: new Float32Array(N * 3), br: new Float32Array(N), level: new Uint8Array(N), kind: new Uint8Array(N), col: new Float32Array(cols), lead: new Float32Array(cols), turn: Float32Array.from({ length: N }, (_, i) => .06 + .8 * hash(i % cols, i / cols | 0, 77)), veil: new Float32Array(cols), glit: new Float32Array(cols) };
   };
 
   // strokes from faint to blazing: light that lies flat, that stands (a tower's line), that sits high or low in its cell
   const SETS = [" ..--~===+%##", " .::|||IIHH##", " .''\"\"^==+%##", " ..,___==+%##"].map(s => Array.from(s, c => c.charCodeAt(0)));
+  const DAYSET = Array.from(" ..---~====+**", c => c.charCodeAt(0)); // by day only lying strokes, so a ripple thins out at both ends:  . - ~ = ~ - .
   const STEP = [2.3, 4.6, 8, 13, 20, 29, 40, 54, 72, 94, 120, 150];
   // every column takes a little from its neighbours: no lens is perfectly sharp, and single windows stop crackling
   const soften = (a, cols, m, tmp) => { for (let y = 0; y < m; y++) tmp[y] = a[y]; for (let c = 0; c < cols; c++) { const o = c * m, n = c < cols - 1 ? o + m : o; for (let y = 0; y < m; y++) { const v = a[o + y]; a[o + y] = tmp[y] * .25 + v * .5 + a[n + y] * .25; tmp[y] = v; } } };
   const frame = (S, t) => {
-    if (!W || W.S !== S) init(S);
-    const { L } = S, { F, n, nh, N, sc, at, bank, cover, raw, sum, hot, tmp, out, br, level, kind, col, lead } = W, cols = L.cols, wl = L.wl, land = S.land, ink = S.ink, cod = S.code, w1 = wl + 1, D = w1 * 3, K = LAKE.calm, cs = [0, 0, 0, 0], sn = [0, 0, 0, 0], [F0, F1, F2, F3] = F;
+    if (!W || W.S !== S) init(S); const sun = S.day ? S.day.k : 0, body = S.day ? S.day.water : null, day = sun > 0 ? S.day : null; // by day the lake mirrors the sky plainly and shows its own colour
+    const { L } = S, { F, n, nh, N, sc, at, bank, cover, raw, sum, hot, tmp, out, br, level, kind, col, lead } = W, cols = L.cols, wl = L.wl, land = S.land, ink = S.ink, cod = S.code, w1 = wl + 1, D = w1 * 3, wind = day ? day.wind : 0, K = day ? lerp(LAKE.calm, lerp(DAY.still, DAY.breeze, wind), sun) : LAKE.calm, cs = [0, 0, 0, 0], sn = [0, 0, 0, 0], [F0, F1, F2, F3] = F;
+    // dusk: the sky is a mirror's first guest, not a lamp. ref: how bright that sky is, what is darker sinks and what is brighter comes forward
+    const { turn, veil, glit, lee } = W, skin = S.sky, dusk = S.day ? smooth(-17, -8.5, S.day.alt) : 0, bright = a => a[0] * .3 + a[1] * .5 + a[2] * .2, ref = day ? Math.max(14, bright(day.low) * .55 + bright(day.high) * .3 + bright(day.glow) * .3) : 1, rf = 1 / ref, soak = Math.min(1, sun * 6), low = day ? smooth(17, 3, day.alt) : 0, lying = S.day ? Math.max(sun, smooth(-12, -5, S.day.alt)) : 0, bR = body ? body[0] * (1 - .12 * wind) : 0, bG = body ? body[1] * (1 + .1 * wind) : 0, bB = body ? body[2] * (1 - .1 * wind) : 0, bL = body ? body[0] * .3 + body[1] * .5 + body[2] * .2 : 0, sR = day ? day.sun[0] / 255 : 0, sG = day ? day.sun[1] / 255 : 0, sB = day ? day.sun[2] / 255 : 0; // bR.. the lake's colour, greener in the breeze
+    // where the sun plays on the ripples: right in the morning, close by at noon, left in the afternoon
+    const gx = day ? .5 + .72 * Math.sin((day.az - 345) / 57.3) : 0, gw = day ? .2 + .2 * smooth(10, 60, day.alt) : 1, gk = day ? DAY.glitter * wind * smooth(2, 25, day.alt) : 0, gy = day ? .12 + .55 * smooth(15, 65, day.alt) : 0;
+    if (gk > 0) for (let c = 0; c < cols; c++) { const d = (c / cols - gx) / gw; glit[c] = Math.exp(-d * d * .7); }
     // ---- gather. Strong light counts for more than its share, neon more than window gold, green most (a dark-adapted eye sees it best), the street at the edge less
     for (let c = 0; c < cols; c++) { let R = 0, G = 0, B = 0, X = 0, Y = 0, Z = 0, o = c * D; for (let y = 1; y <= wl; y++) { o += 3; const i = (wl - y) * cols + c, k = raw[cod[i]]; if (k > 0) { const q = i * 3, r = ink[q] * k, g = ink[q + 1] * k, b = ink[q + 2] * k, m = r > g ? r > b ? r : b : g > b ? g : b; if (m > 2) {
-          let v = r >= g && g > b ? 3 * (g - b) / r : 0; v = v > 1 ? 1 : v; const s = g > r && g > b ? 2.6 * (1 - (r > b ? r : b) / g) : 0, lo = r < g ? r < b ? r : b : g < b ? g : b, e = (.05 + m * .014) * (1 - .45 * v + .5 * (1 - v) * (m - lo) / m + s) * (y < 6 ? .34 : 1); R += r * e; G += g * e; B += b * e;
+          let v = r >= g && g > b ? 3 * (g - b) / r : 0; v = v > 1 ? 1 : v; const s = g > r && g > b ? 2.6 * (1 - (r > b ? r : b) / g) : 0, lo = r < g ? r < b ? r : b : g < b ? g : b; let e = (.05 + m * .014) * (1 - .45 * v + .5 * (1 - v) * (m - lo) / m + s) * (y < 6 ? .34 : 1); if (sun) e += (.5 - e) * sun; if (dusk) e += (.5 - e) * dusk * (skin[i] ? 1 : .45); R += r * e; G += g * e; B += b * e;
           if (m > 24 && y > 5) { const h = (m - 24) / m * e, l = lo * .6; X += (r - l) * h; Y += (g - l) * h; Z += (b - l) * h; } } } sum[o] = R; sum[o + 1] = G; sum[o + 2] = B; hot[o] = X; hot[o + 1] = Y; hot[o + 2] = Z; } }
     soften(sum, cols, D, tmp); soften(hot, cols, D, tmp);
     // which columns lead: the brightest line of a tower keeps its light, the dim strips between towers give theirs up
     { const r = Math.max(4, Math.round(9 * sc)); let a = 0; for (let c = 0; c < cols; c++) { const o = c * D + wl * 3; col[c] = Math.sqrt(sum[o] + sum[o + 1] + sum[o + 2]); } for (let c = -r; c <= r; c++) a += col[Math.abs(c)];
       for (let c = 0; c < cols; c++) { const q = clamp((col[c] * (2 * r + 1) / (a + 1e-3) - .7) / .6); lead[c] = LAKE.dark * (1 - .5 * LAKE.focus + LAKE.focus * 5 * (1 - q * q * (3 - 2 * q))); const x = c + r + 1; a += col[x < cols ? x : 2 * cols - 1 - x] - col[Math.abs(c - r)]; } }
     // ---- trace
-    const VV = LAKE.vivid, CORE = LAKE.core, edge = cols - 1.01;
+    const VV = LAKE.vivid + .55 * low * sun, CORE = LAKE.core, edge = cols - 1.01;
     for (let j = 0; j < n; j++) {
       const u = Math.min(1, j / (nh - 1)), base = j * cols, h0 = at[j], step = at[j + 1] - at[j], side = (.1 + 1.1 * u) * Math.sqrt(sc) * K, up = (.015 + .065 * u) * K, rough = step * .6 + h0 * (.01 + .03 * u) * K, gain = LAKE.gain * (j < 1 ? .5 : 1), mid = lerp(1, .74, u), b1 = lerp(.08, .4, u) * K, b2 = lerp(.05, .17, u) * K, b3 = .05 * K,
-        sa = Math.min(wl - 1, h0 * .42) | 0, sb = Math.min(wl, h0 * 1.15 + 3) | 0, sk = LAKE.streak * (.25 + .75 * u) / (9 + .5 * (sb - sa));
+        sa = Math.min(wl - 1, h0 * .42) | 0, sb = Math.min(wl, h0 * 1.15 + 3) | 0, sk = (1 - sun) * LAKE.streak * (.25 + .75 * u) / (9 + .5 * (sb - sa));
       for (let k = 0; k < 4; k++) { const p = 6.28318 * t / F[k].T + F[k].ph[j]; cs[k] = Math.cos(p); sn[k] = Math.sin(p); }
+      const dl = lerp(lerp(.8, .46, u), lerp(.5, .3, u), wind) * lerp(DAY.mirror[0], DAY.mirror[1], wind), bo = lerp(DAY.body[0], DAY.body[1], wind) * lerp(1.02, .86, u) * (1 - .5 * low) * (j < 1 ? .3 : j < 2 ? .75 : 1), rim = j < 1 ? .45 : 1, e1 = .13 + .15 * wind, e2 = .05 + .2 * wind, e3 = .02 + .12 * wind, gl = gk * Math.exp(-Math.pow((u - gy) / .42, 2));
+      if (day) { let a = noise(t * .05, j / 11 + 7.3); for (let c = 0; c < cols; c += 16) { const b = noise((c + 16) / 95 / sc + t * .05, j / 11 + 7.3); for (let k = 0; k < 16 && c + k < cols; k++) veil[c + k] = 1 + (.1 + .3 * wind) * (a + (b - a) * k / 16 - .5); a = b; } } // slow cloud light
       const c0 = cs[0], c1 = cs[1], c2 = cs[2], c3 = cs[3], s0 = sn[0], s1 = sn[1], s2 = sn[2], s3 = sn[3];
       for (let c = 0; c < cols; c++) {
         const i = base + c, q = i * 3; if (land[wl * cols + i]) { br[i] = 0; continue; }
-        const swell = F0.A[i] * c0 + F0.B[i] * s0, rip = F1.A[i] * c1 + F1.B[i] * s1, facet = F2.A[i] * c2 + F2.B[i] * s2, glint = F3.A[i] * c3 + F3.B[i] * s3;
+        const shade = veil[c], swell = F0.A[i] * c0 + F0.B[i] * s0, rip = F1.A[i] * c1 + F1.B[i] * s1, facet = F2.A[i] * c2 + F2.B[i] * s2, glint = F3.A[i] * c3 + F3.B[i] * s3;
         let x = c + side * (.45 * swell + .8 * rip + .35 * facet); x = x < 0 ? -x : x; if (x > edge) x = 2 * edge - x; const x0 = x | 0, v = x - x0, v0 = 1 - v;
         // which facets lean our way: nearly all far off, with long dark breaks close by
         let w = mid + b1 * rip + b2 * facet + b3 * glint + .08 * K * swell; w = w < 0 ? 0 : w > 1.25 ? 1.25 : w; w *= w;
         let R = 0, G = 0, B = 0, dk = 3; const s = bank[i];
-        if (s < 0) {
-          dk = lead[x0] * v0 + lead[x0 + 1] * v;
-          const h = h0 * (1 + up * (.8 * swell + .7 * rip + .2 * facet)); let a = h - rough, b = h + rough; a = a < 0 ? 0 : a; b = b > wl ? wl : b;
-          if (b > a + .5) { const a0 = a | 0, b0 = Math.min(wl - 1, b | 0), av = a - a0, bv = b - b0, z = gain / (b - a);
+        if (s < 0 || lying) { const part = s < 0 ? 1 : lying; // by day the lagoon behind the island holds the same sky as the open lake
+          dk += (lead[x0] * v0 + lead[x0 + 1] * v - dk) * part;
+          let h = h0 * (1 + up * (.8 * swell + .7 * rip + .2 * facet)); if (s >= 0 && h > wl * .8) h = wl * .8; let a = h - rough, b = h + rough; a = a < 0 ? 0 : a; b = b > wl ? wl : b;
+          if (b > a + .5) { const a0 = a | 0, b0 = Math.min(wl - 1, b | 0), av = a - a0, bv = b - b0, z = gain * part / (b - a);
             for (let d = 0; d < 2; d++) { const z1 = z * (d ? v : v0), p = (x0 + d) * D + a0 * 3, e = (x0 + d) * D + b0 * 3; R += z1 * (sum[e] + (sum[e + 3] - sum[e]) * bv - sum[p] - (sum[p + 3] - sum[p]) * av); G += z1 * (sum[e + 1] + (sum[e + 4] - sum[e + 1]) * bv - sum[p + 1] - (sum[p + 4] - sum[p + 1]) * av); B += z1 * (sum[e + 2] + (sum[e + 5] - sum[e + 2]) * bv - sum[p + 2] - (sum[p + 5] - sum[p + 2]) * av); } }
-          for (let d = 0; d < 2; d++) { const z1 = gain * sk * (d ? v : v0), p = (x0 + d) * D + sa * 3, e = (x0 + d) * D + sb * 3; R += z1 * (hot[e] - hot[p]); G += z1 * (hot[e + 1] - hot[p + 1]); B += z1 * (hot[e + 2] - hot[p + 2]); } }
-        else { const d = (wl + j - s) * 1.25 * (1 + .12 * K * (rip + facet)), y = s - d + .3, y0 = Math.floor(y), i2 = y0 * cols + x0, yv = y - y0; if (y0 >= wl && land[i2]) for (let e = -1; e < 3; e++) { const i3 = i2 + e * cols; if (land[i3] && ink[i3 * 3] > 120) { const k = raw[cod[i3]] * (e < 0 ? 1 - yv : e > 1 ? yv : 1) * .33; R += ink[i3 * 3] * k; G += ink[i3 * 3 + 1] * k; B += ink[i3 * 3 + 2] * k; } } }
+          for (let d = 0; d < 2; d++) { const z1 = gain * part * sk * (d ? v : v0), p = (x0 + d) * D + sa * 3, e = (x0 + d) * D + sb * 3; R += z1 * (hot[e] - hot[p]); G += z1 * (hot[e + 1] - hot[p + 1]); B += z1 * (hot[e + 2] - hot[p + 2]); } }
+        if (s >= 0) { const d = (wl + j - s) * 1.25 * (1 + .12 * K * (rip + facet)), y = s - d + .3, y0 = Math.floor(y), i2 = y0 * cols + x0, yv = y - y0; if (y0 >= wl && land[i2]) for (let e = -1; e < 3; e++) { const i3 = i2 + e * cols; if (land[i3] && (soak || ink[i3 * 3] > 120)) { const v = ink[i3 * 3], k = raw[cod[i3]] * (soak ? (v > 120 ? 1 - soak : 0) + soak * clamp((v - 60) / 140) : 1) * (e < 0 ? 1 - yv : e > 1 ? yv : 1) * .33; R += ink[i3 * 3] * k; G += ink[i3 * 3 + 1] * k; B += ink[i3 * 3 + 2] * k; } } }
         const m = (R + G + B) / 3; R = m + (R - m) * VV; G = m + (G - m) * VV; B = m + (B - m) * VV; if (R < 0) R = 0; if (G < 0) G = 0; if (B < 0) B = 0;
-        let l = (R > G ? R > B ? R : B : G > B ? G : B) * .5 + R * .15 + G * .25 + B * .1; let z = w * l / (l + dk); z /= 1 + z * l / CORE; R *= z; G *= z; B *= z; l *= z;
+        let l = (R > G ? R > B ? R : B : G > B ? G : B) * .5 + R * .15 + G * .25 + B * .1; if (sun) { dk += (1 - dk) * sun; let q = l * rf * (1 - .45 * lee[i]); q = q > 1.7 ? 1.7 : q; w += (dl * (.3 + .7 * q) * (1 + wind * (.22 * rip + .3 * facet)) * shade * rim - w) * sun; if (w < 0) w = 0; } let z = w * l / (l + dk); z /= 1 + z * l / CORE; R *= z; G *= z; B *= z; l *= z;
         // the water's own body: a trace of navy on the backs of the swell, black between
-        const s4 = .4 * swell + .4 * rip + .15 * facet - .95; if (s4 > 0) { R += 1.2 * s4; G += 3.4 * s4; B += 11 * s4; l += 3 * s4; }
+        const s4 = .4 * swell + .4 * rip + .15 * facet - .95; if (body) { let a = (.72 + .16 * swell + .13 * rip + .1 * facet + .05 * glint) * lerp(.7, 1.05, u); if (sun) { const f = bo * (1 - .2 * lee[i]) * (1 + .16 * swell + e1 * rip + e2 * facet + e3 * glint) * shade; a += ((f < .08 ? .08 : f) - a) * sun; } const e = a > 0 ? a : 0; R += bR * e; G += bG * e; B += bB * e; l += bL * e;
+          if (gl > 1 && s < 0) { const f = .75 * glint + .6 * facet + .35 * rip - 1.45; if (f > 0) { const g = gl * glit[c] * (f > 1.2 ? 1.2 : f); R += g * sR; G += g * sG; B += g * sB; l += g * .85; } } }
+        if (s4 > 0) { R += 1.2 * s4; G += 3.4 * s4; B += 11 * s4; l += 3 * s4; }
         out[q] = R; out[q + 1] = G; out[q + 2] = B; br[i] = l;
       } }
     // ---- write
@@ -87,7 +100,7 @@ SKY.parts.water = (() => {
       while (k < 12 && l > STEP[k] * 1.12) k++; while (k > 0 && l < STEP[k - 1] * .88) k--; level[i] = k; if (!k) { cod[I] = 32; ink[o] = ink[o + 1] = ink[o + 2] = 0; continue; }
       const lf = c ? br[i - 1] : l, rt = c < cols - 1 ? br[i + 1] : l, a = j ? br[i - cols] : l, b = j < n - 1 ? br[i + cols] : l, side = lf > rt ? lf : rt, was = kind[i];
       const kd = side < l * (was === 1 ? .82 : .62) && a > l * .5 && b > l * .5 ? 1 : a > b * (was === 2 ? 1.6 : 2.2) + 4 ? 2 : b > a * (was === 3 ? 1.6 : 2.2) + 4 ? 3 : 0; kind[i] = kd;
-      const h = SETS[kd][k]; cod[I] = h;
+      const h = lying > turn[i] ? DAYSET[k] : SETS[kd][k]; cod[I] = h;
       const e = 1 / cover[h], q = i * 3; let R = out[q] * e, G = out[q + 1] * e, B = out[q + 2] * e; const m = Math.max(R, G, B); if (m > 255) { const z = 255 / m, wh = Math.min(.42, (m / 255 - 1) * .1); R *= z; G *= z; B *= z; R += (255 - R) * wh; G += (255 - G) * wh; B += (255 - B) * wh; }
       ink[o] = R; ink[o + 1] = G; ink[o + 2] = B; }
   };
