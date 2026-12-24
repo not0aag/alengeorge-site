@@ -68,13 +68,13 @@
     return big;
   };
   // alpha masks of size w x h, 128 letters, one long Uint8 array
-  SKY.masks = (w, h) => {
-    const G = glyphs(), out = new Uint8Array(128 * w * h), c = SKY.canvas(78, 106), g = c.getContext('2d', { willReadFrequently: true });
+  const made = {}; SKY.masks = (w, h) => {
+    if (made[w + 'x' + h]) return made[w + 'x' + h]; const G = glyphs(), out = new Uint8Array(128 * w * h), c = SKY.canvas(78, 106), g = c.getContext('2d', { willReadFrequently: true });
     for (let k = 33; k < 127; k++) { const d = G[k].getContext('2d').getImageData(0, 0, 78, 106).data;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; const y1 = Math.max((y * 106 / h | 0) + 1, (y + 1) * 106 / h | 0), x1 = Math.max((x * 78 / w | 0) + 1, (x + 1) * 78 / w | 0);
         for (let j = y * 106 / h | 0; j < y1; j++) for (let i = x * 78 / w | 0; i < x1; i++) { s += d[(j * 78 + i) * 4 + 3]; n++; }
         out[(k * h + y) * w + x] = Math.round(255 * Math.pow(s / n / 255, .79)); } }
-    return out;
+    return made[w + 'x' + h] = out;
   };
   let F = null;
   const font = SKY.font = () => {
