@@ -12,12 +12,16 @@
   { const c = document.createElement('canvas'); c.width = c.height = 90; const g = c.getContext('2d'); g.font = '600 34px "IBM Plex Mono"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5d6fa6'; for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) { if (x === 1 && y === 1) continue; const s = x === 1 ? '-' : y === 1 ? '|' : '+'; if (s === '-') g.fillStyle = '#4a5a8c'; else g.fillStyle = s === '+' ? '#a9b9ec' : '#4a5a8c'; g.fillText(s, x * 30 + 15, y * 30 + 16); } root.style.setProperty('--frame', `url(${c.toDataURL()})`); }
 
   // ---- the city behind the page
-  let cv = $('#sky'), S, G, L, vw, vh; const cam = { x: 0, y: 0, s: 1, drift: 0 };
+  let cv = $('#sky'), cv2 = null, near2 = null, S, G, L, vw, vh, dpr; const cam = { x: 0, y: 0, s: 1, drift: 0, d: 1 };
   const lvh = () => { const b = $('#stage').getBoundingClientRect(); return Math.max(innerHeight, Math.round(b.height)); };
-  const build = () => { vw = root.clientWidth; vh = lvh(); const n = cv.cloneNode(false); cv.replaceWith(n); cv = n; S = SKY.build(vw, vh, Math.min(devicePixelRatio || 1, 3)); L = S.L; SKY.frame(S, 0); G = SKY.screen(cv, S); };
-  const place = () => { const W = L.cols * L.cw, H = L.rows * L.ch, x = Math.min(0, Math.max(vw - W * cam.s, cam.x)), y = Math.max(vh - H * cam.s, cam.y + cam.drift); cv.style.transform = `translate3d(${x}px,${y}px,0) scale(${cam.s})`; cam.px = x; cam.py = y; };
+  // while the camera moves the whole city is one stretched picture; once it stands still, the part in view is drawn again with letters of that size
+  const blur = () => { if (cv2) { cv2.remove(); cv2 = null; } near2 = null; };
+  const sharpen = () => { blur(); if (cam.s < 1.05) return; place(); const c0 = Math.max(0, Math.floor(-cam.px / cam.s / L.cw) - 3), r0 = Math.max(0, Math.floor(-cam.py / cam.s / L.ch) - 3), cols = Math.min(L.cols - c0, Math.ceil(vw / cam.s / L.cw) + 7), rows = Math.min(L.rows - r0, Math.ceil(vh / cam.s / L.ch) + 7), w = cols * L.cw * cam.s, h = rows * L.ch * cam.s, k = Math.min(dpr, 2);
+    cv2 = document.createElement('canvas'); cv2.id = 'near'; cv2.setAttribute('aria-hidden', 'true'); cv.after(cv2); near2 = SKY.screen(cv2, S, { c0, r0, cols, rows, dw: Math.round(L.cw * cam.s * k), dh: Math.round(L.ch * cam.s * k), w, h }); cv2.style.transform = `translate3d(${cam.px + c0 * L.cw * cam.s}px,${cam.py + r0 * L.ch * cam.s}px,0)`; near2.draw(1); gsap.fromTo(cv2, { opacity: 0 }, { opacity: 1, duration: .3, ease: 'none' }); };
+  const build = () => { vw = root.clientWidth; vh = lvh(); const n = cv.cloneNode(false); cv.replaceWith(n); cv = n; dpr = Math.min(devicePixelRatio || 1, 3); S = SKY.build(vw, vh, dpr); L = S.L; blur(); SKY.frame(S, 0); G = SKY.screen(cv, S); };
+  const place = () => { const W = L.cols * L.cw, H = L.rows * L.ch, x = Math.min(0, Math.max(vw - W * cam.s, cam.x)), y = Math.max(vh - H * cam.s, cam.y + cam.drift * cam.d); cv.style.transform = `translate3d(${x}px,${y}px,0) scale(${cam.s})`; cam.px = x; cam.py = y; };
   // a view: the map point (x, y) of the city stands at (ax, ay) of the window, s times larger
-  const view = (x, y, s, ax, ay) => ({ x: ax * vw - (L.col(x) + .5) * L.cw * s, y: ay * vh - L.row(y) * L.ch * s, s });
+  const view = (x, y, s0, ax, ay, s = Math.round(s0 * L.dw) / L.dw) => ({ x: ax * vw - (L.col(x) + .5) * L.cw * s, y: ay * vh - L.row(y) * L.ch * s, s });
   const small = () => vw <= 760, tall = () => vh > vw;
   const TOWERS = () => tall() ? [['qq1', '#ffc56e'], ['festival', '#74e6c8'], ['qq3', '#ffc56e'], ['ritz', '#a9c8ff'], ['simcoe', '#ffcf5c'], ['wing1', '#74e6c8'], ['wing2', '#74e6c8'], ['delta', '#79aaff'], ['york18', '#ffc56e']] : [['dome', '#7da2ff'], ['ritz', '#a9c8ff'], ['simcoe', '#ffcf5c'], ['ice', '#ffd35e'], ['tenyork', '#ffe2ac'], ['fcp', '#ff7d86'], ['stregis', '#b795ff'], ['pinnacle', '#74e6c8'], ['sky', '#a3b8ff']];
   const box = (x0, x1, y1, y0) => [Math.round(L.col(x0)), Math.round(L.col(x1)), Math.round(L.row(y1)), Math.round(L.row(y0))];
@@ -27,9 +31,10 @@
     fair: () => tall() ? [view(26, -57, 1.9, .5, .22), .45, box(12, 40, -48, -68)] : [view(121, -52, 2.6, .74, .52), .45, box(104, 142, -36, -66)],
     edge: () => [view(0, small() ? 66 : 62, small() ? 2.4 : 3, small() ? .5 : .22, small() ? .24 : .5), .72, box(-7, 7, 110, -3)] };
   const tower = i => { const [id] = TOWERS()[i % 9], z = SKY.SIZE[id], w = z[1] / 2 + .6, s = tall() ? (small() ? 1.9 : 1.7) : id === 'dome' ? 1.75 : id === 'sky' ? 1.7 : 2.3; return [tall() ? view(z[0], z[2], s, .5, small() ? .17 : .2) : view(z[0], id === 'sky' ? 34 : Math.max(9, z[2] * .52), s, .2, .52), .8, [Math.round(L.col(z[0] - w)), Math.round(L.col(z[0] + w)), Math.round(L.row(Math.max(z[2], z[5]) + 4)), L.wl + 16]]; };
-  let at = 'home'; const look = k => typeof k === 'number' ? tower(k) : STOP[k]();
-  const go = (k, d = 1.5) => { if (k === at && d) return; const far = typeof k !== typeof at; at = k; const [v, dim, b] = look(k); gsap.killTweensOf([cam, M]); if (!d) { Object.assign(cam, v); M.dim = dim; M.box = b; place(); return; }
-    gsap.to(cam, { x: v.x, y: v.y, s: v.s, duration: far ? d * 1.15 : d, ease: 'power3.inOut', overwrite: true }); gsap.timeline().to(M, { dim: Math.min(.5, dim), duration: d * .35, ease: 'power1.in', onComplete: () => { M.box = b; } }).to(M, { dim, duration: d * .6, ease: 'power2.out' }); };
+  let at = 'home', moving = false; const look = k => typeof k === 'number' ? tower(k) : STOP[k]();
+  const go = (k, d = 1.5) => { if (k === at && d) return; const far = typeof k !== typeof at; at = k; const [v, dim, b] = look(k); gsap.killTweensOf(cam, 'x,y,s,d'); gsap.killTweensOf(M, 'dim,sign'); const sign = k === 'home' ? 1 : 0; if (!d) { Object.assign(cam, v, { d: sign }); Object.assign(M, { dim, box: b, sign }); sharpen(); return; }
+    if (cv2) { const old = cv2; cv2 = near2 = null; gsap.to(old, { opacity: 0, duration: .12, onComplete: () => old.remove() }); } moving = true; gsap.to(M, { sign, duration: sign ? 1.2 : .5, delay: sign ? .7 : 0, ease: 'none' });
+    gsap.to(cam, { x: v.x, y: v.y, s: v.s, d: sign, duration: far ? d * 1.15 : d, ease: 'power3.inOut', onComplete: () => { moving = false; sharpen(); } }); gsap.timeline().to(M, { dim: Math.min(.5, dim), duration: d * .35, ease: 'power1.in', onComplete: () => { M.box = b; } }).to(M, { dim, duration: d * .6, ease: 'power2.out' }); };
 
   build();
   // ---- calm: one still picture, every project in a plain list
@@ -88,7 +93,7 @@
   addEventListener('pointerdown', e => { if (e.target.closest('a, button, .box, dialog')) return; const [c, r] = cell(e); if (r >= L.wl && M.rings.length < 6) M.rings.push({ c, r, t: now }); if (e.pointerType === 'touch') { M.px = c; M.py = r; gsap.fromTo(M, { lamp: 1 }, { lamp: 0, duration: 1.4, overwrite: 'auto' }); } }, { passive: true });
 
   // ---- time. About 30 pictures a second is plenty for letters; nothing runs while the tab is hidden
-  let now = 0, last = 0, raf = 0, base = 0; const tick = t => { raf = requestAnimationFrame(tick); place(); if (tube.m > .002 || tube.cv.style.display !== 'none') tube.draw(t / 1000); if (t - last < 31) return; if (last && t - last < 400) base += t - last; last = t; now = base / 1000; SKY.frame(S, now); G.draw(1); };
+  let now = 0, last = 0, raf = 0, base = 0; const tick = t => { raf = requestAnimationFrame(tick); place(); if (tube.m > .002 || tube.cv.style.display !== 'none') tube.draw(t / 1000); if (t - last < 31) return; if (last && t - last < 400) base += t - last; last = t; now = base / 1000; SKY.frame(S, now); (near2 && !(cv2.style.opacity < 1) ? near2 : G).draw(1); if (near2 && cv2.style.opacity < 1) near2.draw(1); };
   document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (document.hidden) vid.pause(); else { last = 0; raf = requestAnimationFrame(tick); if (near) vid.play().catch(() => {}); } });
   if (scrollY < 40 && !location.hash) { M.power = 0; gsap.set('#role, #down, .bar nav, #motion', { opacity: 0 }); const text = $('#role').textContent; gsap.timeline().to(M, { power: 1, duration: 2.6, ease: 'power1.inOut' }).to('#role', { opacity: 1, duration: .8, scrambleText: { text, chars: '#%=+*xo-', speed: .5 } }, 1.9).to('.bar nav, #motion, #down', { opacity: 1, duration: .5, stagger: .08 }, 2.2); }
   gsap.to('#down span', { opacity: .2, duration: .7, stagger: { each: .18, repeat: -1, yoyo: true } });

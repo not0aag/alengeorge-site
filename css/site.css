@@ -11,10 +11,11 @@ a { color: inherit; } button { font: inherit; color: inherit; background: none; 
 .skip { position: fixed; left: 12px; top: -60px; z-index: 30; background: #000; padding: 10px 14px; } .skip:focus { top: 12px; }
 
 #stage { position: fixed; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #000; z-index: 0; }
-#sky { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; will-change: transform; }
+#sky, #near { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; will-change: transform; }
 main { position: relative; z-index: 1; }
 
 .bar { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; gap: 22px; padding: max(14px, env(safe-area-inset-top)) var(--gap) 14px; font-weight: 600; font-size: 14px; pointer-events: none; }
+.bar::before { content: ""; position: absolute; inset: 0 0 -26px; background: linear-gradient(#000 10%, rgba(0, 0, 0, .7) 55%, transparent); z-index: -1; }
 .bar > * { pointer-events: auto; } .bar a, .bar button { text-decoration: none; padding: 8px 0; text-shadow: 0 0 8px #000, 0 0 3px #000; }
 .home { margin-right: auto; } .js .home { opacity: 0; } .js.calm .home { opacity: 1; }
 .bar nav { display: flex; gap: 22px; } .bar nav a, #motion { color: var(--dim); transition: color .2s; } .bar nav a:hover, #motion:hover, .bar nav a[aria-current] { color: #fff; }
