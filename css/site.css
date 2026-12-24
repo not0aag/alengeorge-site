@@ -36,7 +36,7 @@ h2 { font-weight: 600; font-size: clamp(22px, 2.5vw, 34px); line-height: 1.15; l
 .work { position: relative; height: calc(var(--n, 9) * 78vh + 60vh); }
 .pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; align-items: center; justify-items: end; padding: 70px var(--gap) 56px; }
 .deck { position: relative; width: min(900px, 60vw); display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
-.deck.box { padding: 0; }
+.deck.box { padding: 0; } .deck.west { justify-self: start; }
 .tube { position: relative; aspect-ratio: 6 / 5; background: #000; overflow: hidden; cursor: zoom-in; }
 .tube canvas, .tube video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; } .tube video { opacity: 0; }
 .tube::after { content: "+"; position: absolute; right: 8px; bottom: 4px; font-weight: 600; color: #fff; text-shadow: 0 0 6px #000, 0 0 2px #000; opacity: .75; }
@@ -45,7 +45,7 @@ h2 { font-weight: 600; font-size: clamp(22px, 2.5vw, 34px); line-height: 1.15; l
 .num b { display: block; font-size: clamp(22px, 2.1vw, 32px); line-height: 1.1; color: var(--c, var(--green)); font-weight: 600; } .num span { font-size: 13px; color: var(--dim); line-height: 1.4; display: block; margin-top: 4px; }
 .tags { color: var(--dim); font-size: 13px; } .acts { margin-top: auto; display: flex; gap: 20px; flex-wrap: wrap; }
 .go { text-decoration: none; padding: 6px 0; color: var(--c, var(--green)); position: relative; } .go::before { content: "["; } .go::after { content: "]"; } .go::before, .go::after { display: inline-block; transition: translate .25s cubic-bezier(.3, 1.8, .5, 1); } .go:hover::before { translate: -5px 0; } .go:hover::after { translate: 5px 0; } .go.dimmer { color: var(--ink); }
-.floors { position: absolute; right: var(--gap); bottom: 16px; display: flex; gap: 2px; font-weight: 600; font-size: 14px; }
+.floors { position: absolute; right: var(--gap); bottom: 16px; display: flex; gap: 2px; font-weight: 600; font-size: 14px; background: rgba(0, 0, 0, .8); }
 .floors button { min-width: 30px; height: 34px; color: var(--dim); text-shadow: 0 0 6px #000, 0 0 2px #000; } .floors button:hover { color: #fff; } .floors button[aria-current] { color: #000; background: var(--amber); text-shadow: none; }
 
 /* ---- about, on the island */
