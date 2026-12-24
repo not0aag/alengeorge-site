@@ -2,7 +2,7 @@ SKY.group(K => {
   const { C, Z, PAL, clamp, lerp, smooth, hash, noise, mul, add, mix, beacon, mod, tone, wall, T, edge, flick, lamp, office, homes, box, put, art, top, rim, pair, lobby } = K;
   const dark = q => { q.ch = ' '; q.tile = 1; q.c = [6, 7, 12]; }; // glass with nobody behind it
   // on a phone the towers stand wall to wall: there the shade a tower lays on what is behind it is one letter wide, or its neighbour would be all shade
-  K.slim = (f, always) => (...a) => { if (!C.L.phone && !always) return f(...a); const d = C.dim; C.dim = (c, r, k) => d(c, r, k < .1 ? .5 : k < .5 ? .92 : 1); const B = f(...a); C.dim = d; return B; }; const slim = f => (...a) => K.slim(f)(...a);
+  K.slim = (f, always) => (...a) => { if (!C.L.tall && !always) return f(...a); const d = C.dim; C.dim = (c, r, k) => d(c, r, k < .1 ? .5 : k < .5 ? .92 : 1); const B = f(...a); C.dim = d; return B; }; const slim = f => (...a) => K.slim(f)(...a);
   // black steel, the quietest of all: hair-thin uprights, a clean roof edge, a blank band under it, and level bands of office light, a whole floor at a time
   const tdcentre = id => { const two = id === 'tdc2', ink = two ? [84, 96, 136] : [98, 90, 130], B = box(id, { side: 1, sw: .2, shade: q => {
       if (q.k === 0) return edge(q, '=', two ? [112, 128, 176] : [128, 118, 164], q.face ? .4 : 1);

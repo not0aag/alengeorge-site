@@ -16,7 +16,7 @@
     const foot = row(60.9), pod = small ? ['rim', 'ring', 'table', 'cap', 'lamps'] : ['rim', 'ring', 'ring2', 'glass', 'sill', 'table', 'cap', 'lamps'];
     // shaft: dark concrete between two thin edges, the left one clear; down its middle one clean line of light, white below and red above, and what it throws on the wall. show.js lets the change from white to red drift slowly up and down.
     // Near the ground the three legs part: hollow(a, h) is the dark opening between the middle leg and the outer ones
-    const hollow = (a, h) => { const g = smooth(15, 0, h), n = half(h); return g > .12 && a > Math.max(1, n * .32) && a < n * (.36 + .4 * g); }; SKY.cnShape = { half, hollow, LINE, SPILL, EDGE, STONE };
+    const hollow = (a, h) => { const g = smooth(15, 0, h), n = half(h); return g > .12 && a > Math.max(1, n * .32) && a < n * (.36 + .4 * g); }; SKY.cnShape = { half, hollow, step: 1 / v, LINE, SPILL, EDGE, STONE };
     for (let r = foot + 1; r < rows; r++) { const h = hAt(r), n = half(h), up = half(hAt(r - 1)), q = tone(LINE, h), head = t => SKY.comet(t, h);
       for (let d = -n; d <= n; d++) { const a = Math.abs(d); C.dim(cx + d, r, 0);
         if (!d) ink(d, r, 'H', q, .7, t => .92 + .85 * head(t));
