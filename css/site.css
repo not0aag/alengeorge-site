@@ -19,7 +19,7 @@ main { position: relative; z-index: 1; }
 .bar > * { pointer-events: auto; } .bar a, .bar button { text-decoration: none; padding: 8px 0; text-shadow: 0 0 8px #000, 0 0 3px #000; }
 .home { margin-right: auto; } .js .home { opacity: 0; } .js.calm .home { opacity: 1; }
 .bar nav { display: flex; gap: 22px; } .bar nav a, #motion { color: var(--dim); transition: color .2s; } .bar nav a:hover, #motion:hover, .bar nav a[aria-current] { color: #fff; }
-.bar nav a[aria-current]::before { content: ">"; color: var(--red); margin-right: 6px; }
+.bar nav a { position: relative; } .bar nav a[aria-current]::before { content: ">"; color: var(--red); position: absolute; right: calc(100% + 3px); }
 
 .hero { height: 100vh; height: 100svh; position: relative; }
 .role { position: absolute; font-weight: 600; font-size: clamp(14px, 1.3vw, 19px); letter-spacing: .02em; color: var(--ink); text-shadow: 0 0 12px #000; left: var(--gap); top: 20%; }
