@@ -75,6 +75,7 @@ footer { justify-self: center; color: var(--dim); font-size: 13px; padding: 0 0 
   .floors { left: 10px; right: 10px; bottom: 8px; justify-content: space-between; } .floors button { min-width: 34px; height: 36px; }
   .about { padding: 34vh 12px 20vh; gap: 58vh; } .hello { padding: 0 12px; } .hello .box { margin-bottom: 12vh; }
 }
+@media (max-width: 760px) and (min-height: 780px) { .tube { aspect-ratio: 6 / 5; } }
 @media (max-width: 760px) and (max-height: 700px) { .note { height: 200px; } .note .intro { font-size: 12.5px; } .tube { aspect-ratio: 2 / 1; } }
 @media (min-width: 761px) and (max-height: 620px) { .note { gap: 7px; font-size: 13px; padding: 12px 16px; } .pin { padding: 48px var(--gap) 44px; } .deck { width: min(720px, 62vw); } }
 
