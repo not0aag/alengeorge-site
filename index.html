@@ -4,17 +4,73 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<title>Alen George, software engineer</title>
+<meta name="description" content="Alen George, software engineer. Nine projects to watch, six to try in your browser, a little about me, and how to reach me.">
 <meta name="theme-color" content="#000000">
-<title>Toronto backdrop</title>
-<style>
-@font-face { font-family: "IBM Plex Mono"; src: url(fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: block; }
-html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-#stage { position: fixed; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: #000; }
-#sky { position: absolute; left: 0; top: 0; display: block; }
-</style>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/ibm-plex-mono-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.classList.add('js'); try { if (localStorage.getItem('motion') === 'off') document.documentElement.classList.add('calm') } catch (e) {} if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('calm');</script>
 </head>
 <body>
-<div id="stage" role="img" aria-label="Toronto on a summer night seen from above Centre Island, drawn in letters: people, trees and lamps on the islands, boats in the harbour, and the skyline behind with the CN Tower lit red and blue and TD Terrace with its green crown."><canvas id="sky" aria-hidden="true"></canvas></div>
+<a class="skip" href="#projects">Skip to projects</a>
+<div id="stage" role="img" aria-label="Toronto on a summer night seen from above Centre Island, drawn in letters: people, trees and lamps on the islands, boats in the harbour, and the skyline behind with the CN Tower lit red and blue."><canvas id="sky" aria-hidden="true"></canvas></div>
+
+<header class="bar" id="bar">
+  <a class="home" id="home" href="#top">Alen George</a>
+  <nav aria-label="Sections"><a href="#projects">Projects</a><a href="#about">About</a><a href="#hello">Say hi</a></nav>
+  <button id="motion" type="button" aria-pressed="false">Pause</button>
+</header>
+
+<main id="top">
+  <section class="hero" aria-label="Introduction">
+    <h1 class="sr">Alen George</h1>
+    <p class="role" id="role">Software engineer</p>
+    <a class="down" id="down" href="#projects" aria-label="Scroll to projects"><span aria-hidden="true">|</span><span aria-hidden="true">|</span><span aria-hidden="true">v</span></a>
+  </section>
+
+  <section class="work" id="projects" aria-labelledby="work-h">
+    <h2 class="sr" id="work-h">Projects</h2>
+    <div class="pin" id="pin">
+      <div class="deck" id="deck"></div>
+      <ol class="floors" id="floors" aria-label="All projects"></ol>
+    </div>
+    <noscript><p class="box">My projects need JavaScript to play here. The code for all of them is on <a href="https://github.com/not0aag">GitHub</a>.</p></noscript>
+  </section>
+
+  <section class="about" id="about" aria-labelledby="about-h">
+    <div class="box say" data-cam="fire">
+      <h2 id="about-h" data-type>Hey, I'm Alen.</h2>
+      <p>I'm a software engineer at a bank in Toronto, and my favourite work is fixing things that break in tools customers rely on. Outside work, I build small apps for everyday annoyances, like one that finds every copy of the same photo on your laptop.</p>
+    </div>
+    <div class="box" data-cam="park">
+      <h2 data-type>What I'm good at</h2>
+      <ul class="skills">
+        <li><b>System design</b><span>Picking the simplest setup that will hold up</span><a href="#projects" data-proj="benchfinder">See BenchFinder</a></li>
+        <li><b>Production debugging</b><span>Finding the root cause when real users notice</span><a href="#hello">Ask me about it</a></li>
+        <li><b>Testing for failure</b><span>Breaking my own code before users can</span><a href="#projects" data-proj="everything-is-fine">See everything-is-fine</a></li>
+        <li><b>Applied ML</b><span>Small recommenders that learn what you like</span><a href="#projects" data-proj="VisualTaste">See VisualTaste</a></li>
+      </ul>
+    </div>
+    <div class="box" data-cam="fair">
+      <h2 data-type>Languages I write</h2>
+      <ul class="chips"><li>Rust</li><li>Python</li><li>TypeScript</li><li>Kotlin</li><li>Go</li><li>SQL</li></ul>
+      <h2 data-type>Off the clock</h2>
+      <ul class="chips"><li>Gym</li><li>Reading</li><li>Travelling</li><li>Coding</li><li>Geography</li><li>Investing</li></ul>
+    </div>
+  </section>
+
+  <section class="hello" id="hello" aria-labelledby="hello-h">
+    <div class="box" data-cam="edge">
+      <h2 id="hello-h" data-type>Got an adventure?</h2>
+      <p>I'm always looking for the next challenge, a new opportunity, and room to keep growing. If you have something in mind, I'd love to hear about it.</p>
+      <p class="mail"><a href="mailto:contact@alengeorge.com">contact@alengeorge.com</a><button id="copy" type="button">Copy</button><span class="sr" id="copied" role="status"></span></p>
+      <p class="links"><a href="files/Alen-George-Resume.pdf" target="_blank" rel="noopener">Resume<span class="sr"> (PDF, opens in new tab)</span></a><a href="https://github.com/not0aag" target="_blank" rel="noopener">GitHub<span class="sr"> (opens in new tab)</span></a><a href="https://www.linkedin.com/in/alenaijugeorge" target="_blank" rel="noopener">LinkedIn<span class="sr"> (opens in new tab)</span></a></p>
+    </div>
+    <footer>&copy; 2027 Alen George</footer>
+  </section>
+</main>
+
 <script src="src/engine.js"></script>
 <script src="src/camera.js"></script>
 <script src="src/kit.js"></script>
@@ -33,9 +89,17 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 <script src="src/towers/east.js"></script>
 <script src="src/parts/shore.js"></script>
 <script src="src/parts/island.js"></script>
+<script src="src/parts/sign.js"></script>
 <script src="src/parts/water.js"></script>
 <script src="src/parts/life.js"></script>
+<script src="src/mood.js"></script>
 <script src="src/screen.js"></script>
-<script src="src/main.js"></script>
+<script src="js/vendor/gsap.min.js"></script>
+<script src="js/vendor/ScrollTrigger.min.js"></script>
+<script src="js/vendor/Flip.min.js"></script>
+<script src="js/vendor/ScrambleTextPlugin.min.js"></script>
+<script src="js/projects.js"></script>
+<script src="js/tube.js"></script>
+<script src="js/site.js"></script>
 </body>
 </html>

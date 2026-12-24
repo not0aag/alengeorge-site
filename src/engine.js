@@ -120,7 +120,7 @@
   SKY.frame = (S, t) => {
     const { L } = S; S.ink.set(S.still.ink); S.code.set(S.still.code);
     for (const [i, w] of S.lights) { const m = w(t); S.ink[i * 3] = Math.min(255, S.ink[i * 3] * m); S.ink[i * 3 + 1] = Math.min(255, S.ink[i * 3 + 1] * m); S.ink[i * 3 + 2] = Math.min(255, S.ink[i * 3 + 2] * m); }
-    SKY.parts.water && SKY.parts.water.frame(S, t); SKY.parts.life && SKY.parts.life.frame(S, t);
+    SKY.parts.water && SKY.parts.water.frame(S, t); SKY.parts.life && SKY.parts.life.frame(S, t); SKY.mood && SKY.mood.apply(S, t);
   };
 
   // ---- plain drawing, for checking pictures outside a browser. k = output pixels per painting pixel

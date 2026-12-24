@@ -67,5 +67,5 @@
   // ---- light on a wall. base: dark colour of the material. Bright at the street, dark in the middle, a sheen across
   const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
   SKY.tools = { mul, add, mix, lum };
-  SKY.city = S => { const C = mk(S), P = SKY.parts; S.C = C; P.towers.lay(C); P.shore.lay(C); P.island && P.island.lay(C); C.end(); };
+  SKY.city = S => { const C = mk(S), P = SKY.parts; S.C = C; P.towers.lay(C); P.shore.lay(C); P.island && P.island.lay(C); P.sign && P.sign.lay(C); C.end(); if (S.sign) for (let i = S.sign.y0 * C.cols * 3; i < (S.sign.y1 + 1) * C.cols * 3; i++) S.mean[i] *= .4; };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
