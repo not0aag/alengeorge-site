@@ -6,8 +6,7 @@
   const build = () => {
     const w = innerWidth, h = Math.max(innerHeight, document.documentElement.clientHeight), dpr = Math.min(devicePixelRatio || 1, 3); size = [w, h];
     const n = c.cloneNode(false); c.replaceWith(n); c = n; S = SKY.build(w, h, dpr); SKY.frame(S, 0);
-    G = SKY.screen(c, S); if (!G) { const k = 2, im = SKY.toRGBA(S, k), n2 = c.cloneNode(false); c.replaceWith(n2); c = n2; c.width = im.W; c.height = im.H; c.style.width = S.L.cols * S.L.cw + 'px'; c.style.height = S.L.rows * S.L.ch + 'px'; c.getContext('2d').putImageData(new ImageData(im.data, im.W, im.H), 0, 0); }
-    c.addEventListener('webglcontextlost', e => { e.preventDefault(); setTimeout(build, 300); });
+    G = SKY.screen(c, S);
   };
   const still = /[?&]t=/.test(location.search) ? +new URLSearchParams(location.search).get('t') : null;
   const tick = now => { raf = requestAnimationFrame(tick); if (!G || now - last < 32) return; last = now; if (!t0) t0 = now; const s = (now - t0) / 1000; SKY.frame(S, s); G.draw(Math.min(1, s / 1.1)); };
