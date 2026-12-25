@@ -59,7 +59,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 <script src="src/day/mix.js"></script>
 <script src="src/screen.js"></script>
 <div id="fps" style="position:fixed;left:4px;top:4px;color:#fff;background:#000;font:14px monospace;z-index:9">-</div>
-<script>{const f=SKY.frame;let n=0,t0=0,ms=0,worst=0,last=0,h={};window.onerror=m=>{document.getElementById('fps').textContent='ERR '+m};SKY.frame=(S,t)=>{const a=performance.now();f(S,t);const b=performance.now();if(last)worst=Math.max(worst,a-last);last=a;ms+=b-a;n++;if(!t0)t0=a;if(a-t0>5000){h[S.hour|0]=(n*1000/(a-t0)).toFixed(1)+'/'+(ms/n).toFixed(1)+'/'+worst.toFixed(0);document.getElementById('fps').textContent=innerWidth+'x'+innerHeight+' '+JSON.stringify(h);n=ms=worst=0;t0=a}}}</script>
+<script>{const f=SKY.frame;let n=0,t0=0,ms=0,worst=0,last=0,h={},first=[];window.onerror=m=>{document.getElementById('fps').textContent='ERR '+m};SKY.frame=(S,t)=>{const a=performance.now();f(S,t);const b=performance.now();if(first.length<70)first.push((t?'':'d')+Math.round(a-last));if(last)worst=Math.max(worst,a-last);last=a;ms+=b-a;n++;if(!t0)t0=a;if(a-t0>5000){h[S.hour|0]=(n*1000/(a-t0)).toFixed(1)+'/'+(ms/n).toFixed(1)+'/'+worst.toFixed(0);document.getElementById('fps').textContent=innerWidth+'x'+innerHeight+' '+JSON.stringify(h)+' first '+first.join(' ');n=ms=worst=0;t0=a}}}</script>
 <script src="src/main.js"></script>
 </body>
 </html>

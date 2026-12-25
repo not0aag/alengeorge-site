@@ -106,7 +106,8 @@
     const L = SKY.layout(vw, vh, dpr), n = L.cols * L.rows;
     const S = { L, code: new Uint8Array(n), ink: new Float32Array(n * 3), grain: new Float32Array(n), sky: new Uint8Array(n), lights: [], air: new Float32Array(n * 3), land: new Uint8Array(n) };
     const r = rng(1712); for (let i = 0; i < n; i++) S.grain[i] = r() * 2 - 1;
-    SKY.frameCity(L.tall, L.spread); SKY.city(S); { const e = L.phone ? 3 : 6; for (let c = 0; c < e; c++) for (const x of [c, L.cols - 1 - c]) { const k = smooth(-.5, e, c); for (let r = 0; r < L.rows; r++) for (let q = 0; q < 3; q++) { S.ink[(r * L.cols + x) * 3 + q] *= k; S.air[(r * L.cols + x) * 3 + q] *= k; } } } // nothing is cut off hard at the sides
+    SKY.frameCity(L.tall, L.spread); for (const id in SKY.SIZE) { const z = SKY.SIZE[id], a = L.col(z[0] - z[1] / 2), b = L.col(z[0] + z[1] / 2), seen = (Math.min(b, L.cols) - Math.max(a, 0)) / (b - a); if (seen > 0 && seen < .55) z[0] = -999; } // a building that the side of the picture cuts to a sliver stays out
+    SKY.city(S); { const e = L.phone ? 3 : 6; for (let c = 0; c < e; c++) for (const x of [c, L.cols - 1 - c]) { const k = smooth(-.5, e, c); for (let r = 0; r < L.rows; r++) for (let q = 0; q < 3; q++) { S.ink[(r * L.cols + x) * 3 + q] *= k; S.air[(r * L.cols + x) * 3 + q] *= k; } } } // nothing is cut off hard at the sides
     S.still = { code: S.code.slice(), ink: S.ink.slice() };
     SKY.parts.water.init(S); SKY.parts.life && SKY.parts.life.init(S); SKY.mix && SKY.mix.init(S);
     return S;

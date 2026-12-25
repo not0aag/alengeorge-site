@@ -31,7 +31,8 @@ SKY.dayStars = (() => {
     for (const s of list) { const k = smooth(s.on, s.on + .45, h) * smooth(s.off, s.off - .45, h) * (s.tw ? 1 - s.tw + s.tw * Math.sin(6.2832 * (t / s.p + s.q)) : 1); if (k > .03) put(S, s.i, s.code, s.ink[0] * k, s.ink[1] * k, s.ink[2] * k); }
     const k = smooth(T0, T0 + .75, h) * smooth(T1 - .02, T1 - .75, h); if (k < .01) return;
     // it hangs still
-    for (const e of W.moon) if (S.daysky[e.i]) put(S, e.i, e.k, 236 * e.v * k, 232 * e.v * k, 218 * e.v * k);
+    // its light is added to the light of the sky behind, always in its own letters: so it comes and goes as a whole disc, and the dark seas never turn into holes
+    const cv = SKY.font().cover; for (const e of W.moon) if (S.daysky[e.i]) { const q = e.i * 3, z = cv[e.k], o = S.code[e.i], b = o === 32 ? 0 : cv[o] / z; S.code[e.i] = e.k; for (let j = 0; j < 3; j++) S.ink[q + j] = Math.min(255, S.ink[q + j] * b + [236, 232, 218][j] * e.v * k); }
     S.halo = W.halo; S.halo.k = k;
     S.moon = { c: W.mid[0], r: W.mid[1], k }; };
   return { init, frame };
