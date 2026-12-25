@@ -1,6 +1,6 @@
 # Toronto, in letters
 
-One summer day over Toronto from above Centre Island, drawn live in characters. It opens at 5 AM, runs through day and night in 74.5 seconds, and loops. Nothing is a converted photo or video: every building is painted in code, then set in letters.
+One summer day over Toronto from above Centre Island, drawn live in characters. It opens at 8 AM, runs through day and night in 74.5 seconds, and loops. Nothing is a converted photo or video: every building is painted in code, then set in letters.
 
 One camera gives every size. Buildings stand at their real places with their real heights; [SIZES.md](SIZES.md) lists each one with its source.
 
@@ -28,7 +28,7 @@ Open `index.html` through any static server.
 <script>
 (async () => {
   await document.fonts.load('600 116px "IBM Plex Mono"');            // the letters are measured once, so the font must be there first
-  const cv = document.getElementById('film'), from = SKY.secondOf(5); // 5 AM
+  const cv = document.getElementById('film'), from = SKY.secondOf(8); // 8 AM
   const S = SKY.build(innerWidth, innerHeight, Math.min(devicePixelRatio, 3)), G = SKY.screen(cv, S);
   let fps = 30, at = 0, last = 0;                                     // at: seconds of film shown
   const show = () => { S.hour = SKY.hourAt(from + at); SKY.frame(S, at); G.draw(1); };

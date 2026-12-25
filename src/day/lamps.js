@@ -2,7 +2,7 @@
    Evening: street level and first flats 19:30, the island in small groups from 20:15, the tower's pod 20:20, the dome 20:36 from the ring upward, street lamps 20:45 from left to right,
    CN Tower 20:50 from the ground to the mast and last its red light, RBC 21:27, TD Terrace 21:36, St. Regis 21:50, Canada Trust 21:58, Sky tower 22:05. All burn by 22:20.
    Night: from 23:00 a quarter of the windows go out one by one until 3:30, and a few go out and come back.
-   Morning: at five, where the film opens, the CN Tower, TD Terrace and RBC still burn; they fade from the top down until 5:30. Windows thin out, street lamps go in a run, then early workers for an hour. */
+   Morning: the famous lights leave first, windows thin out, street lamps go in a run, then early workers for an hour. */
 SKY.dayLamps = (() => {
   const { hash, smooth, interp } = SKY; let on, off, on2, off2, rate, late, back;
   // share of the windows that burn -> the hour. A third at 20:45, two thirds at 21:15
@@ -26,10 +26,10 @@ SKY.dayLamps = (() => {
     const violet = i => ink[i * 3 + 2] > ink[i * 3 + 1] * 1.15, groups = {}, put = (o, key, i, d = 0) => { const g = groups[o] = groups[o] || new Map(); if (!g.has(key)) g.set(key, []); g.get(key).push([i, d]); };
     for (let i = 0; i < city; i++) { if (!lamp[i]) continue; const o = own[i], c = i % cols, r = i / cols | 0, j = .02 * hash(c, r, 2), k = ch(i);
       if (o === ID.road || o === ID.shore) { const u = c / cols; set(i, 20.75 + .42 * u, 5.3 + .3 * u); continue; }
-      if (o === ID.cn) { const u = (cn[3] - r) / (cn[3] - cn[2]); if (r === cn[2]) set(i, 21.42, 5.62, 7); else if (pod.has(r) && !red(i)) { if ('*.'.includes(k)) set(i, 20.56 + .1 * (c - cn[0]) / (cn[1] - cn[0]), 5.4, 12); else set(i, 20.33 + .18 * hash(c >> 1, r, 5), 5.45 + .2 * hash(c >> 1, r, 6)); } else set(i, 20.82 + .46 * u, 5.26 + .16 * (1 - u), 7); continue; }
+      if (o === ID.cn) { const u = (cn[3] - r) / (cn[3] - cn[2]); if (r === cn[2]) set(i, 21.42, 5.62, 7); else if (pod.has(r) && !red(i)) { if ('*.'.includes(k)) set(i, 20.56 + .1 * (c - cn[0]) / (cn[1] - cn[0]), 5.4, 12); else set(i, 20.33 + .18 * hash(c >> 1, r, 5), 5.45 + .2 * hash(c >> 1, r, 6)); } else set(i, 20.82 + .46 * u, 5.0 + .18 * (1 - u), 7); continue; }
       if (o === ID.dome) { const m = Math.abs(c - (dm[0] + dm[1]) / 2) / (dm[1] - dm[0]) * 2; if (r === ring) set(i, 20.6 + .08 * m, 5.22, 14); else if (r < ring) set(i, 20.68 + .22 * (ring - r) / (ring - dm[2]) + j, 5.12 + .1 * (r - dm[2]) / (ring - dm[2]), 14); else if (end(r)) set(i, 19.9 + .3 * hash(c >> 2, r, 3), 5.6 + .2 * hash(c >> 2, r, 4)); else set(i, 20.92 + .1 * m + j, 5.05 + j); continue; }
-      if (o === ID.rbc && !red(i)) { const u = (rb[3] - r) / (rb[3] - rb[2]); set(i, 21.44 + .1 * u + .007 * (rb[1] - c), 5.28 + .1 * (1 - u), 9); continue; }
-      if (o === ID.td && (ink[i * 3 + 1] > ink[i * 3] && ink[i * 3 + 1] > ink[i * 3 + 2])) { const low = td[2] + (td[3] - td[2]) * .48, u = Math.max(0, (low - r) / (low - td[2])), p = .72 * u + .28 * (1 - (c - td[0]) / (td[1] - td[0])) * Math.min(1, u * 3); set(i, 21.59 + .2 * p + j * .5, 5.3 + .12 * (1 - u), 9); continue; }
+      if (o === ID.rbc && !red(i)) { const u = (rb[3] - r) / (rb[3] - rb[2]); set(i, 21.44 + .1 * u + .007 * (rb[1] - c), 4.92 + .08 * (1 - u), 13); continue; }
+      if (o === ID.td && (ink[i * 3 + 1] > ink[i * 3] && ink[i * 3 + 1] > ink[i * 3 + 2])) { const low = td[2] + (td[3] - td[2]) * .48, u = Math.max(0, (low - r) / (low - td[2])), p = .72 * u + .28 * (1 - (c - td[0]) / (td[1] - td[0])) * Math.min(1, u * 3); set(i, 21.59 + .2 * p + j * .5, 4.74 + .12 * (1 - u), 14); continue; }
       if (Math.abs(c - ax) < 2 && r >= top && r <= foot + 2 && (c === ax || violet(i))) { set(i, 21.83 + .12 * (r - top) / (foot - top), 4.62 + .1 * (r - top) / (foot - top), 14); continue; }
       if (o === ID.trust && floor[i] === 0) { set(i, 21.97 + .1 * (tr[3] - r) / (tr[3] - tr[2]), 4.58, 14); continue; }
       if (o === ID.sky && (belts.has(r) || floor[i] === 0 || '|/\\()-_'.includes(k))) { set(i, 22.05 + .13 * (sk[3] - r) / (sk[3] - sk[2]), 4.5 + .1 * (r - sk[2]) / (sk[3] - sk[2]), 14); continue; }

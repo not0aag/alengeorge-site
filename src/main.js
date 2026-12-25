@@ -2,7 +2,7 @@
 (async () => {
   const cv = document.getElementById('sky'), calm = matchMedia('(prefers-reduced-motion: reduce)');
   try { await Promise.race([document.fonts.load('600 116px "IBM Plex Mono"'), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
-  const FROM = SKY.secondOf(5); // the film opens at five in the morning, the city lights still on, just before sunrise
+  const FROM = SKY.secondOf(8); // the film opens at eight in the morning
   let S, G, c = cv, size = [0, 0], at = 0, last = 0, raf = 0, warm = 0, easy = 0;
   const build = () => {
     const w = innerWidth, h = Math.max(innerHeight, document.documentElement.clientHeight), dpr = Math.min(devicePixelRatio || 1, 3); size = [w, h];
