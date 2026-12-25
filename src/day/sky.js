@@ -3,7 +3,7 @@
 SKY.daySky = (() => {
   const { interp, hash, smooth } = SKY; let L, W, sk, lo, hi, dot;
   // height of the sun -> colours from the horizon up
-  const ALT = [-17.5, -15.5, -12, -8, -4, 0, 4, 10, 20, 32, 45, 60], NIGHT = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], NOON = [[176, 114, 122], [174, 120, 136], [128, 138, 182], [31, 116, 186], [7, 86, 180], [4, 62, 158]]; // a clear azure that melts through light lavender into blush
+  const ALT = [-17.5, -15.5, -12, -8, -4, 0, 4, 10, 20, 32, 45, 60], NIGHT = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], NOON = [[166, 128, 142], [146, 134, 162], [98, 134, 186], [44, 118, 188], [12, 92, 184], [4, 62, 160]]; // a clear azure that melts through light lavender into blush
   const DUSK = [NIGHT, [[10, 3, 3], [5, 2, 4], [2, 1, 5], [1, 1, 4], [0, 0, 3], [0, 0, 1]],
     [[74, 20, 10], [50, 12, 25], [22, 9, 38], [9, 8, 34], [3, 5, 23], [1, 2, 11]], [[118, 36, 12], [92, 24, 30], [50, 16, 54], [20, 13, 56], [7, 9, 41], [2, 5, 21]],
     [[184, 62, 8], [172, 48, 20], [128, 30, 56], [62, 22, 74], [22, 16, 62], [5, 9, 36]], [[230, 124, 12], [226, 104, 20], [192, 62, 44], [118, 38, 88], [42, 28, 98], [8, 17, 68]],
@@ -30,6 +30,8 @@ SKY.daySky = (() => {
   // the evening tables know nothing between 20 and 45 degrees; the morning's crisp blue needs two more steps there
   const ease2 = (a, b, k) => a.map ? a.map((v, i) => ease2(v, b[i], k)) : a + (b - a) * k; for (const T of [DUSK, FAR, LIT, BODY, HALF]) T.splice(9, 1, ease2(T[8], T[9], .5), T[9], T[9]);
   DUSK[9] = [[208, 142, 94], [196, 128, 108], [150, 122, 146], [44, 98, 170], [9, 74, 166], [5, 54, 146]]; // peach on the way from blush to gold
+  // by day the blush is a long soft fade out of the blue, never a band: every table leans to NOON once the sun stands high
+  for (const T of [DUSK, FAR, DAWN, AWAY]) for (const [i, k] of [[8, .35], [9, .5], [10, .85], [11, 1]]) T[i] = ease2(T[i], NOON, T === DUSK && i < 10 ? k * .4 : k);
   const SH = 16, TL = [], TD = [], TH = []; // the same colours for a sun a little lower (0) or higher (16) than it is: near the sun's low corner clouds catch the light first and keep it longest
   const at = (T, a) => [0, 1, 2].map(j => interp(a, ALT, T.map(v => v[j]))), grad = (T, a) => { const p = [0, 1, 2, 3, 4, 5].map(i => at(T.map(v => v[i]), a)), e = (a, b) => a.map((v, j) => Math.max(0, 2 * v - b[j])); return [e(p[0], p[1]), ...p, e(p[5], p[4])]; };
   // a soft curve through six colours: no corner anywhere, so no line shows

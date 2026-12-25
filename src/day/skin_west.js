@@ -38,22 +38,26 @@ SKY.skinKit = (() => { const steel = [120, 124, 128], red = [214, 40, 40], white
     if (y > 65) return [d ? 1.02 : .86]; const q = SKY.cnShape, n = q.half(y), v = Math.max(1, Math.round(n * .36)); if (d < v) return [1.06]; if (d === v) return [.6, [84, 88, 98], .06]; const g = smooth(15, 2, y); if (d === n) return [1.12 + .3 * g];
     if (q.hollow(d, y)) return [.46 - .1 * smooth(12, 0, y), [158, 156, 164]]; if (g > .12 && d <= n * .32) return [.96]; return [Math.max(.8 + .1 * (d - 2) / Math.max(1, n - 2), 1.3 * g)]; } }; // the middle leg, the openings, the two outer legs
 
-  // the stadium, as it stands on a summer day: one great white arch with a bright lip, under it a broad grey band in its shade, and below that the smooth white shell of the front panel. Light falls off evenly from the crown to the sides.
-  // Below the belt a ring of sand coloured concrete: piers in an even beat, one low strip of glass between them, three big blue windows in the middle, a red sign on either side; then the street floor with doors and canopies
+  // the stadium, as it stands on a summer day: one great white arch with a bright lip, under it a broad grey band in its shade, and below that the smooth white shell of the front panel.
+  // Below the belt a ring of sand coloured concrete: piers in an even beat, a few small dark windows, three big blue ones in the middle, a red sign on either side; then the porch, behind a belt of trees (SKY.grove)
   const arc = (a, k, z, h) => t => { const d = t < k ? (k - t) / (k - a) : (t - k) / (z - k); return d >= 1 ? 0 : h * Math.pow(1 - Math.pow(d, 2.05), .62); }, ARC = [arc(0, .45, 1, 1), arc(.12, .52, .935, .75)];
   // how far a point lies inside a curve, in rows, measured square to it, so that a line keeps its width where the curve is steep
   const deep = (f, t, y, w, H) => { const g = Math.abs(f(t + .8 / w) - f(t - .8 / w)) * H / 1.6; return (f(t) * H - y) / Math.sqrt(1 + 2.25 * g * g); };
   // seams between the roof panels: they run together toward the top of their own shell
   const seam = (u, y, mid, half, H, w) => { const k = Math.sqrt(Math.max(.02, 1 - Math.pow(Math.min(1, y / H), 2.05))), n = Math.max(3, Math.round(half * w / 9)), f = x => Math.floor((x - mid) / (half * k) * n + .5); return f(u) !== f(u - 1 / w); };
-  const SAND = [214, 178, 138];
-  K.dome = { a: [240, 224, 200], k: M, g: 0, draw: p => { const m = at(p, 'dome'), { x0, W, foot, H, peak, first, low } = SKY.DOME, r = peak + m.r, u = (first + p.x + .5 - x0) / W, row = r - foot;
-    if (row < 0) { const y = -row - .5, [a, b] = ARC.map(f => deep(f, u, y, W, H)), top = p.way === 3, up = top ? .7 : 1, tint = top ? [202, 204, 206] : null, fall = 1 - .34 * Math.pow(Math.min(1, Math.abs(u - .46) * 2), 2);
-      if (a < .8) return [1.2 * up * fall, tint]; if (b < 0) return [(b > -.8 ? .5 : .6) * up * fall, top ? [176, 192, 220] : [212, 204, 198]]; // the lip, the band in its shade
-      const rib = W >= 90 && seam(u, y, .52, .41, H * .75, W); return [(1 * up * fall + .12 * up * smoothTop(b)) * (rib ? .86 : 1), tint]; }
-    if (!row) return [1.1]; if (r === low) return [.8]; const side = Math.abs(u - .5) * 2;
-    if (r > low) return on(p, '_') ? [.9, [186, 70, 58]] : on(p, 'I|') && !p.lamp ? [.9] : p.lamp ? [.62, [110, 146, 160], .1] : r === low + 1 ? [.6] : [.5, [48, 58, 72], .06];
-    if (row === 2 && side > .55 && on(p, '=')) return [.85, [206, 48, 52]]; if (on(p, '|') && !p.lamp) return [side > .36 ? 1.04 : .86, SAND]; const hotel = side < .36, x = Math.round((u - .5) * W); if (row === 1) return [.34, hotel ? [70, 92, 120] : [150, 128, 104], .02]; // the belt's own shadow
-    if (hotel) return Math.abs(side - .12) * W < 1 ? [.86, SAND] : [row % 2 ? .62 : .92, [48, 84, 120], .24]; return row === Math.round((low - foot) * .62) ? [mod(x, 2) ? .82 : .66, [54, 70, 88], .1] : [.8, SAND]; } };
+  const SAND = [236, 184, 134], WHITE = [224, 218, 208];
+  // the whole thing is round, so every cell says which way it faces ([west .. east, up]) and the sun walks over it from right to left in the course of the day
+  K.dome = { a: [240, 224, 200], k: M, g: 0, draw: p => { const m = at(p, 'dome'), { x0, W, foot, H, peak, first, low } = SKY.DOME, r = peak + m.r, u = (first + p.x + .5 - x0) / W, row = r - foot, s = (u - .5) * 2, side = Math.abs(s);
+    if (row < 0) { const y = -row - .5, [a, b] = ARC.map(f => deep(f, u, y, W, H)), v = y / H, turn = (c, h) => { const q = Math.max(-1, Math.min(1, (u - c) / h)); return q * Math.abs(q) * .8; };
+      if (a < .8) { const e = turn(.45, .5); return [.96, WHITE, 0, [e, .5 * (1 - Math.abs(e))]]; }; // the bright lip
+      if (b < 0) { const k = a / (a - b); return [.74 - .26 * k, [186, 194, 210], 0, [turn(.45, .5) * .7, .36]]; } // the band under it, deeper in shade the nearer it comes to the front panel
+      const e = turn(.52, .44); return [(.9 + .06 * smoothTop(b)) * (seam(u, y, .52, .41, H * .75, W) ? .84 : 1), WHITE, 0, [e, (.14 + .4 * Math.min(1, v / .7)) * (1 - Math.abs(e))]]; } // the front panel, its seams a breath darker
+    const N = low - foot, x = Math.round((u - .5) * W), bow = [s * side * .75, 0]; if (!row) return [1.12, null, 0, [bow[0], .3]]; if (r === low) return [.96, SAND, 0, [bow[0], .2]];
+    if (r > low) return p.lamp ? [.6, [110, 146, 160], .1] : on(p, 'I|') ? [.86, SAND] : on(p, '_') ? [.74, SAND] : r === low + 1 ? [.5, [120, 108, 96]] : [.42, [52, 60, 72], .05]; // the concourse: a deep porch behind pillars
+    if (on(p, '|') && !p.lamp && side > .4) { m.pier = m.r * 1000 + p.x; return [1.08, SAND, 0, bow]; } // big square piers, each with its shadow
+    if (row === 2 && side > .55 && on(p, '=')) return [.85, [206, 48, 52]]; if (row === 1) return [.56, SAND, 0, bow]; // the shade under the belt
+    if (side < .36 && row > 2) return Math.abs(side - .12) * W < 1 ? [.84, SAND, 0, bow] : [[1, .8, .66, .58][row - 3] || .58, [60, 82, 104], [.17, .11, .08, .06][row - 3] || .06, [0, 0]]; // three great windows, sky above, the dark hall below
+    if (m.pier === m.r * 1000 + p.x - 1) return [.6, SAND, 0, bow]; if (side > .4 && row === Math.round(N * .6) && mod(Math.floor(side * W / 16 + .3), 2)) return [.62, [62, 76, 92], .06, bow]; return [row % 2 ? .84 : .78, SAND, 0, bow]; } };
 
   // TD Terrace: deep blue-green silver glass, darker than a cloud and greener than the sky. Three tall flat facets meet in two straight folds that lean a little; white floor lines all the way down, one plant floor under the crown, the curve and both corners edged bright
   K.td = { a: [84, 112, 110], k: G, draw: p => { const m = at(p, 'td'), v = m.r / p.h, u = (p.x + .5) / p.w, silver = [206, 222, 218]; if (p.way === 3 || on(p, '|_\\.') || p.f < (u > (p.w < 20 ? .3 : .55) ? 2 : 1) || !p.x || p.x === p.w - 1) return [p.x > p.w * .8 ? .92 : 1.08, silver, .04];
@@ -77,15 +81,26 @@ SKY.skinKit = (() => { const steel = [120, 124, 128], red = [214, 40, 40], white
 
   // the flats along the quay: balcony slabs in each house's own colour, dark glass set back between them, so every floor is a line. A divider between two flats stands in the shade of the slab above; the corner flat has more glass and is lighter; the top floor is set back
   const flats = (id, awn, glass, odd, o = {}) => fine(id, { awn, mech: [.5], par: 1 - odd, group: [6, [1, .82, 1.1]], ...o }, (p, m) => p.way === 3 ? [1.18] : p.w < 11 ? p.f % 2 === odd ? [p.way ? .7 : 1] : [p.way ? .7 : 1, glass, p.way ? .04 : m.u ? .1 : .16] : p.night === 73 || p.night === 72 || on(p, '_[]') && !p.lamp ? [1.04] : p.f % 2 === odd ? [p.way === 1 ? 1.06 : p.f > 1 || p.w < 10 ? .98 : .8] : on(p, '|()=') ? [.84] : p.way ? [.8, glass, .1] : m.u % 3 === 0 && m.v > 1 && p.w > 9 ? [.42] : m.v === 1 || m.v === 2 ? [1.3, glass, .2] : [.8, glass, .1]);
-  // the two slabs of flats in front of the CN Tower: beige concrete piers from the ground to the roof, columns of windows between them, a plain corner, a browner lift house
-  const piers = (id, awn, glass) => fine(id, { awn, mech: [.5] }, (p, m) => p.way === 3 ? [1.18] : on(p, '_[]') && !p.lamp ? [.9, [176, 116, 88]] : p.f < 1 ? [1.08] : p.way ? [p.f % 2 ? .62 : .74] : m.u % 2 === 0 ? [m.u ? 1 : 1.12] : p.f % 2 ? [.8, glass, .1] : [.72]);
-  // the WaterClub pair, twins: sage white slabs, grey green glass, one white rib from the ground to the roof, a sand coloured lift house under the canopy
-  const club = (id, awn, odd) => { const d = flats(id, awn, [84, 96, 76], odd); return p => { const q = d(p), m = p.walks[id]; return m.top < 0 ? on(p, '[]:') || p.lamp ? [.95, [236, 186, 146], .02] : [1.1, [248, 236, 212], .02] : !p.way && !m.foot && p.f > 1 && m.u && m.u === Math.round(p.w * .29) ? [1.12, [250, 236, 206], .02] : q; }; };
-  K.wing1 = { a: [216, 210, 170], k: B, draw: club('wing1', [226, 206, 160], 0) };
-  K.wing2 = { a: [216, 210, 170], k: B, draw: club('wing2', [206, 84, 60], 1) };
-  K.qq1 = { a: [226, 178, 116], k: B, draw: flats('qq1', [186, 62, 48], [74, 72, 72], 0), roof: ({ w }) => mast(w * .72, 2) };
-  K.qq2 = { a: [206, 160, 122], k: B, draw: piers('qq2', [222, 190, 140], [62, 58, 62]) };
-  K.qq3 = { a: [204, 148, 108], k: B, draw: piers('qq3', [226, 214, 190], [62, 56, 58]) };
+  // Harbourpoint, three towers of one family in front of the CN Tower, all of masonry, each with its own front. quayside: what they share: a parapet, a lift house of darker brick with a cap, a side in quiet floors
+  const quayside = (id, o, front) => fine(id, o, (p, m) => p.way === 3 ? [1.16, o.rim] : m.top < 0 ? [on(p, '_') ? .66 : on(p, '[') ? 1.1 : .92, o.house] : p.way ? [p.f % 2 ? .66 : .78, o.side] : p.f < 1 ? [1.1, o.rim] : front(p, m));
+  // the tall sand coloured one: smooth walls from the ground to the roof, a broad blank bay on the left, and tall dark slots of windows between the piers
+  K.qq1 = { a: [248, 184, 124], k: B, draw: quayside('qq1', { awn: [186, 62, 48], house: [204, 128, 84], mech: [.46], steel: [168, 134, 98], lit: 1.1, dim: .9 }, (p, m) => { const n = m.u + m.v + 1, bay = Math.max(1, Math.round(n * .26)), k = m.u - bay; return k < 0 || !m.v || k % 2 ? [k < 0 ? 1.02 : .94] : p.f < 3 ? [.86] : [p.f % 2 ? .92 : .74, [82, 80, 84], .07]; }) };
+  // the brown one: two shoulders of brick, and between them cream balconies over deep shade
+  K.qq2 = { a: [190, 112, 82], k: B, draw: quayside('qq2', { awn: [222, 190, 140], house: [150, 96, 78], mech: [.46], steel: [146, 88, 68], lit: 1.12, dim: .86 }, (p, m) => { const n = m.u + m.v + 1, arm = n > 9 ? 2 : 1; return m.u < arm || m.v < arm ? [1] : p.f < 2 ? [.86] : p.f % 2 ? [.8, [70, 74, 88], .1] : [.98, [232, 190, 144]]; }) };
+  // the low one: olive stone with square windows in pairs, a pale corner, and a redder wing of balconies turned to the east
+  K.qq3 = { a: [212, 152, 100], k: B, draw: quayside('qq3', { awn: [226, 214, 190], house: [206, 124, 78], side: [178, 104, 78], mech: [], lit: 1 }, (p, m) => !m.u ? [1.08, [236, 194, 138]] : m.u % 3 === 0 ? [.96] : p.f % 3 ? [p.f % 3 === 1 ? .74 : .92, [76, 80, 78], .05] : [.9]) };
+  // the WaterClub pair, read upright: cream piers over grey green glass, one white rib from the ground to the roof, a white belt at every fourth floor. Each turns its round corner of balconies outward (wing1 left, wing2 right), e counts from there.
+  // The crown is stepped: a glass top floor under a cream rim, the lift house, a white canopy whose wing thins out to its raised tip
+  const blinds = (x, f, s) => SKY.hash(x, f >> 1, 31 + s) > .9; // drawn blinds, two floors high
+  const club = (id, awn, flip, tone) => { const cream = [246, 224, 184], white = [255, 242, 214], pane = [66, 92, 80], rail = [146, 166, 138]; return fine(id, { awn, lit: 1, dim: 1 }, (p, m) => { const n = p.w - Math.max(1, Math.round(p.w * .3)), e = flip ? n - 1 - p.x : p.x, small = n < 7, f = m.r - m.top;
+      if (m.top < 0) return on(p, '[]') ? [p.night === 91 ? 1.1 : .74, [240, 206, 164], .02] : on(p, ':') ? [.66, pane, .06] : on(p, "-'_") ? [[1.1, .8, .5]["_-'".indexOf(String.fromCharCode(p.night))], white, .02] : [1.16 - .02 * p.x, white, .02];
+      if (p.way === 3) return [p.x < n ? 1.08 : .82, cream, .02]; const belt = f % 4 === 0, slab = f % 2 === 0;
+      if (p.way) { const s = p.x - n; return belt ? [.94 - .08 * s, cream, .02] : flip && !s ? (slab ? [.96, cream, .02] : [.6, rail, .05]) : s === p.w - n - 1 ? [.7, cream, .02] : [slab ? .6 : .5, pane, .04]; }
+      if (e === (small ? 2 : 4)) return [1.22, white, .02]; if (belt) return [e ? 1 : .9, cream, .02]; if (f === 1) return e && e < n - 1 ? [.7, pane, .14] : [1, cream, .02];
+      if (e === 0) return slab ? [.84, cream, .02] : [.58, rail, .05]; if (e === n - 1) return [.96, cream, .02]; if (e === 1 && !small) return slab ? [1.04, cream, .02] : [.74, rail, .06]; if (tone && e === 2) return [.76, [206, 198, 166], .02];
+      return blinds(p.x, f, tone) ? [.64, [186, 176, 144], .03] : [slab ? .6 : .68, pane, slab ? .05 : .08]; }); };
+  K.wing1 = { a: [216, 210, 170], k: M, draw: club('wing1', [226, 206, 160], false, 0) };
+  K.wing2 = { a: [216, 210, 170], k: M, draw: club('wing2', [206, 84, 60], true, 3) };
   K.club1 = { a: [178, 168, 160], k: B, draw: flats('club1', [62, 96, 150], [56, 70, 98], 0), roof: ({ w }) => [...block(w * .8, 2, .75), ...mast(w * .3, 1)] };
   K.club2 = { a: [198, 176, 146], k: B, draw: flats('club2', [62, 122, 104], [66, 78, 92], 1), roof: ({ w }) => [...block(w * .74, 2, .7)] };
   K.club3 = { a: [176, 170, 168], k: B, draw: flats('club3', [214, 150, 70], [58, 74, 90], 0) };

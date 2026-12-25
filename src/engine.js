@@ -37,11 +37,11 @@
     const cols = Math.ceil(vw / cw - .01), rows = Math.ceil(vh / (dh / dpr) - .01);
     const L = { vw, vh, cw, ch: dh / dpr, dw, dh, cols, rows, phone, tall, W: cols * PX, H: rows * PY };
     // one scale for everything, across and up. Letters are not always exactly 2:3, so V is U in rows
-    const fit = 1.5 * dw / dh, SH = SKY.SHORE; L.U = phone ? L.W / 97.5 : tab ? Math.min(L.W / 97.5, L.H / 168 / fit) : Math.min(L.H / 165 / fit, L.W / 253); L.V = L.U * fit * (phone ? 1.15 : 1);
-    const wide = L.W / L.U, high = L.H / L.V, over = phone ? Math.max(8, high - 172) : tab ? 6 + Math.max(0, high - 168) * .55 : 4.5 + Math.max(0, high - 165) * .55; L.spread = tab ? wide / 97.5 : 1; // sky above the mast
+    const fit = 1.5 * dw / dh, SH = SKY.SHORE; L.U = phone ? L.W / 104 : tab ? Math.min(L.W / 104, L.H / 160 / fit) : Math.min(L.H / 150 / fit, L.W / 258); L.V = L.U * fit * (phone ? 1.2 : 1);
+    const wide = L.W / L.U, high = L.H / L.V, over = phone ? Math.max(8, (high - 157) * .8) : tab ? 6 + Math.max(0, high - 152) * .75 : 4.5 + Math.max(0, high - 150) * .85; L.spread = tab ? wide / 104 : 1; // sky above the mast
     L.wl = Math.round((over + 100 + SH) * L.V / PY);  // first water row: the edge of the city
     L.base = L.wl * PY;
-    L.cx = Math.round((phone ? 21.8 : tab ? 21.8 * L.spread : 65.5 + (wide - 253) * .4) * L.U / PX) * PX + PX / 2; // axis of the CN Tower, middle of a cell
+    L.cx = Math.round((phone ? 27.4 : tab ? 27.4 * L.spread : 64.5 + (wide - 258) * .4) * L.U / PX) * PX + PX / 2; // axis of the CN Tower, middle of a cell
     L.X = p => L.cx + L.U * p;
     L.row = y => L.wl - (y + SH) * L.V / PY; L.col = x => L.X(x) / PX; // units from SKY.see -> letter cells
     L.Y = p => L.base - L.V * p;
@@ -122,7 +122,7 @@
     const { L } = S; S.ink.set(S.still.ink); S.code.set(S.still.code);
     // a light above its own strength burns toward white, so a passing glow shows even on a lamp that is already full
     for (const [i, w] of S.lights) { const m = w(t), h = m > 1 ? Math.min(.8, (m - 1) * .62) : 0; for (let o = i * 3, e = o + 3; o < e; o++) { const v = Math.min(255, S.ink[o] * m); S.ink[o] = v + (255 - v) * h; } }
-    const P = SKY.parts; P.show && P.show.frame(S, t); P.life && P.life.before(S, t); P.bounce && P.bounce.frame(S, t); SKY.mix && SKY.mix(S, t); P.water && P.water.frame(S, t); S.day && SKY.dayMist.frame(S, S.day, t); P.life && P.life.after(S, t);
+    const P = SKY.parts; P.show && P.show.frame(S, t); P.life && P.life.before(S, t); P.bounce && P.bounce.frame(S, t); SKY.mix && SKY.mix(S, t); P.water && P.water.frame(S, t); S.day && SKY.dayMist.frame(S, S.day, t); SKY.fleet.frame(S, S.day, t); SKY.isle.frame(S, t); P.life && P.life.after(S, t);
   };
 
   // ---- plain drawing, for checking pictures outside a browser. k = output pixels per painting pixel

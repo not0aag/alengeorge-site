@@ -34,6 +34,11 @@ SKY.group(K => {
     for (const [a, z] of [[.1, .2], [.8, .9]]) for (let c = Math.round(x0 + W * a); c < x0 + W * z; c++) put(c, foot + 2, '=', [214, 44, 54], .4); // the two red signs, as plain bars of light
     for (const [u, two] of [[.3, 1], [.55, 0], [.7, 1]]) for (let i = 0; i <= two; i++) { const c = Math.round(x0 + W * u) + i * 2; if (!C.letter(c, rows - 2).trim()) put(c, rows - 2, 'i', i ? [150, 120, 128] : [176, 156, 148], 0); } // a few people on their way out
   };
+  /* The belt of trees at the stadium's foot: round clumps of mixed size that grow into one another. One list for day and night: SKY.grove = [column, row, cover, light 0..1, how far it faces right, colour, letter by day, number of the tree] */
+  const GREEN = [[84, 126, 44], [54, 104, 48], [104, 128, 52], [44, 90, 54], [70, 112, 50]], grove = () => { const D = SKY.DOME, base = C.rows - 2, phone = C.cols < 200, a = phone ? D.x0 + D.W * .33 : -2, z = D.x0 + D.W * (phone ? .84 : .69), k = Math.max(.86, C.u / 1.6), G = [], list = SKY.grove = [];
+    for (let c = a, n = 0; c < z; n++) { const big = hash(n, 3, 71), R = k * lerp(2.4, 4.7, big), h = k * [3.1, 1.7, 4.4, 2.3, 3.6, 1.5, 2.8][n % 7] * lerp(.85, 1.1, big) * lerp(.6, 1, smooth(z, z - 9, c + R)); G.push([c + R, R, h, GREEN[(n * 3 + (hash(n, 7, 73) * 2 | 0)) % 5]]); c += R * lerp(1.15, 1.55, hash(n, 9, 74)); }
+    for (let r = base - 6; r <= base; r++) for (let c = Math.max(0, Math.floor(a)); c < Math.min(C.cols, z + 5); c++) { let best = 9, next = 9, g = null, U = 0, V = 0; const y = base - r + .35; for (const q of G) { const u = (c + .5 - q[0]) / q[1], v = y / (q[2] + .35), d = u * u + v * v + .16 * (hash(c, r, 75) - .5); if (d < best) { next = best; best = d; g = q; U = u; V = v; } else if (d < next) next = d; }
+      const w = clamp((1.16 - best) * 3.2); if (w < .3) continue; const l = clamp((.3 + .66 * V - .12 * U * U) * (1 - .5 * smooth(.3, .02, next - best)) + .24 * (hash(c, r, 76) - .5)); list.push([c, r, w, l, U, g[3], '%&8'.charCodeAt(l > .62 ? 2 : l > .4 ? 1 : 0), G.indexOf(g)]); } };
   // a dark street tree, n letters wide, its foot on row r; one side catches the lamps
   const tree = (c, r, n, h) => { for (let y = 0; y < h; y++) for (let i = 0; i < n; i++) { const X = c + i, R = r - y; if (y === 0) { if (i === n >> 1) C.tile(X, R, '|', [74, 62, 58]); continue; } if (y === h - 1 && h > 2 && (i === 0 || i === n - 1)) continue; const e = hash(X, R, 5), k = (.7 + .6 * i / n) * (y === h - 1 ? .75 : 1); C.tile(X, R, i === 0 ? '(' : i === n - 1 ? ')' : e < .3 ? '&' : e < .65 ? '%' : ':', mul([24, 66, 54], k)); } };
   // the raised expressway behind the first row of buildings: seen only in the gaps
@@ -47,8 +52,7 @@ SKY.group(K => {
       else if (left >= 4) { const w = Math.min(left, 4 + (h * 3 | 0)); tree(c, b, w, 3); if (h < .5) C.tile(c + 1, b, 'i', [136, 104, 96]); c += w + 1; }
       else { put(c, b - 1, '.', [255, 204, 132], .2); C.tile(c, b, '|', [92, 88, 116]); if (left > 2) C.tile(c + 2, b, 'i', [120, 112, 150]); break; } } };
   // tracks along Queens Quay, and what stands beside them. West of the tower lies the park: a few trees
-  const rail = (a, z) => { const r = C.rows - 2, open = c => c >= 0 && c < C.cols && C.tags[(r - 1) * C.cols + c] === 9; if (a < -40) { for (const [x, n, h] of [[-60.5, 6, 3], [-51, 5, 2], [-32, 5, 2]]) tree(Math.round(C.cx(x)), r, n, h);
-}
+  const rail = (a, z) => { const r = C.rows - 2, open = c => c >= 0 && c < C.cols && C.tags[(r - 1) * C.cols + c] === 9; if (a < -40) { const was = C.cur; grove(); for (const [c, y, w, l, , , , n] of SKY.grove) if (w > .5 && y > SKY.DOME.low) { C.cur = c >= SKY.DOME.first ? SKY.ID.dome : was; C.tile(c, y, l > .5 && n % 3 === 0 ? hash(c, y, 5) < .4 ? '&' : hash(c, y, 5) < .75 ? '%' : ':' : ' ', mul([24, 66, 54], .3 + .55 * l)); C.tag(c, y, 0); } C.cur = was; }
     for (let c = 0; c < C.cols; c++) if (open(c) && !open(c - 1)) { let q = c; while (open(q)) q++; if (q - c > 2) street(c + (c ? 1 : 0), q); c = q; }
     for (let c = Math.max(0, Math.round(C.cx(a))); c < Math.min(C.cols, C.cx(z)); c++) C.tag(c, r, 2); };
   return { dome, road, rail };

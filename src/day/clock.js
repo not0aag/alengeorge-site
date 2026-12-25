@@ -2,11 +2,12 @@
 (() => {
   const { clamp, lerp, smooth, interp } = SKY, RAD = Math.PI / 180;
   // seconds of film -> hour of the day. Dawn and dusk get more time than noon; after midnight the night runs quickly on to the next dawn
-  const SEC = [0, 9, 29, 36, 45, 60, 68, 75, 82], HRS = [6, 8, 16, 18, 20, 22, 24, 28.2, 30], LEN = SKY.DAY_LENGTH = 82;
+  // It opens at dusk, sinks into the darkest hours and turns slowly to dawn; from there through the day back to dusk
+  const SEC = [0, 9, 16.5, 23, 38, 45, 60, 66, 74.5], HRS = [20.7, 22, 24, 28, 30.2, 32, 40, 42, 44.7], LEN = SKY.DAY_LENGTH = 74.5;
   const slope = SEC.map((s, i) => i && i < SEC.length - 1 ? (() => { const a = (HRS[i] - HRS[i - 1]) / (s - SEC[i - 1]), b = (HRS[i + 1] - HRS[i]) / (SEC[i + 1] - s); return 2 * a * b / (a + b); })() : (() => { const a = (HRS[1] - HRS[0]) / SEC[1], b = (HRS[8] - HRS[7]) / (SEC[8] - SEC[7]); return 2 * a * b / (a + b); })());
   SKY.hourAt = t => { const s = (t % LEN + LEN) % LEN; let i = 0; while (i < SEC.length - 2 && s >= SEC[i + 1]) i++; const d = SEC[i + 1] - SEC[i], u = (s - SEC[i]) / d, u2 = u * u, u3 = u2 * u; // smooth through every knot, so time itself never jerks
     return ((2 * u3 - 3 * u2 + 1) * HRS[i] + (u3 - 2 * u2 + u) * d * slope[i] + (3 * u2 - 2 * u3) * HRS[i + 1] + (u3 - u2) * d * slope[i + 1]) % 24; };
-  SKY.secondOf = h => { let a = 0, b = LEN, H = h < 6 ? h + 24 : h; const f = s => { const x = SKY.hourAt(s); return x < 6 - 1e-6 || s > 68 && x < 12 ? x + 24 : x; }; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; f(m) < H ? a = m : b = m; } return a; };
+  SKY.secondOf = h => { let a = 0, b = LEN, H = h < HRS[0] ? h + 24 : h; const f = s => { const x = SKY.hourAt(s); return s > LEN / 2 && x > HRS[0] - .01 ? HRS[8] : x < HRS[0] - 1e-6 ? x + 24 : x; }; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; f(m) < H ? a = m : b = m; } return a; };
 
   // the sun over Toronto on daylight time: [height above the horizon, compass bearing] in degrees
   SKY.sun = h => { const H = (h - 13.32) * 15 * RAD, la = 43.65 * RAD, de = 23.44 * RAD, s = Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H), alt = Math.asin(s), az = Math.atan2(-Math.cos(de) * Math.sin(H), Math.sin(de) * Math.cos(la) - Math.cos(de) * Math.sin(la) * Math.cos(H)); return [alt / RAD, (az / RAD + 360) % 360]; };

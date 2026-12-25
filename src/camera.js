@@ -94,7 +94,7 @@
   SKY.SIZE = {}; for (const id in WORLD) { const w = WORLD[id], p = SKY.see(w[0], w[1], w[3] + w[4]), f = SKY.see(w[0], w[1], w[4]); SKY.SIZE[id] = [p[0], SKY.size(w[2], p[2]), p[1], f[1], p[2], w[5] ? SKY.see(w[0], w[1], w[5] + w[4])[1] : p[1]]; }
   // A tall narrow screen cannot hold the whole shore. There the centre of the city is drawn closer together: same order from left to right, same heights, new [centre x, width]. What is not named here stays out. spread: a tablet is a little wider than a phone for its height, so everything moves apart by that much
   const WIDE = {}; for (const id in SKY.SIZE) WIDE[id] = SKY.SIZE[id].slice();
-  const TALL = { king1: [-23.5, 5], king2: [-18, 4.6], nobu: [-12, 4.6], festival: [-6.6, 3.2], dome: [-16.6, 32], front300: [6.4, 3], grey: [15.4, 3.4], gap: [24, 2.6],
+  const TALL = { king1: [-23.5, 5], king2: [-18, 4.6], nobu: [-12, 4.6], festival: [-6.6, 3.2], dome: [-15.4, 29], front300: [6.4, 3], grey: [15.4, 3.4], gap: [24, 2.6],
     rbc: [10.8, 5.2], td: [19.8, 8.4], ice: [27, 4], tdc1: [30.9, 4.2], fcp: [35.8, 6.6], tdc2: [41, 4.1], stregis: [45, 3.2], rbpS: [48.2, 4], rbpN: [51.3, 3], commerce: [51.4, 3.6], scotia: [54.4, 3.6], trust: [57.8, 3.8], cibcL: [61.5, 4], cibcR: [65.1, 4], ltower: [69.1, 5], sky: [73, 3.3],
     qq3: [6.6, 4.4], wing1: [15, 5.2], quay: [29, 11], low: [58, 12] };
   SKY.frameCity = (tall, spread = 1) => { for (const id in WIDE) { const z = SKY.SIZE[id], w = WIDE[id], p = tall ? spread > 1 && id === 'king1' ? null : TALL[id] : w; z[0] = p ? tall ? p[0] * spread : p[0] : -999; z[1] = p ? tall ? p[1] * spread : p[1] : 4; } SKY.MAP[0].x = SKY.SIZE.td[0]; SKY.MAP[0].w = SKY.SIZE.td[1]; };

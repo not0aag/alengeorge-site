@@ -1,4 +1,4 @@
-/* Tiny stars and a thin crescent moon, late in the evening and through the night. The sky behind them stays black.
+/* Tiny stars and a waxing gibbous moon, late in the evening and through the night. The sky behind them stays black.
    Points only, most of them faint, in loose clusters with empty places between; more toward the top, none near the towers or in the moon's way. */
 SKY.dayStars = (() => {
   const { hash, smooth, lerp, noise } = SKY; let W;
@@ -18,14 +18,21 @@ SKY.dayStars = (() => {
     W.list = list; };
   // a letter takes a cell only once it outshines what the sky still shows there
   const put = (S, i, code, R, G, B) => { const cv = SKY.font().cover, q = i * 3, old = S.code[i], k = cv[code]; if (old !== 32 && Math.max(S.ink[q], S.ink[q + 1], S.ink[q + 2]) * cv[old] > Math.max(R, G, B) * k) return; S.code[i] = code; S.ink[q] = R; S.ink[q + 1] = G; S.ink[q + 2] = B; };
-  // the moon, drawn letter by letter: a slim crescent, its lower half the mirror of the upper one. Second lines: how bright each letter is, 1..9
-  const MOON = { 7: [['   (@*-', ' (@@/', '(@@(', '(@@(', '(@@(', ' (@@\\', '   (@*-'], ['   7979', ' 7998', '7995', '8995', '7995', ' 7998', '   7979']], 5: [[' (@*-', '(@/', '@@(', '(@\\', ' (@*-'], [' 7979', '898', '894', '898', ' 7979']] };
-  const frame = (S, l, t) => { S.moon = null; const h = l.h < 12 ? l.h + 24 : l.h; if (h < 21.85 || h > 28.5) return; const { L, list, R } = W, cols = L.cols;
+  /* the moon once and for all, waxing gibbous, three quarters lit, its bright limb to the right and a touch down as it stands over Toronto in the evening: a true round disc (a letter is taller than wide, so its real measure counts), worked out in 8 x 8 points a letter. The left falls into shade along a curved soft line. The seas lie where they lie on the real one.
+     Its letters are round and full all through; the edge is made by brightness alone, a letter that the disc fills by half shines half as much */
+  const SEAS = [[-.36, .38, .36, .3, .95], [.2, .42, .2, .17, .85], [.4, .16, .23, .19, .9], [.68, .3, .1, .11, .8], [.58, -.06, .15, .17, .6], [-.68, .1, .2, .42, .75], [-.24, -.28, .27, .17, .7], [-.55, -.36, .12, .11, .7], [.0, .72, .3, .05, .4]]; // Imbrium, Serenitatis, Tranquillitatis, Crisium, Fecunditatis, Procellarum, Nubium, Humorum, Frigoris: middle, half width and height, how dark
+  const rise = S => { const { L } = S, cols = L.cols, [x0, y0] = moonAt(.3), asp = L.dh / L.dw, R = L.phone ? 4.9 : Math.max(3.6, Math.min(5.9, 5.9 * cols / 412)), C = Math.round(L.col(x0)) + .5, Y = Math.round(L.row(y0)) + .5, n = 8, cells = [], cv = SKY.font().cover, FAMILY = ['o', 'o', '0', '8', '8'].map(c => c.charCodeAt(0));
+    for (let r = Math.floor(Y - R) - 1; r <= Y + R + 1; r++) for (let c = Math.floor(C - R * asp) - 1; c <= C + R * asp + 1; c++) { let v = 0, m = 0; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const X = (c + (a + .5) / n - C) / asp / R, Q = -(r + (b + .5) / n - Y) / R, d = X * X + Q * Q; if (d > 1) continue; const z = Math.sqrt(1 - d); let sea = 0; for (const [x, y, w, h, k] of SEAS) { const e = Math.hypot((X - x) / w, (Q - y) / h) + .35 * (SKY.noise(X * 4 + 5, Q * 4 + 9) - .5); sea = Math.max(sea, k * smooth(1.25, .55, e)); }
+        const ray = .1 * Math.exp(-(Math.pow(X + .1, 2) + Math.pow(Q + .7, 2)) / .03), side = .05 + .95 * Math.pow(smooth(-.02, .4, X * .73 - Q * .1 + z * .67), .7); m++; v += (1 - .62 * sea + ray) * (.72 + .28 * Math.pow(z, .7)) * side * (.97 + .06 * SKY.noise(X * 9, Q * 9 + 3)); }
+      const f = m / n / n; if (f < .14) continue; const i = r * cols + c, e = v / m, k = FAMILY[Math.max(0, Math.min(4, Math.floor(smooth(.2, .86, e) * 5)))]; if (i >= 0) cells.push({ i, k, v: Math.min(1, e * Math.pow(f, 1.2) * .41 / Math.max(.12, cv[k])) }); if (e < .03) cells.pop(); }
+    const at = [], vv = [], H = R * (L.phone ? 5.9 : 6.5); for (let r = Math.max(0, Math.floor(Y - H)); r <= Y + H; r++) for (let c = Math.max(0, Math.floor(C - H * asp)); c <= Math.min(cols - 1, C + H * asp); c++) { const d = Math.hypot((c + .5 - C) / asp, r + .5 - Y) / R, i = r * cols + c; if (!S.daysky[i]) continue; const e = (15 * Math.exp(-Math.pow(d / 2.1, 2)) + 6.5 * Math.exp(-Math.pow(d / 4, 2))) * smooth(H / R, H / R * .3, d); if (e > .04) { at.push(i); for (let j = 0; j < 3; j++) vv.push(e * [.88, .93, 1.04][j] + .9 * (SKY.hash(c, r, 71 + j) - .5)); } } // a grain finer than one step of light, so the glow has no rings
+    W.moon = cells; W.halo = { at: Int32Array.from(at), v: Float32Array.from(vv), k: 0 }; W.mid = [Math.floor(C), Math.floor(Y)]; };
+  const frame = (S, l, t) => { S.moon = null; if (S.halo) S.halo.k = 0; if (!W.moon) rise(S); const h = l.h < 12 ? l.h + 24 : l.h; if (h < 21.85 || h > 28.5) return; const { L, list, R } = W, cols = L.cols;
     for (const s of list) { const k = smooth(s.on, s.on + .45, h) * smooth(s.off, s.off - .45, h) * (s.tw ? 1 - s.tw + s.tw * Math.sin(6.2832 * (t / s.p + s.q)) : 1); if (k > .03) put(S, s.i, s.code, s.ink[0] * k, s.ink[1] * k, s.ink[2] * k); }
     const k = smooth(T0, T0 + .75, h) * smooth(T1 - .02, T1 - .75, h); if (k < .01) return;
-    // it hangs still: the whole film's night is 25 seconds, and a moon that walks from letter to letter would hop
-    const H = R > 3 ? 7 : 5, [T, V] = MOON[H], [x0, y0] = moonAt(.3), c0 = Math.round(L.col(x0)) - 3, r0 = Math.round(L.row(y0)) - (H >> 1);
-    for (let y = 0; y < H; y++) for (let x = 0; x < T[y].length; x++) if (T[y][x] !== ' ') { const c = c0 + x, r = r0 + y, i = r * cols + c; if (r < 0 || c < 0 || c >= cols || !S.daysky[i]) continue; const e = V[y][x] / 9 * k; put(S, i, T[y].charCodeAt(x), 255 * e, 243 * e, 212 * e); }
-    S.moon = { c: c0 + 2, r: r0 + (H >> 1), k }; };
+    // it hangs still
+    for (const e of W.moon) if (S.daysky[e.i]) put(S, e.i, e.k, 236 * e.v * k, 232 * e.v * k, 218 * e.v * k);
+    S.halo = W.halo; S.halo.k = k;
+    S.moon = { c: W.mid[0], r: W.mid[1], k }; };
   return { init, frame };
 })();
