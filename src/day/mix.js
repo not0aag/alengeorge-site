@@ -26,7 +26,6 @@
         // the shade beside a nearer building: deep at dusk, but by day it opens (open: how much lighter it gets then), the farther the tower the more, so no black hole is left
         const s = Math.max(.02, S.shade[i]), deep = Math.pow(s, 1.7), day = lerp(lerp(.44, .56, smooth(2700, 3500, dist)), 1, Math.pow(s, 1.5)); x *= deep; open[i] = day / deep - 1;
         if (S.seam[i] && !S.lamp[i] && !(seam[i - 1] && S.own[i - 1] !== S.own[i]) && !(seam[i - cols] && S.own[i - cols] !== S.own[i])) { seam[i] = S.seam[i]; a = SEAM; x = seam[i] === 124 || seam[i] === 95 ? .36 : .28; k = 'metal'; glass[i] = .03; haze[i] = 0; open[i] = seam[i] === 124 || seam[i] === 95 ? .75 : 1.1; } }
-      const e = L.phone ? 3 : 6, d = Math.min(c, cols - 1 - c); if (d < e) x *= smooth(-.5, e, d); // the outermost letters fade, as they do at night
       kind[i] = KIND.indexOf(k); glass[i] *= x; for (let j = 0; j < 3; j++) alb[q + j] = a[j] * x; if (haze[i]) haze[i] *= x; }
     SKY.daySky.init(S); SKY.dayStars.init(S); SKY.dayMist.init(S); SKY.dayLamps.init(S); S.haloK = new Float32Array(n).fill(1); const from = nearest(); SKY.dayGlint.init(S); SKY.dayShade.init(S, glass); W = { fam, fcov: ink, kind, bend, round, eve, west, eves: EV.map(k => SKY.EVE[k]), alb, glass, haze, open, type, level, th, pick, cv, D: new Float32Array(n * 3), turn: 0, was: -9, from, seam }; };
   // the glow in the air belongs to the nearest strong light, and comes and goes with it
