@@ -36,10 +36,10 @@ SKY.parts.towers = (() => {
   const lay = C_ => {
     C = C_; const P = SKY.parts.heroes, K = { C, Z, PAL, clamp, lerp, smooth, hash, noise, mul, add, mix, beacon, mod, tone, wall, T, edge, flick, lamp, office, homes, box, put, art, top, rim, pair, lobby }, H = Object.assign({}, ...groups.map(f => f(K)));
     // everything drawn by one builder belongs to that building until a box says otherwise
-    const AS = { tdcentre: 'tdc1', beyond: 'far1', west: 'hve1', theatre: 'king1', skytower: 'sky', east: 'east1', road: 'road', rail: 'road', hsq: 'hsqA', wp: 'rbcwp', plaza: 'plazaW', ribs: 'qq1', wing: 'wing1', club: 'club1', cibc: 'cibcL', westin: 'westinN' }; for (const k in H) { const f = H[k]; H[k] = (...a) => { C.cur = SKY.ID[a[0]] || SKY.ID[k] || SKY.ID[AS[k]] || 0; return f(...a); }; }
+    const AS = { tdcentre: 'tdc1', beyond: 'far1', west: 'hve1', theatre: 'king1', skytower: 'sky', east: 'east1', road: 'road', rail: 'road', hsq: 'hsqA', wp: 'rbcwp', plaza: 'plazaW', ribs: 'qq1', wing: 'wing1', club: 'club1', cibc: 'cibcL', westin: 'westinN' }; for (const k in H) { const f = H[k]; H[k] = (...a) => { C.cur = SKY.ID[a[0]] || SKY.ID[k] || SKY.ID[AS[k]] || 0; C.lay++; return f(...a); }; }
     H.beyond(); H.west(); H.theatre(); H.king(); H.stregis(); H.grey(); H.gap(); H.tdcentre('tdc1'); H.tdcentre('tdc2'); H.fcp(); H.scotia(); H.commerce();
-    H.ritz(); H.simcoe(); H.rbc(); C.cur = SKY.ID.td; P.td(C); H.york16(); H.maple(); H.trust(); H.cibc('cibcR', -1, true); H.cibc('cibcL', 1, false); H.scott(); H.ltower(); H.skytower(); H.prestige(); H.east();
-    H.dome(); C.cur = SKY.ID.cn; P.cn(C); H.delta(); H.york18(); H.ice(); H.tenyork(); H.road(-24, 210); H.oneyork(); H.plaza('plazaW', .8); H.plaza('plazaE', 1); H.wp(); H.pinnacle(); H.teal();
+    H.rbc(); H.ritz(); H.simcoe(); C.cur = SKY.ID.td; C.lay++; P.td(C); H.rbp('rbpN'); H.rbp('rbpS'); H.york16(); H.maple(); H.trust(); H.cibc('cibcR', -1, true); H.cibc('cibcL', 1, false); H.scott(); H.ltower(); H.skytower(); H.prestige(); H.east();
+    H.dome(); C.cur = SKY.ID.cn; C.lay++; P.cn(C); H.delta(); H.york18(); H.ice(); H.tenyork(); H.road(-24, 210); H.oneyork(); H.plaza('plazaW', .8); H.plaza('plazaE', 1); H.wp(); H.pinnacle(); H.teal();
     H.ribs('qq1'); H.ribs('qq2'); H.ribs('qq3'); H.wing('wing1', 0); H.wing('wing2', 1); H.club('club1'); H.club('club2'); H.club('club3'); H.rail(-64, 104); H.quay(); H.hsq(); H.qq10(); H.westin('westinN', false); H.westin('westinS', true); H.star();
   };
   return { lay };

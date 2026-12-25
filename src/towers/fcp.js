@@ -1,13 +1,15 @@
 SKY.group(K => {
   const { C, Z, PAL, clamp, lerp, smooth, hash, noise, mul, add, mix, beacon, mod, tone, wall, T, edge, flick, lamp, office, homes, box, put, art, top, rim, pair, lobby } = K;
   const dark = q => { q.ch = ' '; q.tile = 1; q.c = [6, 7, 12]; }; // glass with nobody behind it
-  // black steel, the quietest of all: hair-thin uprights, a clean roof edge, a blank band under it, two amber floors now and then
+  // on a phone the towers stand wall to wall: there the shade a tower lays on what is behind it is one letter wide, or its neighbour would be all shade
+  K.slim = (f, always) => (...a) => { if (!C.L.tall && !always) return f(...a); const d = C.dim; C.dim = (c, r, k) => d(c, r, k < .1 ? .5 : k < .5 ? .92 : 1); const B = f(...a); C.dim = d; return B; }; const slim = f => (...a) => K.slim(f)(...a);
+  // black steel, the quietest of all: hair-thin uprights, a clean roof edge, a blank band under it, and level bands of office light, a whole floor at a time
   const tdcentre = id => { const two = id === 'tdc2', ink = two ? [84, 96, 136] : [98, 90, 130], B = box(id, { side: 1, sw: .2, shade: q => {
       if (q.k === 0) return edge(q, '=', two ? [112, 128, 176] : [128, 118, 164], q.face ? .4 : 1);
       if (q.k < 3) return dark(q);
       if (!q.face && q.i === 0) return edge(q, '|', ink, 1.5);
-      const f = q.k >> 1, on = mod(f, 5) === 2; // the same run of rooms on each lit floor
-      if (!q.face && on && q.k % 2 && q.i % 2 && q.u > .3) { q.ch = '-'; q.c = mul(PAL.amber, .5 + .25 * hash(q.i, f, q.B.seed)); q.glow = .05; return; }
+      const f = q.k >> 1, on = [0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0][mod(f + (two ? 0 : 3), 13)], z = 1 - .55 * smooth(.3, .8, q.k / q.H); // a band ends one letter short of the corner
+      if (!q.face && on && q.k % 2 && q.i < q.n - 1) { q.ch = '='; q.c = mul(two ? PAL.cream : PAL.gold, (.56 + .16 * hash(q.i, f, q.B.seed)) * z); q.glow = .05; return; }
       if (q.i % 2 === 0) return T(q, ['|'], ink, { shade: .4 }); dark(q); } });
     top(B, two ? .72 : .4, two ? ['_|_'] : ['_n_'], ink); };
   // a slim home tower: pale green glass box on the roof, slab ends that stick out on the left, dark glass behind
@@ -30,7 +32,7 @@ SKY.group(K => {
       lamp(q, g === 5 ? PAL.gold : PAL.cream, .74 + .2 * hash(q.i, g, 7)); if (g === 2) q.wave = t => { const p = (t + 6) % 84 - q.u * 5; return 1 - .93 * smooth(30, 33, p) * (1 - smooth(58, 61, p)); }; } });
     const m = Math.round(lerp(B.c0, B.c1, .5)), up = Math.round((Z.fcp[5] - Z.fcp[2]) * C.v), R = B.r0;
     // the masts: open steel, thick at the foot, a bare rod at the tip, red lights at three heights
-    for (const [d, k] of [[-1, 1], [1, .95], [4, .72]]) { const t = d === 4, h = Math.round(up * k); for (let y = 1; y <= h; y++) { const z = y / h; put(m + d, R - y, t || z > .8 ? '|' : z > .45 ? (y % 2 ? 'I' : 'X') : y % 2 ? 'H' : 'X', t ? [150, 124, 146] : mix([226, 84, 92], [150, 58, 78], z), t ? .03 : .08); } for (let y = 0; y < (t ? 1 : 3); y++) beacon(C, m + d, R - h + y * h * .36 - 1, y ? .75 : 1); }
+    for (const [d, k] of [[-1, 1], [1, .95], [4, .72]]) { const t = d === 4, h = Math.round(up * k); for (let y = 1; y <= h; y++) { const z = y / h; put(m + d, R - y, t ? z > .6 ? '|' : '!' : z > .72 ? '|' : z > .45 ? (y % 2 ? 'I' : 'X') : y % 2 ? 'H' : 'X', t ? [150, 124, 146] : mix([226, 84, 92], [150, 58, 78], z), t ? .03 : .08); } for (let y = 0; y < (t ? 1 : 3); y++) beacon(C, m + d, R - h + y * h * .36 - 1, y ? .75 : 1); }
     put(m - 2, R - 1, '/', [130, 100, 128]); put(m + 2, R - 1, '\\', [130, 100, 128]); if (C.u > 1) { put(m, R - 2, '-', [130, 70, 90]); art(m - 5, R - 1, ['_n'], [112, 114, 140]); }
     // a window cleaner's cradle, left hanging under the parapet for the night
     const w = B.f0 + (B.f1 - B.f0 > 10 ? 7 : 5); put(w, R + 1, ':', [120, 124, 150]); put(w + 1, R + 1, ':', [120, 124, 150]); put(w, R + 2, '[', [255, 190, 96], .12); put(w + 1, R + 2, ']', [255, 190, 96], .12); };
@@ -51,5 +53,5 @@ SKY.group(K => {
       const c = mix(PAL.amber, PAL.gold, .55 + .45 * hash(f, 4)); if (on && s < .42) { q.ch = '='; q.c = mul(c, .5); q.glow = .06; return; }
       lamp(q, c, (.66 + .3 * hash(bi, f, 6)) * (.84 + .2 * hash(q.i, f)), hash(q.i, f, 15) < .06 ? ':=' : null); } });
     art(B.f1 - 7, B.r0 - 1, ['_|:|_/'], [110, 124, 170]); lobby(B, [255, 196, 116], .2, .96); };
-  return { tdcentre, maple, fcp, oneyork };
+  return { tdcentre: slim(tdcentre), maple, fcp: slim(fcp), oneyork };
 });

@@ -4,14 +4,14 @@ SKY.group(K => {
   const nest = (q, o) => { if (hash((q.f + 2) / (o.band || 5) | 0, 21, q.B.seed) > (o.keep || .6) || !homes(q, o)) return false; const m = Math.max(...q.c) / Math.max(...o.tint); q.c = mul(o.tint, m); return true; };
   const hush = (q, k) => { q.c = mul(q.c, k); };
   // Ritz-Carlton: a pale blank screen for a crown, a warm strip and a short blue one under it, homes behind shifted panes, one lit belt, then the closer floors of the hotel
-  const ritz = () => { const B = box('ritz', { side: 1, sw: .3, fall: 2, shade: q => { const f = q.f, belt = Math.floor(q.H * .565), d = f - belt, hotel = d > 1;
+  const ritz = () => { const B = box('ritz', { side: 1, sw: .3, fall: 1, shade: q => { const f = q.f, belt = Math.floor(q.H * .565), d = f - belt, hotel = d > 1;
       if (q.k === 0) return edge(q, '=', [150, 162, 196]); if (f <= 1) return T(q, ['I:'], [84, 96, 130], { shade: .5 }); if (f === 2) return lamp(q, PAL.cream, .8 + .16 * hash(q.i, 5));
       if (f === 3) { if (!q.face && q.u < .75) { q.c = [16, 28, 120]; q.ch = '='; q.glow = .3; return; } return T(q, ['-'], [92, 108, 146], { shade: .5 }); }
       if (d === 0) { lamp(q, mix(PAL.cream, PAL.gold, .25), q.face ? 1.1 : .84 + .16 * hash(q.i, 4), '#'); return; } if (Math.abs(d) === 1) return T(q, [d < 0 ? '_' : '='], [120, 124, 146], { shade: .6 });
       if (q.edge === -1) return edge(q, hotel ? 'I' : '|', [128, 170, 196]); if (!q.face && nest(q, { lit: hotel ? .2 : .3, wide: 2, from: 5, tint: PAL.gold })) return;
       if (hotel) return T(q, d % 4 ? [' '] : ['-'], [66, 78, 118], { glass: [0, 0, 0] }); if (q.face) return T(q, f % 4 ? [' '] : ['-'], [58, 100, 122], { shade: .5, glass: [0, 0, 0] });
       T(q, ['--  ', '    ', ' -- ', '    ', '  --', '    ', '-  -', '    '], [52, 96, 118], { glass: [0, 0, 0] }); } });
-    top(B, .5, ['_nn_'], [100, 112, 150]); };
+    };
   // Simcoe Place: a pale portal, a dark recess stepping in behind it, and a bowed glass front held inside
   const simcoe = () => { const B = box('simcoe', { side: 1, sw: .1, shade: q => { const a = q.i, z = q.n - 1 - q.i, e = Math.min(a, z), f = q.f;
       if (q.k === 0) return edge(q, '=', [112, 124, 166]); if (q.face) return T(q, ['|', ' '], [70, 82, 128], { shade: .35 }); if (f === 1) return T(q, ['   |'], [92, 104, 150], { glass: [30, 36, 60] }); if (f === 2 && e > 0) return T(q, ['_'], [104, 116, 164]);
@@ -20,7 +20,7 @@ SKY.group(K => {
       if (e === 3) return edge(q, '|', [60, 92, 158]); const bow = Math.sin(Math.PI * q.u);
       if (f === 5) return lamp(q, PAL.gold, (.62 + .4 * bow) * (.85 + .2 * hash(a, 3)), a % 5 === 1 ? 'H' : null);
       if (office(q, { lit: .3, run: .24, gap: .4, up: 1, c: [PAL.gold], from: 6, k: .5 + .3 * bow, mull: 5 })) return;
-      T(q, ['--+--', '     ', '     ', '     '], mix([36, 54, 100], [66, 94, 150], bow * bow), { up: 1, at: 1, glass: [0, 0, 0] }); } }); top(B, .26, ['   *', '_[::]_'], [70, 82, 124]); };
+      T(q, ['--+--', '     ', '     ', '     '], mix([36, 54, 100], [66, 94, 150], bow * bow), { up: 1, at: 1, glass: [0, 0, 0] }); } }); };
   // RBC Centre: a blade of blue light at the right corner, standing above the roof like a fin. Its light washes over the glass and thins out to the left
   const rbc = () => { const plant = Math.round(16 * C.v), B = box('rbc', { side: 0, shade: q => { const f = q.f, g = .16 + 1.2 * Math.pow(q.u, 2) + .85 * Math.exp(-q.k / 5) * (.35 + .65 * q.u);
       if (f === 1 || f === plant) return T(q, [f === 1 ? '|   ' : '!!!!'], mul([64, 104, 255], .8 * g + .16), { glass: [0, 0, 0] });

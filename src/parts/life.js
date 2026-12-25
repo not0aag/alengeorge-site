@@ -16,7 +16,7 @@ SKY.parts.life = (() => {
   // light a boat leaves on the water under it
   const mirror = (c0, c1, r, deep, q, t, k = .6) => { for (let y = 0; y < deep; y++) for (let c = c0; c <= c1; c++) { const j = r + y, w = noise(c * .55 + t * .5, j * 1.7 - t * .9); if (w > .46 + .3 * y / deep) { const i = wet(c + Math.round(Math.sin(t * .9 + j) * .8), j); if (i >= 0 && j >= wl) plus(i, q, k * (1 - y / deep)); } } };
 
-  const init = S_ => { S = S_; L = S.L; C = S.C; cols = L.cols; rows = L.rows; wl = L.wl; const K = { S, L, C, cols, rows, wl, mod, tri, dock, go, cell, set, plus, wet, lawn, where, geo, WARM, WHITE, mirror }; movers = ['street', 'harbour', 'fair', 'island'].map(n => SKY.life[n](K)); };
-  const run = when => (S_, t) => { if (S !== S_ || !movers) init(S_); for (const m of movers) if (m[when]) m[when](t); };
+  let K_; const init = S_ => { S = S_; L = S.L; C = S.C; cols = L.cols; rows = L.rows; wl = L.wl; const n = cols * rows; const K = K_ = { on: 0, S, L, C, cols, rows, wl, mod, tri, dock, go, cell, set, plus, wet, lawn, where, geo, WARM, WHITE, mirror }; movers = ['street', 'plane'].map(n => SKY.life[n](K)); };
+  const run = when => (S_, t) => { if (S !== S_ || !movers) init(S_); if (when === 'before') { for (const m of movers) if (m.before) m.before(t); return; } for (const m of movers) if (m.after) m.after(t); };
   return { init, before: run('before'), after: run('after') };
 })();
