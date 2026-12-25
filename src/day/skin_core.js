@@ -34,8 +34,11 @@
   // Ten York: a tall sheet of silver-blue glass in a fine pale grid; the wedge at the top, deepest at the left, and the left edge are plain dark blue
   K.tenyork = { a: [170, 172, 168], k: G, draw: fine('tenyork', { group: [8, [1, .93, 1.04]], lit: 1 }, (p, m) => p.way === 3 ? [1.1, null, .1] : !p.way && (p.f < 4.6 - 2.2 * p.x / p.w || !m.u) ? [p.f % 2 ? .9 : 1, [58, 98, 152], .12] : wall(p) ? [1.16, null, .1] : [p.way ? .72 : (p.f % 4 ? .84 : 1.02) * (m.u % 3 ? 1 : 1.16), null, m.bars === 1 ? .1 : .05]), roof: ({ w }) => crane(w * .32, 3) };
 
-  // One York: a wide sheet of pale silver glass in bays of five, a white post between bays; the head mirrors the sky, the flank is slate. A step quieter than First Canadian Place
-  K.oneyork = { a: [196, 184, 162], k: G, draw: fine('oneyork', { lit: 1.04, dim: .9, par: 1, awn: [214, 120, 60], group: [6, [1, .95, 1.02]] }, (p, m) => { if (p.way === 3) return [1.1]; if (p.way) return [p.f % 2 ? .66 : .86, [92, 104, 118], .06]; if (p.f < p.h * .13) return [wall(p) ? 1 : .86, [84, 122, 150], .3]; return p.night === bar ? [1.06, null, .05] : [p.f % 2 ? .76 : .94, null, m.bars % 2 ? .12 : .06]; }) };
+  // One York: a sheet of silver white glass, floor by floor, a hard bright corner, and round it a flank of slate steel in shade. Set back on top a plain screen of pale fins with a dark gap under it; down on the right the glass mirrors the dark tower next door; at the street a black open floor under a white canopy
+  K.oneyork = { a: [226, 218, 200], k: G, draw: fine('oneyork', { lit: 1, dim: 1, awn: [120, 126, 134] }, (p, m) => { const f = p.f, u = m.u, n = p.w - Math.max(1, Math.round(p.w * .16)), top = Math.round(p.h * .13), t = u / n, turn = (q, b) => [q[0], q[1] || null, q[2] == null ? .04 : q[2], [b, 0]];
+    if (p.way === 3) return [1.12]; if (p.way) return turn([p.x === 1 ? .5 : f % 2 ? .62 : .8, [112, 112, 130], .05], -.7); if (f < top) return [u % 2 ? .74 : .88, [206, 204, 200], .03]; if (f === top) return [.42, [70, 82, 98], .05]; if (f === top + 1) return [1.14];
+    if (f === p.h - 6) return [1.1]; if (f > p.h - 6) return u % 4 ? [.5, [40, 46, 56], .06] : [.9]; if (!u) return [1.2]; if (m.v === 0) return turn([f % 2 ? .6 : .8], .6);
+    const dark = t > .5 && f > p.h * .4 ? 1 : 0, sky = .5 + .5 * Math.sin(t * 3.4 - f * .13 + 1.2); return f % 2 ? dark ? [.8, [58, 68, 78], .04] : [.84, [186, 184, 180], .02 + .08 * sky] : [(u % 5 === 4 ? 1.06 : .98 - .06 * t) - .36 * dark, null, .03]; }) };
 
   // Harbour Plaza: two of a kind under one dark crown, told apart by tone. West is a cooler grey, its deep balcony walking left and right; east is silver with a dark notch that walks
   const plaza = (id, lit, off, glass, deep) => fine(id, { lit: 1.08, dim: .74, mech: [.42], par: 1 }, (p, m) => p.f < 4 ? [p.f === 2 ? 1 : .34, p.f === 2 ? null : [70, 74, 84], .05] : p.f % 2 ? [off, glass, m.u % 3 ? .1 : .22] : p.way ? [.5] : wall(p) ? [lit] : [deep]);
@@ -45,8 +48,9 @@
   // Maple Leaf Square: slim and pale green, slab ends sticking out over dark glass
   K.maple = { a: [136, 184, 164], k: B, draw: fine('maple', { mech: [.5], par: 1 }, (p, m) => p.way === 3 ? [1.25] : p.f % 2 ? [1, [44, 84, 78], .16] : [p.way ? .7 : p.x && p.x < 3 ? 1.12 : .92]), roof: () => mast(1, 3) };
 
-  // WaterPark Place: cobalt glass, a thin sill at every second floor
-  K.rbcwp = { a: [48, 80, 134], k: G, draw: fine('rbcwp', {}, (p, m) => p.way === 3 ? [1.5] : wall(p) ? [1.35, null, .2] : [p.f % 2 ? .72 : 1, null, m.u % 4 < 2 ? .26 : .14]) };
+  // WaterPark Place: floors of pale blue glass laid between thin courses of pale stone, a stone rim on every set-back; below the shoulder the glass turns dark and a stone pier runs down it
+  K.rbcwp = { a: [206, 204, 196], k: G, g: .03, draw: fine('rbcwp', { lit: 1.1, dim: .8 }, p => { const high = p.f < p.h * .3; if (p.way === 3) return [1.16, null, .05]; if (!p.way && !p.f && p.night !== 72 && p.night !== 61) return [.62, [120, 132, 146], .04]; if (p.way === 2) return [p.f % 2 ? .7 : .86, null, .04];
+    if (p.way) return [p.f % 2 ? .42 : .54, [104, 122, 146], .05]; if (p.night === 72) return [1.12, null, .05]; if (p.night === bar && !high) return [.86, null, .04]; return high ? p.f % 2 ? [.95, [96, 130, 164], .16] : [.86, [178, 188, 196], .08] : p.f % 2 ? [.9, [38, 56, 80], .08] : [.8, [86, 104, 124], .06]; }) };
 
   // whatever has no page of its own: far ones are quiet glass in the haze, near ones plain concrete with level windows
   K._far = { a: [112, 132, 150], k: G, draw: p => [p.way === 3 ? 1.1 : (p.way ? .66 : 1) * (p.f % 3 ? .84 : 1), null, p.way ? .16 : .3] };

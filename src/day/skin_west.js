@@ -101,15 +101,36 @@ SKY.skinKit = (() => { const steel = [120, 124, 128], red = [214, 40, 40], white
       return blinds(p.x, f, tone) ? [.64, [186, 176, 144], .03] : [slab ? .6 : .68, pane, slab ? .05 : .08]; }); };
   K.wing1 = { a: [216, 210, 170], k: M, draw: club('wing1', [226, 206, 160], false, 0) };
   K.wing2 = { a: [216, 210, 170], k: M, draw: club('wing2', [206, 84, 60], true, 3) };
-  K.club1 = { a: [178, 168, 160], k: B, draw: flats('club1', [62, 96, 150], [56, 70, 98], 0), roof: ({ w }) => [...block(w * .8, 2, .75), ...mast(w * .3, 1)] };
-  K.club2 = { a: [198, 176, 146], k: B, draw: flats('club2', [62, 122, 104], [66, 78, 92], 1), roof: ({ w }) => [...block(w * .74, 2, .7)] };
-  K.club3 = { a: [176, 170, 168], k: B, draw: flats('club3', [214, 150, 70], [58, 74, 90], 0) };
+  // the first drum of Harbourpoint: a wide round of grey blue glass behind fine pale uprights, which crowd together where it turns away; the sky stands in the middle of it. On top a rim, a pale storey set back, a sand coloured lift house
+  K.club1 = { a: [150, 166, 200], k: M, draw: fine('club1', { awn: [120, 136, 160], lit: 1, dim: 1 }, (p, m) => { const s = ((p.x + .5) / p.w - .5) * 2, e = Math.abs(s), bow = [s * e * .8, 0], sand = [226, 208, 186], pale = [204, 200, 200], glass = [84, 94, 118], turn = 1 - .34 * Math.pow(e, 2.6) - .1 * Math.max(0, s);
+    if (m.top < 0) return [on(p, '_n') ? 1.04 : on(p, '0:') ? .62 : .9, sand, .02]; const f = m.r - m.top; if (p.way === 3) return [f ? .92 : 1.06, pale, .03, [bow[0], .25]]; if (f === 1) return [m.u % 3 === 1 ? .56 : .92, m.u % 3 === 1 ? glass : sand, .03, bow];
+    const sky = Math.pow(1 - Math.min(1, Math.abs(s + .12)), 2); return p.x % 2 ? [(f % 3 ? .9 : 1) * turn, pale, .03, bow] : e > .9 ? [.56, pale, .03, bow] : [((f % 3 ? .54 : .84) + .16 * sky) * turn, glass, .03 + .13 * sky, bow]; }) };
+  // Harbour front pair behind the Terminal, both round: the light runs over them as over a drum. turn: how far a wall at s (-1 .. 1 across the drum) looks away
+  const turn = s => [Math.sign(s) * s * s * .8, 0], over = s => 1.06 - .34 * Math.pow(Math.abs(s + .2) / 1.2, 2.2);
+  // the broad one: thin pale floors on cool glass, a tall strip in the middle that is all sky, and to the right of it warm balconies; a cream ring of penthouses behind the shelf of the roof
+  K.club2 = { a: [198, 192, 190], k: B, draw: fine('club2', { awn: [62, 122, 104], lit: 1, dim: 1 }, (p, m) => { const n = p.w, x = p.x, s = (x + .5) / n * 2 - 1, f = m.r - m.top, v = over(s), a = Math.round(n * .44), z = a + Math.max(1, Math.round(n * .2)), w = Math.max(0, Math.min(1, s * 1.7 - .1)), tint = (c, e) => c.map((k, j) => k + (e[j] - k) * w);
+    if (m.top < 0) return on(p, ':|0') && m.r > 1 && !on(p, '|') ? [.6, [82, 78, 80], .05] : [m.r ? .96 : 1.08, [244, 212, 168], .02, turn(s)]; if (p.way === 3) return [1.1, [222, 218, 214], .03]; if (p.way) return [.7];
+    if (f < 3) return [f === 1 ? .52 : .95, f === 1 ? [84, 92, 108] : null, f === 1 ? .1 : .02, turn(s)];
+    if (x >= a && x < z) return f % 2 ? [1, [140, 156, 178], .22, [0, 0], G] : [1, [178, 186, 200], .12, [0, 0], G];
+    return f % 2 ? [.9 * v, tint([80, 88, 104], [112, 88, 70]), .11 - .07 * w, turn(s)] : [.92 * v, tint([194, 194, 202], [232, 194, 148]), .03, turn(s)]; }) };
+  // the slim one: a smooth drum of pewter glass between three bright uprights, and leaning on its left a lower, flat, darker wing; on the roof a silver drum and a dark flat disc
+  K.club3 = { a: [186, 184, 188], k: G, draw: fine('club3', { awn: [214, 150, 70], lit: 1, dim: 1 }, (p, m) => { const w = Math.round(p.w * .22), n = p.w - w, q = p.x - w, s = (q + .5) / n * 2 - 1, f = m.r - m.top, v = over(s);
+    if (m.top < 0) return p.x < p.w * .56 ? [1.12, [216, 218, 224], .06, [0, .2], M] : [m.r < 2 ? .8 : .62, [92, 94, 102], .03, [0, 0], M];
+    if (p.way === 3) return [q < 0 ? .8 : 1.1, [206, 206, 210], .04, null, B]; if (p.way) return [.7]; if (q < 0) return [f % 2 ? .62 : .86, f % 2 ? [58, 66, 84] : [122, 126, 142], f % 2 ? .08 : .03, null, B];
+    if (f === 1) return [.6, [74, 80, 94], .1, turn(s)]; if (q % 4 === 2) return [1.02 * v, [222, 216, 210], .04, turn(s), M];
+    return [(f % 4 === 2 ? .66 : .92) * v, s > .45 ? [168, 146, 134] : [140, 142, 150], (s > .45 ? .06 : .13) * (f % 4 === 2 ? .5 : 1), turn(s)]; }) };
 
   // Ice: a dark flat disc, under it a drum half beige panel, half dark glass; then pale slab edges over blue-green glass, the far half in shade
   K.ice = { a: [204, 210, 204], k: B, draw: p => { const m = at(p, 'ice'), round = 1 - .42 * Math.pow(Math.abs((p.x + .5) / p.w - .42) * 1.72, 2.4); return p.way === 3 || m.r < 3 ? [m.r === 2 ? .6 : .92, [124, 128, 136], .03] : m.r > 3 && m.r < 8 ? (p.x < p.w * .45 ? [m.r % 2 ? 1 : .84, [218, 188, 146], .02] : [m.r % 2 ? .9 : .7, [62, 78, 92], .06]) : m.r % 2 ? [.98 * round * (p.x < p.w * .5 ? 1 : .8)] : [.95 * round, p.x % 4 === 1 && p.w > 9 ? [92, 134, 146] : [52, 88, 102], p.x < p.w * .5 ? .16 : .06]; } }; // light runs round the drum
 
-  // Queens Quay Terminal: a long sand-coloured warehouse, big square windows between piers, green glass on its roof
-  K.quay = { a: [214, 172, 114], k: T, g: .03, draw: p => { const m = at(p, 'quay'); return p.way === 3 ? (p.x % 6 > 1 ? [1.16] : [.6, [84, 120, 66]]) : m.r < 4 ? (wall(p) && !on(p, '-') ? [.92, [168, 184, 140], .04] : [.8, [92, 122, 92], .12]) : on(p, 'I+/_=') ? [on(p, '_') ? .9 : 1.04, on(p, '_') ? [70, 120, 104] : null] : on(p, '-') ? [.9] : [.84, [62, 92, 74], m.r % 2 ? .08 : .12]; } };
+  // Queens Quay Terminal: a long warehouse of pale sand concrete, cast as one even grid: broad piers, broad floors, and in every opening one big dark green pane. A plain stair tower closes it on the right, a bright cornice on top; above that two set-back houses of green glass with a dark court between them.
+  // F is where the front begins, k counts along it, y down from the cornice, g up from the ground
+  K.quay = { a: [238, 188, 130], k: T, g: .03, draw: p => { const m = at(p, 'quay'), y = m.r - 4, g = p.h - 1 - y, mint = [138, 168, 140], pale = [180, 202, 172], leaf = [84, 132, 104], pane = [48, 92, 88]; if (y === 1 && !p.way && m.F == null) m.F = p.x;
+    if (y === -4) return [1, [214, 152, 140]]; if (y < 0) return on(p, '/\\') || y === -3 && wall(p) ? [1.02, pale, .03, null, G] : p.x > p.w * .57 && p.x < p.w * .69 ? [.6, [58, 96, 92], .06, null, G] : on(p, '|+') ? [.96, pale, .06, null, G] : [y === -1 ? .74 : .9, y === -1 ? leaf : mint, .06, null, G];
+    if (y === 0) return [1.2]; const h0 = Math.round(p.w * .1), h1 = Math.round(p.w * .42), i = p.x - h0; if (g < 3 && i >= g && p.x < h1) return i === g || g === 2 ? [1, pale, .1, null, G] : [i % 3 ? .7 : .92, i % 3 ? [62, 122, 98] : mint, .06, null, G]; // the glass hall at its foot
+    const k = p.x - m.F, n = p.w - m.F, open = y % 2 === 1; if (m.F == null || k < 0) return p.way === 3 && y < 3 ? [1.04] : open && p.x % 2 ? [.6, pane, .05, null, G] : [.8]; // the flank
+    if (k >= n - 3) return [k === n - 2 && open && g ? .5 : k === n - 3 ? .92 : 1.08, k === n - 2 && open && g ? pane : null]; // the stair tower
+    if (k % 4 === 0) return [1.08]; return !g ? [.62, [58, 66, 66], .05, null, G] : open ? [.72, pane, k % 4 === 1 ? .1 : .16, null, G] : [.98]; } };
 
   // 16 York: dark teal glass, seen only in the gap beside Ice
   K.york16 = { a: [44, 82, 92], k: G, g: .1 };
@@ -129,3 +150,6 @@ SKY.skinKit = (() => { const steel = [120, 124, 128], red = [214, 40, 40], white
   K.nobuW = hue([62, 82, 116], [92, 112, 144], { n: 4 }); K.nobuE = hue([72, 94, 122], [98, 122, 150], { n: 4 }); K.festival = hue([58, 98, 108], [104, 142, 148], { n: 4 }); // navy glass, and the film tower's dark teal
   K.city1 = hue([92, 128, 122], [176, 188, 180], { n: 3, g: .2 }); K.green = hue([88, 122, 112], [150, 168, 158], { n: 3, g: .18 }); // the green glass of the railway lands, pale floor edges
 }
+/* The golden hour on glass and on the white roof (mix.js, solid): c  the light in the shade, as a share of the soft light, g  the sky that stands in the glass, s  tint of the low sun, round  a drum. Only what looks west turns gold */
+SKY.EVE = { dome: { c: [1.6, 1.44, 1.88], g: [120, 110, 160], s: [1.34, 1.56, 1.62] }, club1: { c: [1.04, 1.16, 1.62], g: [100, 116, 176], round: 1 }, club2: { c: [1.24, 1.14, 1.5], g: [146, 128, 188], round: 1 }, club3: { c: [.94, 1.12, 1.36], g: [84, 122, 160], round: 1 }, tenyork: { c: [.98, 1.14, 1.54], g: [92, 122, 184] },
+  oneyork: { c: [1.1, 1.1, 1.3], g: [112, 112, 156] }, york18: { c: [.94, 1.06, 1.4], g: [88, 98, 156] }, york16: { c: [.9, 1.2, 1.5], g: [76, 116, 160] }, ice: { c: [.98, 1.2, 1.36], g: [84, 130, 164], round: 1 } };
